@@ -31,4 +31,5 @@ kotlin {
 
 dependencies {
     implementation(libs.bundles.build.logic)
+    implementation(files(libs.javaClass.superclass.protectionDomain.codeSource.location))
 }

@@ -18,19 +18,18 @@
 
 import com.davils.kreate.testing.KotestModule
 import com.davils.kreate.testing.LegacyTestPolicy
+import org.gradle.accessors.dm.LibrariesForLibs
 
 plugins {
     id("konnect.base")
 }
 
 val parallelForks: Int = maxOf(1, Runtime.getRuntime().availableProcessors() / 2)
-val catalog: VersionCatalog = the<VersionCatalogsExtension>().named("libs")
-val koreTesting: String = notationOf("kore-testing")
+val libs: LibrariesForLibs = the<LibrariesForLibs>()
+val koreTesting: String = notationOf(libs.kore.testing.get())
 
-fun notationOf(alias: String): String {
-    val library = catalog.findLibrary(alias).get().get()
-    return "${library.module}:${library.versionConstraint.requiredVersion}"
-}
+fun notationOf(library: MinimalExternalModuleDependency): String =
+    "${library.module}:${library.versionConstraint.requiredVersion}"
 
 kreate {
     project {
