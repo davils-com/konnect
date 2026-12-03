@@ -39,7 +39,10 @@ class ServerTelemetryTest : FunSpec({
         test("that the bus refuses are counted") {
             withScope { scope ->
                 val log = EventLog(scope, capacity = 1)
-                log.bus[IpcServerTopics.EVENTS].consume("slow") { handle { awaitCancellation() } }
+                log.bus[IpcServerTopics.EVENTS].consume("slow") {
+                    mailboxCapacity = 1
+                    handle { awaitCancellation() }
+                }
                 val registry = meterRegistry {}
                 val telemetry = ServerTelemetry(
                     HELPER,
