@@ -45,9 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A foreign cancellation no longer ends the calling coroutine.** A `CancellationException` that the response parser
-  of Ktor throws in the HTTP client over IPC, or the decoder of the query in the HTTP engine over IPC, did not come from
-  the cancellation of the caller, yet it was thrown on and ended the coroutine of the exchange or the call silently.
-  The client now refuses such a head as malformed and the engine answers such a query as a bad request.
+  of Ktor throws in the HTTP client over IPC, or the request parser or the decoder of the query in the HTTP engine over
+  IPC, did not come from the cancellation of the caller, yet it was thrown on and ended the coroutine of the exchange,
+  the connection or the call silently. The client now refuses such a head as malformed, and the engine answers such a
+  request head or query as a bad request.
 
 ## 1.2.1 - 2026-12-03
 

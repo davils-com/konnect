@@ -23,7 +23,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.checkAll
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.io.bytestring.encodeToByteString
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val LIMIT: Long = 1_024
 private const val LONG_LINE: Int = 9_000
@@ -55,6 +58,17 @@ class RequestParserTest : FunSpec({
         test("with a line beyond the limit of the parser is too large") {
             parsed(lines("GET / HTTP/1.1", "X: " + "a".repeat(LONG_LINE), "", "")) shouldBe
                 Admission.Rejected(Rejection.HeaderTooLarge)
+        }
+    }
+
+    context("a parser that throws a cancellation of its own") {
+        test("makes a malformed head and leaves the calling coroutine running") {
+            val head = lines("GET / HTTP/1.1", "", "").encodeToByteString()
+
+            val admission = RequestParser.parse(head, LIMIT) { throw CancellationException("foreign") }
+
+            admission shouldBe Admission.Rejected(Rejection.Malformed)
+            currentCoroutineContext().isActive shouldBe true
         }
     }
 

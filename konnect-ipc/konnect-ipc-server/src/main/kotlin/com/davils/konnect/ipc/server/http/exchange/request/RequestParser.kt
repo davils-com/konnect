@@ -17,6 +17,7 @@
 package com.davils.konnect.ipc.server.http.exchange.request
 
 import com.davils.konnect.ipc.server.http.exchange.Rejection
+import com.davils.kore.core.failure.attempted
 import io.ktor.http.Headers
 import io.ktor.http.HeadersBuilder
 import io.ktor.http.cio.HttpHeadersMap
@@ -25,7 +26,6 @@ import io.ktor.http.cio.parseRequest
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.charsets.TooLongLineException
 import kotlinx.io.bytestring.ByteString
-import kotlin.coroutines.cancellation.CancellationException
 
 private const val TAB: Byte = 9
 private const val LF: Byte = 10
@@ -34,23 +34,26 @@ private const val SPACE: Byte = 32
 private const val TILDE: Byte = 126
 
 internal object RequestParser {
-    suspend fun parse(bytes: ByteString, maxBodySize: Long): Admission {
+    suspend fun parse(
+        bytes: ByteString,
+        maxBodySize: Long,
+        parser: suspend (ByteReadChannel) -> Request? = ::parseRequest,
+    ): Admission {
         val raw = bytes.toByteArray()
         if (!raw.all(::isHeadByte)) return Admission.Rejected(Rejection.Malformed)
-        return parsed(raw, maxBodySize)
+        return parsed(raw, maxBodySize, parser)
     }
 
-    private suspend fun parsed(raw: ByteArray, maxBodySize: Long): Admission = try {
-        val head = parseRequest(ByteReadChannel(raw))?.use(::headOf)
-        admitted(head, maxBodySize)
-    } catch (expectedCancellation: CancellationException) {
-        throw expectedCancellation
-    } catch (_: TooLongLineException) {
-        Admission.Rejected(Rejection.HeaderTooLarge)
-    } catch (_: IllegalStateException) {
-        Admission.Rejected(Rejection.Malformed)
-    } catch (_: IllegalArgumentException) {
-        Admission.Rejected(Rejection.Malformed)
+    private suspend fun parsed(
+        raw: ByteArray,
+        maxBodySize: Long,
+        parser: suspend (ByteReadChannel) -> Request?,
+    ): Admission {
+        val head = attempted { parser(ByteReadChannel(raw))?.use(::headOf) }
+        val failure = head.exceptionOrNull()
+        if (failure is TooLongLineException) return Admission.Rejected(Rejection.HeaderTooLarge)
+        if (failure != null) return Admission.Rejected(Rejection.Malformed)
+        return admitted(head.getOrNull(), maxBodySize)
     }
 
     private fun isHeadByte(byte: Byte): Boolean = byte == TAB || byte == LF || byte == CR || byte in SPACE..TILDE
