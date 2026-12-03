@@ -11,20 +11,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The IPC modules log to a kheck logger.** `ipcTelemetry { logging { logger = ...; failures = ... } }` sets an
   `IpcLogging` with a `Logger` of `kheck-api` and `FailureLogging.Type` or `FailureLogging.Full`; it defaults to
-  `IpcLogging.None`, which writes nothing. Every `IpcServer`, `IpcClient`, `IpcHttpServerEngine` and `IpcHttpEngine`
-  makes one child logger, `server`, `client` or `http`, and writes its lifecycle, its refusals and its failures:
-  binding, closing and a deleted stale socket at Info, a refused bind, a failed release of a socket and a refused peer
-  at Warn, an accepted peer at Trace, the start and the stop of an engine at Info, a failed bind and an accept loop
-  that gave up at Error, cancelled calls after the grace period at Warn, a lost connection and a connect attempt at
-  Debug, a server the client does not trust and a failed connect of the HTTP client at Warn. Repeated refusals and
-  failed connects are written at their first, second, fourth and every further power-of-two occurrence, with the
-  count. Nothing is written per request, read or write. Text of a peer or the system appears only as a field value,
-  cut to `Limits.MAX_LOGGED_TEXT_LENGTH`. A logger that throws, a cancellation included, changes nothing and is
-  counted in the new `loggingFailures` of the client, the server and both engines; a `VirtualMachineError` or an
-  `InterruptedException` of a logger passes on, but closes the connection that the server or the client would have
-  handed out first; no logger runs while a server holds
-  its lifecycle lock, and a close or a stop does its work before it writes. `konnect-ipc-core` depends on `kheck-api`
-  through `api`.
+  `IpcLogging.None`, which writes nothing. `konnect-ipc-core` depends on `kheck-api` through `api`. Every
+  `IpcServer`, `IpcClient`, `IpcHttpServerEngine` and `IpcHttpEngine` makes one child logger and writes its lifecycle,
+  its refusals and its failures, never a request, a read or a write:
+  - `server`: the server listens, was closed or deleted a stale socket (Info); a bind was refused or a part of the
+    socket could not be released (Warn); a peer was refused (Warn, bounded); a peer was accepted (Trace).
+  - `http` of the engine: it started and stopped (Info); it rejected requests it could not serve, a body that did not
+    arrive in time included (Info, bounded); its bind failed or its accept loop gave up (Error); it cancelled calls
+    after the grace period (Warn); it lost a connection to its transport (Debug, bounded).
+  - `client`: a connect succeeded (Debug) or failed (Debug, bounded); the client left a server it does not trust
+    (Warn, bounded).
+  - `http` of the client engine, when its connector is an `IpcClient`: a connect failed (Warn, bounded); the engine
+    was closed, with the number of idle connections it closed (Debug).
+
+  A bounded record is written at its first, second, fourth and every further power-of-two occurrence since its
+  instance was created, with the count. Text of a peer or the system appears only as a field value, cut to
+  `Limits.MAX_LOGGED_TEXT_LENGTH`. A logger that throws, a cancellation included, changes nothing and is counted in
+  the new `loggingFailures` of the client, the server and both engines; a `VirtualMachineError` or an
+  `InterruptedException` of a logger passes on, but closes the connection the server or the client would have handed
+  out first. No logger runs while a server holds its lifecycle lock, and a close or a stop does its work before it
+  writes. A disabled level costs one level check and allocates nothing on the paths that run per call or per
+  connection.
 
 ### Changed
 
