@@ -16,13 +16,16 @@ kotlinx-io = "0.9.3"
 # ktor
 ktor = "3.6.2"
 
-# classpath patches to fix vulnerabilities, read by konnect.tool-classpaths
+# classpath patches to fix vulnerabilities, read by konnect.tool-classpaths through findVersion
+#noinspection UnusedVersionCatalogEntry
 tooling-jackson = "2.23.0"
+#noinspection UnusedVersionCatalogEntry
 tooling-bouncycastle = "1.87"
 
 [libraries]
-# kore
+# kore; kore-testing is read by konnect.testing through findLibrary
 kore-core = { module = "com.davils:kore-core", version.ref = "kore" }
+#noinspection UnusedVersionCatalogEntry
 kore-testing = { module = "com.davils:kore-testing", version.ref = "kore" }
 
 # konfetti
