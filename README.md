@@ -11,15 +11,15 @@ processes over Unix domain sockets and Windows named pipes on the JVM, safe to f
 | `konnect-internet-protocol` | `com.davils:konnect-internet-protocol` | IPv4 and IPv6 addresses and their categories, netmasks, networks, interfaces, ranges, address counts and the aggregation of networks |
 | `konnect-ipc-core` | `com.davils:konnect-ipc-core` | Local connections: addresses, access, peers, connections, length-prefixed framing and telemetry, over Unix domain sockets and Windows named pipes |
 | `konnect-ipc-client` | `com.davils:konnect-ipc-client` | Connecting to a local server and checking who it is, and `IpcHttp`, a Ktor client engine for HTTP/1.1 over the connection |
-| `konnect-ipc-server` | `com.davils:konnect-ipc-server` | Binding, accepting and checking peers, and `IpcHttpServer`, a Ktor server engine for HTTP/1.1 over the connection |
-| `konnect-ipc-shutdown` | `com.davils:konnect-ipc-shutdown` | Optional: closes an IPC server and drains an HTTP engine over IPC in their phases of a shutdown of [Knot](https://github.com/davils-com/knot) |
+| `konnect-ipc-server` | `com.davils:konnect-ipc-server` | Binding, accepting and checking peers, `IpcHttpServer`, a Ktor server engine for HTTP/1.1 over the connection, and the tasks that close an IPC server and drain an HTTP engine over IPC in their phases of a shutdown of [Knot](https://github.com/davils-com/knot) |
 | `konnect-testing` | `com.davils:konnect-testing` | Documentation addresses, networks and ports for tests, and on the JVM in-memory IPC connections and a scripted connector; keep it out of production class paths |
 | `konnect-bom` | `com.davils:konnect-bom` | One version for every Konnect module |
 
 `konnect-core`, `konnect-internet-protocol` and `konnect-testing` are Kotlin Multiplatform libraries for `jvm` and
 `wasmJs` whose only runtime dependency is `kore-core`. The IPC modules are JVM libraries; they build on Kore, report
 through [Kollect](https://github.com/davils-com/kollect) and [Konfetti](https://github.com/davils-com/konfetti), and the
-client and the server bring Ktor. Konnect is written for Kotlin 2.4 or newer and requires JDK 25 on the JVM.
+client and the server bring Ktor; the server also brings `knot-shutdown` of [Knot](https://github.com/davils-com/knot) for
+its shutdown tasks. Konnect is written for Kotlin 2.4 or newer and requires JDK 25 on the JVM.
 
 ## Installation
 

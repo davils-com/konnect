@@ -22,7 +22,7 @@ kreate {
     project {
         description = "The server side of local connections in Konnect: binding, accepting and checking peers on a Unix" +
             " domain socket or a Windows named pipe, and serving HTTP/1.1 over it through a Ktor server " +
-            "engine."
+            "engine, and the tasks that close the server and drain the engine in a shutdown of Knot."
     }
 }
 
@@ -30,6 +30,7 @@ dependencies {
     api(project(":konnect-ipc:konnect-ipc-core"))
     api(libs.ktor.server.core)
     api(libs.kotlinx.io.core)
+    api(libs.knot.shutdown)
     implementation(libs.ktor.http.cio)
 }
 

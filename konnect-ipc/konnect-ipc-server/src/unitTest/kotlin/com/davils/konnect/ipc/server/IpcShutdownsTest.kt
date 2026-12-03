@@ -14,16 +14,13 @@
  * limitations under the License.
  */
 
-package com.davils.konnect.ipc.shutdown
+package com.davils.konnect.ipc.server
 
 import com.davils.knot.shutdown.ShutdownPhase
 import com.davils.knot.shutdown.shutdown
 import com.davils.konnect.ipc.core.address.IpcAddress
-import com.davils.konnect.ipc.server.IpcServer
-import com.davils.konnect.ipc.server.IpcServerState
 import com.davils.konnect.ipc.server.http.IpcHttpServer
 import com.davils.konnect.ipc.server.http.IpcHttpServerEngine
-import com.davils.konnect.ipc.server.ipcServer
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

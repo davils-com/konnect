@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Built with Kore 3.0.0, konfetti 1.2.1 and kollect 1.2.1.** Kore 3.0.0 removed `contained`; the IPC modules contain
   foreign code with `isolated` where it does not suspend and with `attempted` where it does.
 
+### Removed
+
+- **`konnect-ipc-shutdown` is gone; its shutdown tasks live in `konnect-ipc-server`.** `ShutdownPlanBuilder.ipcServer`
+  and `ShutdownPlanBuilder.ipcHttpServer` keep their names, parameters and behaviour and move from the package
+  `com.davils.konnect.ipc.shutdown` to `com.davils.konnect.ipc.server`. `konnect-ipc-server` depends on `knot-shutdown`
+  through `api`, and `konnect-bom` no longer names the removed module. To migrate, replace the dependency on
+  `com.davils:konnect-ipc-shutdown` with `com.davils:konnect-ipc-server` and the imports
+  `com.davils.konnect.ipc.shutdown.ipcServer` and `com.davils.konnect.ipc.shutdown.ipcHttpServer` with
+  `com.davils.konnect.ipc.server.ipcServer` and `com.davils.konnect.ipc.server.ipcHttpServer`.
+
 ### Fixed
 
 - **A foreign cancellation no longer ends the calling coroutine.** A `CancellationException` that the response parser
