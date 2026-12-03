@@ -43,7 +43,7 @@ internal class SocketConnector(private val api: UnixSocketApi, private val dispa
 
     private fun opened(path: Path): ConnectOutcome = try {
         ConnectOutcome.Connected(UnixChannel(api.connect(path), dispatcher))
-    } catch (expectedRefusal: ConnectException) {
+    } catch (_: ConnectException) {
         ConnectOutcome.Refused(IpcConnectResult.NotFound)
     } catch (expectedFailure: IOException) {
         ConnectOutcome.Refused(IpcConnectResult.Failed(expectedFailure.toSystemError()))

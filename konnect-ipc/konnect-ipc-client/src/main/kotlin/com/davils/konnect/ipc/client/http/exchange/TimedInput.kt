@@ -23,6 +23,7 @@ import io.ktor.utils.io.InternalAPI
 import io.ktor.utils.io.availableForRead
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Source
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class TimedInput(
     private val source: ByteReadChannel,
@@ -38,7 +39,7 @@ internal class TimedInput(
 
     override suspend fun awaitContent(min: Int): Boolean {
         if (source.availableForRead >= min) return true
-        return withTimeoutOrNull(timeoutMillis) { source.awaitContent(min) } ?: throw timedOut()
+        return withTimeoutOrNull(timeoutMillis.milliseconds) { source.awaitContent(min) } ?: throw timedOut()
     }
 
     override fun cancel(cause: Throwable?) {

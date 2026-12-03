@@ -48,6 +48,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 private const val NAME: String = "konnect-ipc-http"
@@ -144,7 +145,7 @@ public class IpcHttpEngine internal constructor(
 
     private suspend fun acquire(data: HttpRequestData, limit: Long?): HttpConnection {
         if (limit == null) return pool.lease(::connected)
-        return withTimeoutOrNull(limit) { pool.lease(::connected) } ?: throw ConnectTimeoutException(data)
+        return withTimeoutOrNull(limit.milliseconds) { pool.lease(::connected) } ?: throw ConnectTimeoutException(data)
     }
 
     private suspend fun connected(): HttpConnection {
