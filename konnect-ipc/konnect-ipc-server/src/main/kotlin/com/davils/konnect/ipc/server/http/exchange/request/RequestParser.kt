@@ -50,10 +50,12 @@ internal object RequestParser {
         parser: suspend (ByteReadChannel) -> Request?,
     ): Admission {
         val head = attempted { parser(ByteReadChannel(raw))?.use(::headOf) }
-        val failure = head.exceptionOrNull()
+        return head.fold(onSuccess = { parsedHead -> admitted(parsedHead, maxBodySize) }, onFailure = ::refusalOf)
+    }
+
+    private fun refusalOf(failure: Throwable): Admission {
         if (failure is TooLongLineException) return Admission.Rejected(Rejection.HeaderTooLarge)
-        if (failure != null) return Admission.Rejected(Rejection.Malformed)
-        return admitted(head.getOrNull(), maxBodySize)
+        return Admission.Rejected(Rejection.Malformed)
     }
 
     private fun isHeadByte(byte: Byte): Boolean = byte == TAB || byte == LF || byte == CR || byte in SPACE..TILDE

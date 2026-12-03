@@ -31,6 +31,7 @@ import kotlin.coroutines.cancellation.CancellationException
 private const val LIMIT: Long = 1_024
 private const val LONG_LINE: Int = 9_000
 private const val CASES: Int = 1_000
+private const val GET_ROOT: String = "GET / HTTP/1.1"
 
 private suspend fun parsed(text: String): Admission = RequestParser.parse(text.encodeToByteString(), LIMIT)
 
@@ -48,7 +49,7 @@ class RequestParserTest : FunSpec({
         }
 
         test("that ends before its blank line is malformed") {
-            parsed(lines("GET / HTTP/1.1", "Host: konnect", "")) shouldBe Admission.Rejected(Rejection.Malformed)
+            parsed(lines(GET_ROOT, "Host: konnect", "")) shouldBe Admission.Rejected(Rejection.Malformed)
         }
 
         test("with a version the engine does not speak is malformed") {
@@ -56,14 +57,14 @@ class RequestParserTest : FunSpec({
         }
 
         test("with a line beyond the limit of the parser is too large") {
-            parsed(lines("GET / HTTP/1.1", "X: " + "a".repeat(LONG_LINE), "", "")) shouldBe
+            parsed(lines(GET_ROOT, "X: " + "a".repeat(LONG_LINE), "", "")) shouldBe
                 Admission.Rejected(Rejection.HeaderTooLarge)
         }
     }
 
     context("a parser that throws a cancellation of its own") {
         test("makes a malformed head and leaves the calling coroutine running") {
-            val head = lines("GET / HTTP/1.1", "", "").encodeToByteString()
+            val head = lines(GET_ROOT, "", "").encodeToByteString()
 
             val admission = RequestParser.parse(head, LIMIT) { throw CancellationException("foreign") }
 
