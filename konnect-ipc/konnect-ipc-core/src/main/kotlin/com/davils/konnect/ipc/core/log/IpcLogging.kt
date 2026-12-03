@@ -42,6 +42,10 @@ import com.davils.kore.core.validation.ValidationScope
  * the thread that writes; the logger is called only once the locks of Konnect are released and the work that closes
  * or stops something is done.
  *
+ * A logger must not send its records through an HTTP engine over IPC that logs to it. The engine connects while it
+ * holds the slot of the connection, so a logger that blocks holds that slot as well, and a logger that waits for the
+ * same engine waits forever once every slot is held.
+ *
  * Instances are immutable and safe to share between threads.
  *
  * @property logger the logger the records go to; [Logger.None] writes nothing.

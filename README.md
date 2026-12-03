@@ -145,6 +145,10 @@ A record of a disabled level costs one level check and allocates nothing on ever
 connection; only a record of the transport that a server holds back while it binds or closes, such as a deleted stale
 socket, allocates one entry, and only while its level is enabled.
 
+A logger must not send its records through an `IpcHttp` engine it logs for: the engine connects while it holds the slot
+of the connection, so a logger that blocks holds the slot, and one that waits for the same engine can wait forever once
+every slot is held.
+
 ## Building
 
 ```bash
