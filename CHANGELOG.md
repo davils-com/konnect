@@ -56,6 +56,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The HTTP client over IPC reuses its connection for the next request at once.** A connection went back to the pool
+  only after the body of its response had ended, so a request sent right after reading that body could find no idle
+  connection and open a second one, more often on a loaded machine. The connection is now back in the pool before the
+  end of the body is visible.
 - **A stopped HTTP engine over IPC always ends.** A stop that was cancelled while it waited for the calls in flight,
   as the drain task of a shutdown was once its time was up, skipped the end of the engine, so its server job kept
   running and `start(wait = true)` never returned. The engine now ends in every case, and `ipcHttpServer` of a

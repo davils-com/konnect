@@ -25,6 +25,7 @@ import com.davils.konnect.ipc.client.http.fixture.answer
 import com.davils.konnect.ipc.client.http.fixture.chunk
 import com.davils.konnect.ipc.client.http.fixture.failureOf
 import com.davils.konnect.ipc.client.http.fixture.lastChunk
+import com.davils.konnect.ipc.client.http.fixture.ok
 import com.davils.konnect.ipc.client.http.fixture.wired
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -51,6 +52,7 @@ import java.net.SocketTimeoutException
 
 private const val NO_LENGTH: String = "Content-Length: 0"
 private const val WAIT: Long = 50L
+private const val ROUNDS: Int = 500
 private const val API_VERSION: String = "Api-Version"
 
 private val versioned: String = answer(STATUS_OK, "Content-Length: 2", "$API_VERSION: 1.56", body = PONG)
@@ -183,6 +185,25 @@ class IpcHttpEngineTest : FunSpec({
                     peer.request().line shouldBe "HEAD /v1.56/_ping"
                     peer.answer(answer("204 No Content"))
                     second.await().status shouldBe HttpStatusCode.NoContent
+                }
+                wire.connects shouldBe 1
+            }
+        }
+
+        test("is back in the pool once the body of its response ended, so the next request uses it again") {
+            wired { wire ->
+                wire.client().use { client ->
+                    val first = async { client.get(PING).bodyAsText() }
+                    val peer = wire.accept()
+                    peer.request()
+                    peer.answer(ok)
+                    first.await() shouldBe PONG
+                    repeat(ROUNDS) {
+                        val next = async { client.get(PING).bodyAsText() }
+                        peer.request()
+                        peer.answer(ok)
+                        next.await() shouldBe PONG
+                    }
                 }
                 wire.connects shouldBe 1
             }

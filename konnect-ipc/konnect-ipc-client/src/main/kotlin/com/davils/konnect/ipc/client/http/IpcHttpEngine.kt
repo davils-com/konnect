@@ -234,16 +234,18 @@ public class IpcHttpEngine internal constructor(
         val copied = CompletableDeferred<Unit>()
         val copying = launch {
             copy(body)
+            pool.release(connection, isReusable)
             body.flushAndClose()
             copied.complete(Unit)
         }
-        copying.invokeOnCompletion { cause ->
-            val isComplete = copied.isCompleted
-            if (!isComplete) body.cancel(cause)
-            pool.release(connection, isReusable && isComplete)
-        }
+        copying.invokeOnCompletion { cause -> if (!copied.isCompleted) abandoned(connection, body, cause) }
         context.job.invokeOnCompletion { copying.cancel() }
         return body
+    }
+
+    private fun abandoned(connection: HttpConnection, body: ByteChannel, cause: Throwable?) {
+        body.cancel(cause)
+        pool.release(connection, isReusable = false)
     }
 
     private fun switched(
