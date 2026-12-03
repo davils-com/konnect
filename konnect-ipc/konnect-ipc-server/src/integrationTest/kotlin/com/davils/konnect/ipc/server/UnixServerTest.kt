@@ -72,9 +72,17 @@ private fun serverAt(
 
 private fun Path.staged(): List<Path> = parent.listDirectoryEntries(".konnect-*")
 
+private fun permissionsOf(path: Path): Set<PosixFilePermission> = Files.getPosixFilePermissions(path)
+
+private fun connectedTo(path: Path): SocketChannel = SocketChannel.open(UnixDomainSocketAddress.of(path))
+
+private fun SocketChannel.send(bytes: ByteArray) {
+    write(ByteBuffer.wrap(bytes))
+}
+
 private fun permissionsOrNull(path: Path): Set<PosixFilePermission>? = try {
-    Files.getPosixFilePermissions(path)
-} catch (expectedMissing: NoSuchFileException) {
+    permissionsOf(path)
+} catch (_: NoSuchFileException) {
     null
 }
 
@@ -92,7 +100,7 @@ private suspend fun watchedWhileBound(path: Path, dispatcher: CoroutineDispatche
         server.close()
     }
     watching.store(false)
-    watcher.join()
+    while (watcher.isAlive) Thread.onSpinWait()
     return seen
 }
 
@@ -105,7 +113,7 @@ class UnixServerTest : FunSpec({
                 val server = serverAt(address, dispatcher)
                 server.bind() shouldBe IpcBindResult.Bound
 
-                Files.getPosixFilePermissions(address.path) shouldBe owner
+                permissionsOf(address.path) shouldBe owner
                 address.path.staged().shouldBeEmpty()
                 server.close()
             }
@@ -130,7 +138,7 @@ class UnixServerTest : FunSpec({
                 val server = serverAt(address, dispatcher, ipcAccess { allow(IpcUser.UnixUser.ROOT) })
                 server.bind() shouldBe IpcBindResult.Bound
 
-                Files.getPosixFilePermissions(address.path) shouldBe PosixFilePermissions.fromString("rw-rw-rw-")
+                permissionsOf(address.path) shouldBe PosixFilePermissions.fromString("rw-rw-rw-")
                 server.close()
             }
         }
@@ -143,13 +151,15 @@ class UnixServerTest : FunSpec({
                 server.bind()
                 coroutineScope {
                     val accepting = async { server.accept() }
-                    val client = SocketChannel.open(UnixDomainSocketAddress.of(address.path))
-                    client.write(ByteBuffer.wrap(message))
-                    val accepted = accepting.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>()
+                    val accepted = connectedTo(address.path).use { client ->
+                        client.send(message)
+                        val result = accepting.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>()
 
-                    accepted.connection.peer.user shouldBe IpcUser.UnixUser(IpcPlatform.environment.userName)
-                    accepted.connection.readExactly(message.size) shouldBe IpcReadResult.Received(ByteString(message))
-                    client.close()
+                        val connection = result.connection
+                        connection.peer.user shouldBe IpcUser.UnixUser(IpcPlatform.environment.userName)
+                        connection.readExactly(message.size) shouldBe IpcReadResult.Received(ByteString(message))
+                        result
+                    }
                     accepted.connection.close()
                 }
                 server.close()
@@ -183,9 +193,9 @@ class UnixServerTest : FunSpec({
 
                 coroutineScope {
                     val accepting = async { server.accept() }
-                    val client = SocketChannel.open(UnixDomainSocketAddress.of(address.path))
-                    accepting.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>()
-                    client.close()
+                    connectedTo(address.path).use {
+                        accepting.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>()
+                    }
                 }
                 server.close()
             }

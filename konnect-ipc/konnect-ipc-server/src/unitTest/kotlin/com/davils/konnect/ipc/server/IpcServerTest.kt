@@ -46,6 +46,8 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 private const val ADDRESS: String = "user:helper"
 private const val ACTIVE: String = "konnect.ipc.connections.active"
@@ -70,6 +72,21 @@ private fun acceptedFrom(channel: ScriptedChannel): AcceptOutcome = AcceptOutcom
 private fun listenerOf(peer: IpcPeer): ListenOutcome {
     val listener = ScriptedListener(listOf(acceptedFrom(ScriptedChannel(peer))))
     return ListenOutcome.Listening(listener)
+}
+
+@OptIn(ExperimentalAtomicApi::class)
+private fun closedWhileListening(listener: ScriptedListener): IpcServer {
+    val closing = AtomicReference<IpcServer?>(null)
+    val server = server(
+        ScriptedTransport(
+            listening = {
+                closing.load()?.close()
+                ListenOutcome.Listening(listener)
+            },
+        ),
+    )
+    closing.store(server)
+    return server
 }
 
 class IpcServerTest : FunSpec({
@@ -100,16 +117,7 @@ class IpcServerTest : FunSpec({
 
         test("gives up a listener that arrives after the server was closed") {
             val listener = ScriptedListener()
-            var closing: IpcServer? = null
-            val server = server(
-                ScriptedTransport(
-                    listening = {
-                        closing?.close()
-                        ListenOutcome.Listening(listener)
-                    },
-                ),
-            )
-            closing = server
+            val server = closedWhileListening(listener)
 
             server.bind() shouldBe IpcBindResult.Closed
             listener.closes shouldBe 1

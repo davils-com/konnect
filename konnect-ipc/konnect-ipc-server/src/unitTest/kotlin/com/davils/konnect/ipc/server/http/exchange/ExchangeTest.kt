@@ -33,6 +33,7 @@ import io.ktor.server.routing.Routing
 import io.ktor.server.routing.get
 import io.ktor.server.routing.head
 import io.ktor.server.routing.post
+import java.io.Writer
 
 private const val HELLO: String = "/hello"
 private const val ECHO: String = "/echo"
@@ -42,17 +43,23 @@ private const val CONNECTION: String = "connection"
 private const val CLOSE_TEXT: String = "close"
 private val CLOSE: Pair<String, String> = CONNECTION to CLOSE_TEXT
 
+private fun Writer.lines() {
+    write("first\n")
+    flush()
+    write("second\n")
+}
+
+private fun Writer.unseen() {
+    write("unseen")
+}
+
 private fun Routing.sample() {
     get(HELLO) { call.respondText(GREETING) }
     head(HELLO) { call.respondText(GREETING) }
     post(ECHO) { call.respondText(call.receiveText()) }
-    head(LINES) { call.respondTextWriter { write("unseen") } }
+    head(LINES) { call.respondTextWriter { unseen() } }
     get(LINES) {
-        call.respondTextWriter {
-            write("first\n")
-            flush()
-            write("second\n")
-        }
+        call.respondTextWriter { lines() }
     }
 }
 

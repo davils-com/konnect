@@ -25,16 +25,19 @@ import io.ktor.server.routing.Routing
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.coroutines.CompletableDeferred
+import java.io.Writer
+
+private fun Writer.lines() {
+    write("first\n")
+    flush()
+    write("second\n")
+}
 
 internal fun Routing.sample(heard: CompletableDeferred<String?>) {
     get("/ping") { call.respondText("pong") }
     post("/echo") { call.respondText(call.receiveText()) }
     get("/lines") {
-        call.respondTextWriter {
-            write("first\n")
-            flush()
-            write("second\n")
-        }
+        call.respondTextWriter { lines() }
     }
     get("/peer") {
         val peer = call.attributes[IpcHttpCallAttributes.peer]

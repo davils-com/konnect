@@ -27,25 +27,33 @@ import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 private const val FIRST: Long = 1L
 private const val BUFFER: Int = 1024
 private const val NEXT: Long = 1_000L
 
+@OptIn(ExperimentalAtomicApi::class)
+private fun closedOnConnect(fake: FakeNamedPipeApi): NamedPipeListener {
+    val listener = AtomicReference<NamedPipeListener?>(null)
+    val api = ClosingOnConnect(fake) { listener.load()?.close() }
+    val created = NamedPipeListener(
+        api = api,
+        instances = PipeInstances(api = api, path = "pipe", securityDescriptor = "D:P", bufferSize = BUFFER),
+        identity = PipeIdentity(api, FakeNamedPipeApi.CURRENT_PROCESS),
+        first = PipeHandle(api, FIRST),
+        dispatcher = immediate(),
+    )
+    listener.store(created)
+    return created
+}
+
 class NamedPipeListenerClosingTest : FunSpec({
     context("a listener closed while a client connects") {
         test("gives up the next instance instead of keeping it") {
             val fake = FakeNamedPipeApi()
-            var listener: NamedPipeListener? = null
-            val api = ClosingOnConnect(fake) { listener?.close() }
-            val created = NamedPipeListener(
-                api = api,
-                instances = PipeInstances(api = api, path = "pipe", securityDescriptor = "D:P", bufferSize = BUFFER),
-                identity = PipeIdentity(api, FakeNamedPipeApi.CURRENT_PROCESS),
-                first = PipeHandle(api, FIRST),
-                dispatcher = immediate(),
-            )
-            listener = created
+            val created = closedOnConnect(fake)
 
             created.accept().shouldBeInstanceOf<AcceptOutcome.Accepted>()
 

@@ -44,6 +44,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.Writer
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val HELLO: String = "/hello"
@@ -54,6 +55,15 @@ private const val PAUSE: Int = 20
 private const val GRACE: Long = 5_000
 private const val TIMEOUT: Long = 6_000
 private val address: Pair<String, String> = "address" to SERVICE.toString()
+
+private fun Writer.part(text: String) {
+    write(text)
+}
+
+private fun Writer.sent(text: String) {
+    part(text)
+    flush()
+}
 
 class IpcHttpServerEngineTest : FunSpec({
     context("starting") {
@@ -184,11 +194,10 @@ class IpcHttpServerEngineTest : FunSpec({
             served(routes = {
                 get(HELLO) {
                     call.respondTextWriter {
-                        write("head")
-                        flush()
+                        sent("head")
                         entered.complete(Unit)
                         release.await()
-                        write("tail")
+                        part("tail")
                     }
                 }
             }) { running ->

@@ -97,7 +97,6 @@ private fun currentUser(): String {
     return IpcPlatform.environment.userName
 }
 
-@OptIn(DavilsInternal::class)
 private suspend fun spoken(address: IpcAddress) {
     val heard = CompletableDeferred<String?>()
     served(address, routes = { sample(heard) }) { threads ->
