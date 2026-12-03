@@ -118,7 +118,8 @@ val server = ipcServer(Dispatchers.IO) {
 ```
 
 Every server, client and engine makes one child logger, `server`, `client` or `http`, and writes the lifecycle,
-refusals and failures, never a request, a read or a write:
+refusals and failures, never a request, a read or a write. A record that can repeat is written at its first, second,
+fourth and every further power-of-two occurrence since the server, client or engine was created, with the count:
 
 | Logger | Level | Record |
 |---|---|---|
@@ -129,10 +130,10 @@ refusals and failures, never a request, a read or a write:
 | `http` (server) | Info | The engine started or stopped, or rejected requests it could not serve, bounded the same way |
 | `http` (server) | Error | The engine could not bind its server, or stopped accepting after repeated failures |
 | `http` (server) | Warn | The engine cancelled the calls still running after its grace period |
-| `http` (server) | Debug | A connection was lost |
-| `client` | Debug | A connect was attempted, with its outcome and the server it reached |
+| `http` (server) | Debug | A connection was lost to its transport, bounded the same way |
+| `client` | Debug | A connect succeeded, with the server it reached, or failed, with its outcome and bounded the same way |
 | `client` | Warn | The client left a server it does not trust, bounded the same way |
-| `http` (client) | Warn | The engine could not connect, bounded the same way and counted again after a connect that succeeded |
+| `http` (client) | Warn | The engine could not connect, bounded the same way |
 | `http` (client) | Debug | The engine was closed, with the number of idle connections it closed |
 
 Messages are constant; text of a peer or the system, such as the user of a peer, appears only as a field and is cut to

@@ -41,10 +41,6 @@ internal class HttpLog(private val writer: LogWriter) {
 
     private val failures: Occurrences = Occurrences()
 
-    fun connected() {
-        failures.reset()
-    }
-
     fun connectFailed(result: IpcConnectResult) {
         val occurrences = failures.next()
         if (occurrences == 0L) return

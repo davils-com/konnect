@@ -137,9 +137,11 @@ Konnect is built so that a mistake of a caller fails closed.
     logger causes on the same thread is skipped and counted.
   - The logger never runs under a lock. Records of the transport are held until the lifecycle lock is released, and a
     close or a stop does its work before it writes; no path that ends or releases something depends on the logger.
-  - Nothing is logged per request, exchange, read or write; only the lifecycle, refusals and failures are. Repeated
-    refusals and failed connects are written at their first, second, fourth and every further power-of-two occurrence,
-    with the count.
+  - Nothing is logged per request, exchange, read or write; only the lifecycle, refusals and failures are. A record
+    that a peer, a server or the transport can repeat, such as a refusal, a failed connect or a lost connection, is
+    written at its first, second, fourth and every further power-of-two occurrence since its instance was created,
+    with the count, and the count never starts again. Only an accepted peer (Trace) and a connect that succeeded
+    (Debug) are written each time, once per connection.
   - Messages are constant sentences and never interpolated. Field keys start with `konnect.ipc.`, except `error.type`
     of OpenTelemetry. Text of a peer or the system, such as a user name or a reason, appears only as a field value, cut
     to `Limits.MAX_LOGGED_TEXT_LENGTH`. The message and the stack of a failure appear only on opt-in, through

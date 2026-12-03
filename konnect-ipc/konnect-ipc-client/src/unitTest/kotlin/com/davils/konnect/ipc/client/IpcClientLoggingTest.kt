@@ -49,7 +49,7 @@ import kotlin.time.Duration
 private const val ATTEMPTED: String = "An IPC client tried to connect to its server"
 private const val SERVER_REJECTED: String = "An IPC client left a server it does not trust"
 private const val OUTCOME_KEY: String = "konnect.ipc.outcome"
-private const val ATTEMPTS: Int = 3
+private const val ATTEMPTS: Int = 5
 private const val REJECTIONS: Int = 5
 private const val BROKEN: String = "broken"
 private const val FOURTH: Long = 4L
@@ -74,14 +74,14 @@ private fun connectedTo(peer: IpcPeer): ScriptedTransport =
 
 class IpcClientLoggingTest : FunSpec({
     context("an attempt") {
-        test("is written with its outcome at the level debug, once per attempt") {
+        test("that failed is written with its outcome at the level debug, at its first, second and fourth occurrence") {
             val logger = RecordingLogger()
             val transport = ScriptedTransport(connecting = { ConnectOutcome.Refused(IpcConnectResult.NotFound) })
 
             client(transport, logger, ATTEMPTS).connect() shouldBe IpcConnectResult.NotFound
 
             val records = logger.of(ATTEMPTED)
-            records.size shouldBe ATTEMPTS
+            records.map { record -> record.number("konnect.ipc.occurrences") } shouldBe listOf(1L, 2L, FOURTH)
             records.map { record -> record.text(OUTCOME_KEY) }.toSet() shouldBe setOf("not_found")
             records.map { record -> record.level }.toSet() shouldBe setOf(LogLevel.Debug)
             records.first().logger shouldBe "app.client"
@@ -90,7 +90,7 @@ class IpcClientLoggingTest : FunSpec({
 
         test("that failed is written with every outcome") {
             val logger = RecordingLogger()
-            val log = ClientLog(LogWriter(ipcTelemetry { logging { this.logger = logger } }.logging), HELPER)
+            val writer = LogWriter(ipcTelemetry { logging { this.logger = logger } }.logging)
             val failed = listOf(
                 IpcConnectResult.NotFound,
                 IpcConnectResult.AccessDenied,
@@ -99,7 +99,7 @@ class IpcClientLoggingTest : FunSpec({
                 IpcConnectResult.Failed(IpcSystemError(code = null, description = "IOException")),
             )
 
-            failed.forEach(log::attempted)
+            failed.forEach { result -> ClientLog(writer, HELPER).attempted(result) }
 
             logger.of(ATTEMPTED).map { record -> record.text(OUTCOME_KEY) } shouldBe listOf(
                 "not_found",

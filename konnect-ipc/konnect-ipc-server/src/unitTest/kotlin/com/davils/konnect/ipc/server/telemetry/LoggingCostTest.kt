@@ -43,8 +43,8 @@ import com.sun.management.ThreadMXBean as AllocationBean
 private const val WARM_UP: Int = 20_000
 private const val CALLS: Int = 200_000
 private const val BUDGET_BYTES: Long = 64L * 1024L
-private const val RECORDS_PER_CALL: Long = 12L
-private const val BOUNDED_RECORDS: Long = 2L
+private const val RECORDS_PER_CALL: Long = 11L
+private const val BOUNDED_RECORDS: Long = 3L
 
 private fun allocatedBy(run: (Int) -> Unit): Long {
     val bean = ManagementFactory.getThreadMXBean() as AllocationBean

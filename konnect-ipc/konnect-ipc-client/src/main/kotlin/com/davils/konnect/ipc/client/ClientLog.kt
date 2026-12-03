@@ -42,6 +42,8 @@ internal class ClientLog(private val writer: LogWriter, address: IpcAddress) {
 
     private val rejections: Occurrences = Occurrences()
 
+    private val failures: Occurrences = Occurrences()
+
     fun attempted(result: IpcConnectResult) {
         when (result) {
             is IpcConnectResult.ServerRejected -> rejected(result.peer)
@@ -67,9 +69,12 @@ internal class ClientLog(private val writer: LogWriter, address: IpcAddress) {
     }
 
     private fun failed(result: IpcConnectResult) {
+        val occurrences = failures.next()
+        if (occurrences == 0L) return
         writer.write(logger, LogLevel.Debug) {
             field(name = ADDRESS_KEY, value = where)
             field(name = OUTCOME_KEY, value = result.outcome)
+            field(name = OCCURRENCES_KEY, value = occurrences)
             ATTEMPTED
         }
     }

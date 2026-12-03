@@ -360,7 +360,6 @@ public final class com/davils/konnect/ipc/core/log/LogWriter {
 public final class com/davils/konnect/ipc/core/log/Occurrences {
 	public fun <init> ()V
 	public final fun next ()J
-	public final fun reset ()V
 }
 
 public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetriesKt {

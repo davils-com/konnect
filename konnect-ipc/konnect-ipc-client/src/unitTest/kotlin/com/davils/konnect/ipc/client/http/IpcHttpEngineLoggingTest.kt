@@ -44,6 +44,8 @@ private const val OCCURRENCES_KEY: String = "konnect.ipc.occurrences"
 private const val REQUESTS: Int = 5
 private const val TARGET: String = "http://helper/ping"
 private const val FOURTH: Long = 4L
+private const val EIGHTH: Long = 8L
+private const val FAILURES: Int = 9
 
 private fun refusingClient(logger: Logger): IpcClient {
     val builder = IpcClientBuilder()
@@ -75,16 +77,14 @@ class IpcHttpEngineLoggingTest : FunSpec({
             records.first().text("konnect.ipc.outcome") shouldBe "not_found"
         }
 
-        test("is counted again from the first once a connect succeeded") {
+        test("is counted since the engine was created") {
             val logger = RecordingLogger()
             val log = HttpLog(LogWriter(ipcTelemetry { logging { this.logger = logger } }.logging))
 
-            log.connectFailed(IpcConnectResult.NotFound)
-            log.connectFailed(IpcConnectResult.NotFound)
-            log.connected()
-            log.connectFailed(IpcConnectResult.TimedOut)
+            repeat(FAILURES) { log.connectFailed(IpcConnectResult.NotFound) }
 
-            logger.of(CONNECT_FAILED).map { record -> record.number(OCCURRENCES_KEY) } shouldBe listOf(1L, 2L, 1L)
+            logger.of(CONNECT_FAILED).map { record -> record.number(OCCURRENCES_KEY) } shouldBe
+                listOf(1L, 2L, FOURTH, EIGHTH)
         }
     }
 

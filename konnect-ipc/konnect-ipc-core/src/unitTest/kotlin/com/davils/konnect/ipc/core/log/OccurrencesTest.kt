@@ -35,14 +35,5 @@ class OccurrencesTest : FunSpec({
 
             reported shouldBe listOf(1L, 2L, 0L, FOURTH, 0L, 0L, 0L, EIGHTH, 0L)
         }
-
-        test("start again from the first once reset") {
-            val occurrences = Occurrences()
-            repeat(COUNT) { occurrences.next() }
-
-            occurrences.reset()
-
-            occurrences.next() shouldBe 1L
-        }
     }
 })

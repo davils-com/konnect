@@ -51,6 +51,8 @@ internal class EngineLog(private val writer: LogWriter, address: IpcAddress) {
 
     private val rejections: Occurrences = Occurrences()
 
+    private val losses: Occurrences = Occurrences()
+
     fun started() {
         writer.write(logger, LogLevel.Info) {
             address(where)
@@ -90,8 +92,11 @@ internal class EngineLog(private val writer: LogWriter, address: IpcAddress) {
     }
 
     fun lost() {
+        val occurrences = losses.next()
+        if (occurrences == 0L) return
         writer.write(logger, LogLevel.Debug) {
             address(where)
+            field(name = OCCURRENCES_KEY, value = occurrences)
             LOST
         }
     }

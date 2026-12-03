@@ -71,7 +71,8 @@ private const val NAME: String = "konnect-ipc-http"
  *
  * Since 2.0.0, when its [IpcHttpConfig.connector] is an [com.davils.konnect.ipc.client.IpcClient], the engine writes
  * to the child `http` of the logger of the telemetry of that client: a connect that failed (Warn), written at the
- * first, second, fourth, eighth failure in a row and so on, with the number of failures, and its closing with the
+ * first, second, fourth, eighth failure since the engine was created and so on, with the number of failures, and
+ * its closing with the
  * number of idle connections it closed (Debug). Nothing is logged per request. With any other connector it logs
  * nothing.
  *
@@ -178,7 +179,6 @@ public class IpcHttpEngine internal constructor(
     private suspend fun connected(): HttpConnection {
         val result = config.connector.connect()
         val connected = result as? IpcConnectResult.Connected ?: throw IpcHttpConnectException(result)
-        log.connected()
         return HttpConnection(connected.connection, this)
     }
 

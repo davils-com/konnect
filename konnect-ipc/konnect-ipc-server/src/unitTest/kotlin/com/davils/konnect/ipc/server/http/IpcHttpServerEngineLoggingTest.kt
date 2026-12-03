@@ -25,10 +25,13 @@ import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthStatus
 import com.davils.konnect.ipc.core.connection.IpcConnection
 import com.davils.konnect.ipc.core.connection.IpcSystemError
+import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.konnect.ipc.core.transport.IpcChannelRead
 import com.davils.konnect.ipc.server.fixture.BrokenLogger
 import com.davils.konnect.ipc.server.fixture.RecordingLogger
+import com.davils.konnect.ipc.server.fixture.SERVICE
+import com.davils.konnect.ipc.server.http.engine.EngineLog
 import com.davils.konnect.ipc.server.http.exchange.fixture.get
 import com.davils.konnect.ipc.server.http.exchange.fixture.request
 import com.davils.konnect.ipc.server.http.fixture.ScriptedEndpoint
@@ -60,6 +63,8 @@ private const val STOPPED: String = "An HTTP engine over IPC stopped"
 private const val LOST: String = "An HTTP engine over IPC lost a connection"
 private const val REJECTED: String = "An HTTP engine over IPC rejected requests it could not serve"
 private const val HELLO: String = "/hello"
+private const val LOSSES: Int = 5
+private const val FOURTH: Long = 4L
 private const val ECHO: String = "/echo"
 private const val BODY_TIMEOUT: Int = 100
 private const val FAILURES: Int = 16
@@ -175,6 +180,15 @@ class IpcHttpServerEngineLoggingTest : FunSpec({
             }
 
             logger.single(LOST).level shouldBe LogLevel.Debug
+        }
+
+        test("writes lost connections at their first, second and fourth occurrence") {
+            val logger = RecordingLogger()
+            val log = EngineLog(LogWriter(ipcTelemetry { logging { this.logger = logger } }.logging), SERVICE)
+
+            repeat(LOSSES) { log.lost() }
+
+            logger.of(LOST).map { record -> record.number("konnect.ipc.occurrences") } shouldBe listOf(1L, 2L, FOURTH)
         }
 
         test("writes rejected requests at their first and second occurrence only") {

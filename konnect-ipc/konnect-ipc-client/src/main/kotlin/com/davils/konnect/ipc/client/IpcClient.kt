@@ -52,9 +52,10 @@ private const val RETRY_NAME: String = "konnect.ipc.connect"
  * such as `connected`, `not_found` or `server_rejected`, when its telemetry names a meter registry; and it
  * publishes an [IpcClientEvent.ServerRejected] when it leaves a server it does not trust and its telemetry names an
  * event bus. Since 2.0.0 it writes to the child `client` of the logger of
- * [com.davils.konnect.ipc.core.telemetry.IpcTelemetry.logging]: every attempt with its outcome (Debug) and a server it
- * does not trust (Warn), written at its first, second, fourth, eighth occurrence and so on, with the number of
- * occurrences. Telemetry never makes an attempt wait or fail. A client holds no connection itself and is safe to use
+ * [com.davils.konnect.ipc.core.telemetry.IpcTelemetry.logging]: every attempt that connected (Debug), the attempts
+ * that failed with their outcome (Debug) and a server it does not trust (Warn); the last two are written at their
+ * first, second, fourth, eighth occurrence and so on since the client was created, with the number of occurrences.
+ * Telemetry never makes an attempt wait or fail. A client holds no connection itself and is safe to use
  * from several coroutines.
  *
  * With a [IpcClientConfiguration.connectRetry], a connect that finds no server, is not accepted in time or finds the

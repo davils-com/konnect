@@ -49,13 +49,4 @@ public class Occurrences {
         if (isReported) return current
         return NONE
     }
-
-    /**
-     * Starts counting again, so the next occurrence is written as the first.
-     *
-     * @since 2.0.0
-     */
-    public fun reset() {
-        count.store(NONE)
-    }
 }

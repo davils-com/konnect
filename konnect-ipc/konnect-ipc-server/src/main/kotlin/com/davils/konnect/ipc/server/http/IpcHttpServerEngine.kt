@@ -70,9 +70,10 @@ private const val MAX_ACCEPT_FAILURES: Int = 16
  * with the `address`, and, since 2.0.0, the records of the child `http` of the logger of
  * [com.davils.konnect.ipc.core.telemetry.IpcTelemetry.logging]: the start and the stop (Info), a bind that failed and
  * an accept loop that gave up (Error), calls cancelled after the grace period (Warn), a connection lost to a failure
- * of its transport (Debug) and rejected requests (Info), written at their first, second, fourth, eighth occurrence and
- * so on, with the number of occurrences. Nothing is logged per request. The records of a stop are written once the
- * engine stopped, so a logger that blocks never keeps it from stopping in time. As a [HealthIndicator], it is Up while
+ * of its transport (Debug) and rejected requests (Info), both written at their first, second, fourth, eighth
+ * occurrence since the engine was created and so on, with the number of occurrences. Nothing is logged per request.
+ * The records of a stop are written once the engine stopped, so a logger that blocks never keeps it from stopping in
+ * time. As a [HealthIndicator], it is Up while
  * it runs and accepts. It is safe to use from several threads.
  *
  * @property configuration the configuration of the engine.
