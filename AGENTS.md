@@ -130,7 +130,8 @@ Konnect is built so that a mistake of a caller fails closed.
     fixture of their module.
   - The internal log classes, `ServerLog`, `EngineLog`, `ClientLog` and `HttpLog`, are the only callers of the logger.
     They make their child logger, `server`, `http` or `client`, once per instance, and each instance shows the
-    failures of its logger in `loggingFailures`.
+    failures of its logger in `loggingFailures`. The one exception is the connect retry of a client: its kontinuity
+    environment gets the child `client` and the mapped `FailureLogging`, and only when the IPC logging names a logger.
   - Every call runs inside `LogWriter.write`, which goes through the inline `log` of kheck, so a disabled level never
     builds a record, contains every failure of the logger, a cancellation included, and counts it; a
     `VirtualMachineError` or an `InterruptedException` passes through, as with `isolated` everywhere. A record that the

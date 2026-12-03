@@ -36,7 +36,7 @@ private const val OUTCOME_KEY: String = "konnect.ipc.outcome"
 private const val OCCURRENCES_KEY: String = "konnect.ipc.occurrences"
 
 internal class ClientLog(private val writer: LogWriter, address: IpcAddress) {
-    private val logger: Logger = writer.child(CHILD)
+    val logger: Logger = writer.child(CHILD)
 
     private val where: String = bounded(address.toString())
 

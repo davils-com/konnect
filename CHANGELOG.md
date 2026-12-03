@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (Warn, bounded).
   - `http` of the client engine, when its connector is an `IpcClient`: a connect failed (Warn, bounded); the engine
     was closed, with the number of idle connections it closed (Debug).
+  - `client.retry`: the connect retry of a client passes the IPC logging to its kontinuity environment, so the records
+    of the retry, such as a failed interval function, land under the child `client` with the same failure logging;
+    without a logger the retry logs nothing.
 
   A bounded record is written at its first, second, fourth and every further power-of-two occurrence since its
   instance was created, with the count. Text of a peer or the system appears only as a field value, cut to

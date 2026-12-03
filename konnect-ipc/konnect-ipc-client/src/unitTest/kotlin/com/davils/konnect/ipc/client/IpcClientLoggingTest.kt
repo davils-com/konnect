@@ -31,6 +31,7 @@ import com.davils.konnect.ipc.client.fixture.malloryPeer
 import com.davils.konnect.ipc.client.transport.ConnectOutcome
 import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.konnect.ipc.core.connection.IpcSystemError
+import com.davils.konnect.ipc.core.log.FailureLogging
 import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.konnect.testing.ipc.ScriptedChannel
@@ -53,6 +54,8 @@ private const val ATTEMPTS: Int = 5
 private const val REJECTIONS: Int = 5
 private const val BROKEN: String = "broken"
 private const val FOURTH: Long = 4L
+private const val RETRY_ATTEMPTS: Int = 2
+private const val INTERVAL_FAILED: String = "An interval function failed and the backoff took its place"
 private val throwers: List<() -> Throwable> = listOf(
     { IllegalStateException(BROKEN) },
     { CancellationException(BROKEN) },
@@ -67,6 +70,26 @@ private fun client(transport: ScriptedTransport, logger: Logger, attempts: Int =
         backoff = fixed(Duration.ZERO)
     }
     return IpcClient(builder.build(), transport)
+}
+
+private fun brokenIntervalClient(logger: Logger, failures: FailureLogging): IpcClient {
+    val builder = IpcClientBuilder()
+    builder.address = HELPER
+    builder.telemetry = ipcTelemetry {
+        logging {
+            this.logger = logger
+            this.failures = failures
+        }
+    }
+    builder.connectRetry {
+        maxAttempts = RETRY_ATTEMPTS
+        backoff = fixed(Duration.ZERO)
+        interval { _, _, _ -> error(BROKEN) }
+    }
+    return IpcClient(
+        builder.build(),
+        ScriptedTransport(connecting = { ConnectOutcome.Refused(IpcConnectResult.NotFound) }),
+    )
 }
 
 private fun connectedTo(peer: IpcPeer): ScriptedTransport =
@@ -163,6 +186,30 @@ class IpcClientLoggingTest : FunSpec({
 
                 channel.closes shouldBe 1
             }
+        }
+    }
+
+    context("the retry of a connect") {
+        test("logs under the child of the client with the failures the IPC logging shows") {
+            listOf(FailureLogging.Type, FailureLogging.Full).forEach { failures ->
+                val logger = RecordingLogger()
+
+                brokenIntervalClient(logger, failures).connect() shouldBe IpcConnectResult.NotFound
+
+                val record = logger.single(INTERVAL_FAILED)
+                record.logger shouldBe "app.client.retry"
+                record.text("kontinuity.instance") shouldBe "konnect.ipc.connect"
+                (record.cause != null) shouldBe (failures == FailureLogging.Full)
+            }
+        }
+
+        test("logs nothing without a logger") {
+            val off = RecordingLogger(threshold = LogLevel.Off)
+
+            brokenIntervalClient(off, FailureLogging.Full).connect() shouldBe IpcConnectResult.NotFound
+            brokenIntervalClient(Logger.None, FailureLogging.Full).connect() shouldBe IpcConnectResult.NotFound
+
+            off.records shouldBe emptyList()
         }
     }
 

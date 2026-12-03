@@ -18,6 +18,7 @@
 
 package com.davils.konnect.ipc.client
 
+import com.davils.kheck.api.Logger
 import com.davils.kollect.core.trace.SpanKind
 import com.davils.kollect.core.trace.Tracer
 import com.davils.konnect.ipc.client.builder.IpcClientConfiguration
@@ -60,7 +61,9 @@ private const val RETRY_NAME: String = "konnect.ipc.connect"
  *
  * With a [IpcClientConfiguration.connectRetry], a connect that finds no server, is not accepted in time or finds the
  * server unavailable is tried again by a retry of kontinuity named `konnect.ipc.connect`, which waits by its backoff
- * between the attempts and reports its events and meters through the telemetry of the configuration.
+ * between the attempts and reports its events and meters through the telemetry of the configuration. Since 2.0.0 the
+ * retry also logs to the child `client` of the logger of the telemetry, whose child `retry` kontinuity makes, with the
+ * same [com.davils.konnect.ipc.core.log.FailureLogging]; without a logger it logs nothing.
  *
  * @property configuration the validated configuration of the client.
  * @since 1.0.0
@@ -79,7 +82,7 @@ public class IpcClient internal constructor(
 
     private val log: ClientLog = ClientLog(writer, configuration.address)
 
-    private val retry: Retry? = configuration.connectRetry?.let { base -> retryOf(base, configuration.telemetry) }
+    private val retry: Retry? = configuration.connectRetry?.let { base -> retryOf(base, configuration.telemetry, log) }
 
     /**
      * How many times the logger of the client threw, a cancellation included, could not make its child, or was
@@ -158,17 +161,24 @@ public class IpcClient internal constructor(
     }
 
     private companion object {
-        fun retryOf(base: RetryConfig, telemetry: IpcTelemetry): Retry {
+        fun retryOf(base: RetryConfig, telemetry: IpcTelemetry, log: ClientLog): Retry {
             val config = retryConfig(base) {
                 results = resultFilter { failIf<IpcConnectResult> { result -> result.isTransient } }
             }
-            return retry(name = RETRY_NAME, config = config, environment = resilienceOf(telemetry))
+            return retry(name = RETRY_NAME, config = config, environment = resilienceOf(telemetry, log))
         }
 
-        fun resilienceOf(telemetry: IpcTelemetry): Environment = environment {
+        fun resilienceOf(telemetry: IpcTelemetry, log: ClientLog): Environment = environment {
             tracer = telemetry.tracer
             telemetry.events?.let { bus -> events(bus) }
             telemetry.meters?.let { registry -> meters(registry) }
+            val settings = telemetry.logging
+            if (settings.logger !== Logger.None) {
+                logging {
+                    logger = log.logger
+                    failures = resilienceFailuresOf(settings.failures)
+                }
+            }
         }
     }
 }

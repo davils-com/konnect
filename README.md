@@ -135,6 +135,7 @@ fourth and every further power-of-two occurrence since the server, client or eng
 | `client` | Warn | The client left a server it does not trust, bounded the same way |
 | `http` (client) | Warn | The engine could not connect, bounded the same way |
 | `http` (client) | Debug | The engine was closed, with the number of idle connections it closed |
+| `client.retry` | Warn | The connect retry of kontinuity contained a failing callback, such as an interval function |
 
 Messages are constant; text of a peer or the system, such as the user of a peer, appears only as a field and is cut to
 `Limits.MAX_LOGGED_TEXT_LENGTH`. A failure is written by its type; `FailureLogging.Full` adds its message and stack.
