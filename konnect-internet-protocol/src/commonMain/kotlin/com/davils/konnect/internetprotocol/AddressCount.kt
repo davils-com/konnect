@@ -49,7 +49,8 @@ public class AddressCount private constructor(
      */
     public operator fun plus(other: AddressCount): AddressCount {
         val isAnyFull = isFull || other.isFull
-        val sum = bits + other.bits ?: return overflowed(first = bits, second = other.bits, isAnyFull = isAnyFull)
+        val total = bits + other.bits
+        val sum = total ?: return overflowed(first = bits, second = other.bits, isAnyFull = isAnyFull)
         return checked(isFull = isFull, isOtherFull = other.isFull, bits = sum)
     }
 
@@ -62,7 +63,8 @@ public class AddressCount private constructor(
     public fun toULongOrNull(): ULong? = bits.low.takeIf { !isFull && bits.high == 0uL }
 
     internal fun lessTwo(): AddressCount {
-        val remainder = bits - Bits128.ofLow(2uL) ?: Bits128.ZERO
+        val difference = bits - Bits128.ofLow(2uL)
+        val remainder = difference ?: Bits128.ZERO
         return AddressCount(isFull = false, bits = remainder)
     }
 
@@ -153,11 +155,13 @@ public class AddressCount private constructor(
         public fun ofPowerOfTwo(exponent: Int): AddressCount {
             require(exponent in 0..MAX_EXPONENT) { "An exponent must be in 0..$MAX_EXPONENT, but was $exponent" }
             if (exponent == MAX_EXPONENT) return MAX
-            return AddressCount(isFull = false, bits = Bits128.lowOnes(exponent) + Bits128.ONE ?: Bits128.ZERO)
+            val power = Bits128.lowOnes(exponent) + Bits128.ONE
+            return AddressCount(isFull = false, bits = power ?: Bits128.ZERO)
         }
 
         internal fun ofSpan(first: Bits128, last: Bits128): AddressCount {
-            val distance = last - first ?: Bits128.ZERO
+            val difference = last - first
+            val distance = difference ?: Bits128.ZERO
             val size = distance + Bits128.ONE
             return size?.let { bits -> AddressCount(isFull = false, bits = bits) } ?: MAX
         }

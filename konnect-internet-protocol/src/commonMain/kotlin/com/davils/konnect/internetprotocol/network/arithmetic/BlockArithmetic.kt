@@ -23,7 +23,9 @@ import com.davils.konnect.internetprotocol.address.bits.hostMask
 import com.davils.konnect.internetprotocol.address.bits.prefixMask
 
 internal fun nextBlock(bits: Bits128, version: IpVersion, prefixLength: Int): Bits128? {
-    val next = (bits union hostMask(version, prefixLength)) + Bits128.ONE ?: return null
+    val lastAddress = bits union hostMask(version, prefixLength)
+    val successor = lastAddress + Bits128.ONE
+    val next = successor ?: return null
     return next.takeIf { block -> block <= version.allOnes }
 }
 

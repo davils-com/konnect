@@ -24,12 +24,9 @@ import com.davils.konnect.internetprotocol.address.grammar.readAddress
 
 private const val NOT_CONTIGUOUS_REASON: String = "has a one after a zero, so its ones are not contiguous"
 
-internal fun readMask(text: String, version: IpVersion): MaskReading {
-    val reading = readAddress(text, version)
-    return when (reading) {
-        is AddressReading.Read -> maskOf(reading.bits, version)
-        is AddressReading.Refused -> MaskReading.Refused(reading.reason)
-    }
+internal fun readMask(text: String, version: IpVersion): MaskReading = when (val reading = readAddress(text, version)) {
+    is AddressReading.Read -> maskOf(reading.bits, version)
+    is AddressReading.Refused -> MaskReading.Refused(reading.reason)
 }
 
 internal fun prefixLengthOf(bits: Bits128, version: IpVersion): Int? {

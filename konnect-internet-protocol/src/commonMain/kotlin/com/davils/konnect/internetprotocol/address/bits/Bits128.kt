@@ -22,7 +22,10 @@ private const val HASH_FACTOR: Int = 31
 
 internal class Bits128(val high: ULong, val low: ULong) : Comparable<Bits128> {
     val trailingZeros: Int
-        get() = low.countTrailingZeroBits().takeIf { low != 0uL } ?: HALF + high.countTrailingZeroBits()
+        get() {
+            val highZeros = HALF + high.countTrailingZeroBits()
+            return low.countTrailingZeroBits().takeIf { low != 0uL } ?: highZeros
+        }
 
     infix fun intersect(other: Bits128): Bits128 = Bits128(high = high and other.high, low = low and other.low)
 
@@ -43,7 +46,9 @@ internal class Bits128(val high: ULong, val low: ULong) : Comparable<Bits128> {
         val carry = 1uL.takeIf { sumLow < low } ?: 0uL
         val partialHigh = high + other.high
         val sumHigh = partialHigh + carry
-        if (partialHigh < high || sumHigh < partialHigh) return null
+        val isHighOverflowing = partialHigh < high
+        val isCarryOverflowing = sumHigh < partialHigh
+        if (isHighOverflowing || isCarryOverflowing) return null
         return Bits128(high = sumHigh, low = sumLow)
     }
 

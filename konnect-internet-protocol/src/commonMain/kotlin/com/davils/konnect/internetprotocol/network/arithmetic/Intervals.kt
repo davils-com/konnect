@@ -51,6 +51,7 @@ private fun largestBlock(interval: Interval, version: IpVersion): CidrBlock {
 }
 
 private fun touches(previous: Interval, next: Interval): Boolean {
-    val following = previous.last + Bits128.ONE ?: return true
+    val successor = previous.last + Bits128.ONE
+    val following = successor ?: return true
     return next.first <= following
 }

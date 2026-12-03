@@ -35,8 +35,7 @@ private val decimalDigits: CharRange = '0'..'9'
 internal fun readCidr(text: String, version: IpVersion): CidrReading {
     val tooLong = lengthProblem(text)
     if (tooLong != null) return CidrReading.Refused(tooLong)
-    val reading = readAddress(text.substringBefore(PREFIX_SEPARATOR), version)
-    return when (reading) {
+    return when (val reading = readAddress(text.substringBefore(PREFIX_SEPARATOR), version)) {
         is AddressReading.Read -> withPrefix(reading, text, version)
         is AddressReading.Refused -> CidrReading.Refused("has an address that ${reading.reason}")
     }
@@ -53,8 +52,7 @@ internal fun readNetwork(text: String, version: IpVersion): CidrReading {
 
 private fun withPrefix(address: AddressReading.Read, text: String, version: IpVersion): CidrReading {
     if (PREFIX_SEPARATOR !in text) return CidrReading.Read(address.bits, version.bitLength)
-    val prefix = readPrefix(text.substringAfter(PREFIX_SEPARATOR), version)
-    return when (prefix) {
+    return when (val prefix = readPrefix(text.substringAfter(PREFIX_SEPARATOR), version)) {
         is MaskReading.Read -> CidrReading.Read(address.bits, prefix.prefixLength)
         is MaskReading.Refused -> CidrReading.Refused(prefix.reason)
     }
@@ -71,12 +69,9 @@ private fun readPrefixLength(text: String, version: IpVersion): MaskReading {
     return MaskReading.Refused("has a prefix length that is not a number in 0..${version.bitLength}")
 }
 
-private fun readNetmask(text: String, version: IpVersion): MaskReading {
-    val reading = readMask(text, version)
-    return when (reading) {
-        is MaskReading.Read -> reading
-        is MaskReading.Refused -> MaskReading.Refused("has a netmask that ${reading.reason}")
-    }
+private fun readNetmask(text: String, version: IpVersion): MaskReading = when (val reading = readMask(text, version)) {
+    is MaskReading.Read -> reading
+    is MaskReading.Refused -> MaskReading.Refused("has a netmask that ${reading.reason}")
 }
 
 private fun isDecimal(text: String): Boolean {

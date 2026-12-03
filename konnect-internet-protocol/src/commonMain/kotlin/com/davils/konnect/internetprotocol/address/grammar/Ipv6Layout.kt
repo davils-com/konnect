@@ -26,7 +26,11 @@ private const val GROUP_REASON: String = "has a group that is not one to four he
 private const val COMPRESSED_COUNT_REASON: String = "has more than seven groups beside '::'"
 private const val COUNT_REASON: String = "must have eight colon-separated groups, or '::' for a run of zeros"
 
-private val hexDigits: Set<Char> = (('0'..'9') + ('a'..'f') + ('A'..'F')).toSet()
+private val hexDigits: Set<Char> = buildSet {
+    addAll('0'..'9')
+    addAll('a'..'f')
+    addAll('A'..'F')
+}
 
 internal class Ipv6Layout private constructor(
     private val head: List<String>,
@@ -48,7 +52,11 @@ internal class Ipv6Layout private constructor(
     fun groups(): List<Int> {
         val leading = head.flatMap(::valuesOf)
         val trailing = tail.flatMap(::valuesOf)
-        return leading + List(GROUPS - leading.size - trailing.size) { 0 } + trailing
+        return buildList {
+            addAll(leading)
+            repeat(GROUPS - leading.size - trailing.size) { add(0) }
+            addAll(trailing)
+        }
     }
 
     private fun ipv4Problem(): String? {
