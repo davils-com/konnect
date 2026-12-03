@@ -1,6 +1,7 @@
 public final class com/davils/konnect/ipc/client/IpcClient : com/davils/konnect/ipc/client/IpcConnector {
 	public fun connect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getConfiguration ()Lcom/davils/konnect/ipc/client/builder/IpcClientConfiguration;
+	public final fun getLoggingFailures ()J
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -173,6 +174,7 @@ public final class com/davils/konnect/ipc/client/http/IpcHttpEngine : io/ktor/cl
 	public fun execute (Lio/ktor/client/request/HttpRequestData;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getConfig ()Lcom/davils/konnect/ipc/client/http/IpcHttpConfig;
 	public synthetic fun getConfig ()Lio/ktor/client/engine/HttpClientEngineConfig;
+	public final fun getLoggingFailures ()J
 	public fun getSupportedCapabilities ()Ljava/util/Set;
 }
 

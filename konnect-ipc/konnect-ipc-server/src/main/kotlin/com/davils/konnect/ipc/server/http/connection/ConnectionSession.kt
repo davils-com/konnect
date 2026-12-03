@@ -44,13 +44,17 @@ internal class ConnectionSession(private val connection: IpcConnection, private 
         get() = state.load() == SessionState.Closing || served.load() >= context.maxRequestsPerConnection
 
     suspend fun serve() {
-        try {
+        val isLost = try {
             coroutineScope { exchanges(ConnectionWire(connection, this)) }
+            false
         } catch (_: IOException) {
-            context.telemetry.lost()
+            true
         } finally {
             connection.close()
         }
+        if (!isLost) return
+        context.telemetry.lost()
+        context.log.lost()
     }
 
     fun drain(): Boolean = state.exchange(SessionState.Closing) == SessionState.Idle
@@ -92,6 +96,7 @@ internal class ConnectionSession(private val connection: IpcConnection, private 
     private suspend fun rejected(wire: ConnectionWire, rejection: Rejection): Boolean {
         rejection.write(wire.output)
         context.telemetry.rejected(rejection)
+        context.log.rejected(rejection)
         return false
     }
 }

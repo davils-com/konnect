@@ -1,0 +1,31 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.konnect.ipc.server.telemetry
+
+internal const val FAILURE_TYPE_KEY: String = "error.type"
+
+internal const val ADDRESS_KEY: String = "konnect.ipc.address"
+internal const val OUTCOME_KEY: String = "konnect.ipc.outcome"
+internal const val REASON_KEY: String = "konnect.ipc.reason"
+internal const val ERROR_CODE_KEY: String = "konnect.ipc.error_code"
+internal const val OCCURRENCES_KEY: String = "konnect.ipc.occurrences"
+internal const val PATH_KEY: String = "konnect.ipc.path"
+internal const val CLOSE_STEP_KEY: String = "konnect.ipc.close_step"
+
+internal const val FAILURES_KEY: String = "konnect.ipc.http.accept_failures"
+internal const val GRACE_PERIOD_KEY: String = "konnect.ipc.http.grace_period"
+internal const val REJECTION_KEY: String = "konnect.ipc.http.rejection"

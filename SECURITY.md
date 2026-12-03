@@ -40,6 +40,14 @@ The following are **in scope**:
 - a classification that is wrong in a way that weakens a check, such as a private, loopback or link-local address
   that `AddressCategory` reports as public,
 - arithmetic that overflows or wraps, such as the count of a range, the next network or a port range.
+- a log record of the IPC modules that carries text of a peer or the system, such as the user of a peer or the
+  reason of a refusal, in its message instead of a field, that carries such a text longer than
+  `Limits.MAX_LOGGED_TEXT_LENGTH`, that carries the message or the stack of a failure although `FailureLogging.Full`
+  did not ask for it, or that is written for every request, read or write, or for every repeated refusal instead of
+  its first, second, fourth and every further power-of-two occurrence,
+- a logger that throws an `Exception`, a cancellation included, and so changes what a client, a server or an HTTP
+  engine over IPC does, a logger that runs while the lifecycle lock of a server is held, and a close or a stop that
+  depends on the logger to release a socket, a pipe or a connection.
 
 The following are **not** vulnerabilities in Konnect:
 
@@ -48,6 +56,10 @@ The following are **not** vulnerabilities in Konnect:
 - an application that trusts an address it read from a header of a request it did not authenticate,
 - the resolution of host names; Konnect never resolves a name or opens a connection,
 - `konnect-testing` on a production class path; its values are fixed by design.
+- what a kheck logger of the application does with a record, such as where it writes it and which secrets it masks;
+  with `FailureLogging.Full` the messages and stacks of failures reach it as the application asked,
+- a `VirtualMachineError` or an `InterruptedException` that a logger throws and that reaches the caller, and a logger
+  that blocks the thread that writes: as everywhere Kore's `isolated` contains foreign code, these are not contained.
 
 ## Known Limitations
 

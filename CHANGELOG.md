@@ -7,10 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2.0.0 - 2026-12-03
 
+### Added
+
+- **The IPC modules log to a kheck logger.** `ipcTelemetry { logging { logger = ...; failures = ... } }` sets an
+  `IpcLogging` with a `Logger` of `kheck-api` and `FailureLogging.Type` or `FailureLogging.Full`; it defaults to
+  `IpcLogging.None`, which writes nothing. Every `IpcServer`, `IpcClient`, `IpcHttpServerEngine` and `IpcHttpEngine`
+  makes one child logger, `server`, `client` or `http`, and writes its lifecycle, its refusals and its failures:
+  binding, closing and a deleted stale socket at Info, a refused bind, a failed release of a socket and a refused peer
+  at Warn, an accepted peer at Trace, the start and the stop of an engine at Info, a failed bind and an accept loop
+  that gave up at Error, cancelled calls after the grace period at Warn, a lost connection and a connect attempt at
+  Debug, a server the client does not trust and a failed connect of the HTTP client at Warn. Repeated refusals and
+  failed connects are written at their first, second, fourth and every further power-of-two occurrence, with the
+  count. Nothing is written per request, read or write. Text of a peer or the system appears only as a field value,
+  cut to `Limits.MAX_LOGGED_TEXT_LENGTH`. A logger that throws, a cancellation included, changes nothing and is
+  counted in the new `loggingFailures` of the client, the server and both engines; no logger runs while a server holds
+  its lifecycle lock, and a close or a stop does its work before it writes. `konnect-ipc-core` depends on `kheck-api`
+  through `api`.
+
 ### Changed
 
 - **Built with Kore 3.0.0, konfetti 1.2.1 and kollect 1.2.1.** Kore 3.0.0 removed `contained`; the IPC modules contain
   foreign code with `isolated` where it does not suspend and with `attempted` where it does.
+- **`IpcTelemetryBuilder` is a `ValidatingBuilder` and `IpcTelemetry` is `Validatable`.** Once a builder was built or
+  validated, every change throws an `IllegalStateException`, and a second `logging { }` block is reported as a
+  duplicate. `IpcTelemetry.toString` also tells whether a logger is set.
 
 ### Removed
 

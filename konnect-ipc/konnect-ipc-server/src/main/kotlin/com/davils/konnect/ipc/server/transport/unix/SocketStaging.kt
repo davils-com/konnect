@@ -21,15 +21,21 @@ package com.davils.konnect.ipc.server.transport.unix
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
+import com.davils.konnect.ipc.server.transport.CloseStep
+import com.davils.konnect.ipc.server.transport.ListenLog
 import com.davils.kore.core.annotation.DavilsInternal
-import java.io.IOException
 import java.nio.file.Path
 
 private const val PREFIX: String = ".konnect-"
 private const val SOCKET: String = "s"
 private const val NO_ROOM: String = "the path of the socket leaves no room for its private staging directory"
 
-internal class SocketStaging(private val api: UnixSocketApi, path: Path, token: String) {
+internal class SocketStaging(
+    private val api: UnixSocketApi,
+    path: Path,
+    token: String,
+    private val log: ListenLog,
+) {
     val directory: Path = path.resolveSibling(PREFIX + token)
 
     val socket: Path = directory.resolve(SOCKET)
@@ -41,8 +47,10 @@ internal class SocketStaging(private val api: UnixSocketApi, path: Path, token: 
     }
 
     fun remove() {
-        quietly { api.delete(socket) }
-        quietly { api.delete(directory) }
+        val socketFailure = failureOf { api.delete(socket) }
+        val directoryFailure = failureOf { api.delete(directory) }
+        socketFailure.reportedTo(log, CloseStep.StagedSocket)
+        directoryFailure.reportedTo(log, CloseStep.StagingDirectory)
     }
 
     private fun blocked(): IpcBindResult? {
@@ -55,13 +63,5 @@ internal class SocketStaging(private val api: UnixSocketApi, path: Path, token: 
         if (api.owner(directory) != userName) return IpcBindResult.AccessDenied
         api.restrict(directory, SocketPermissions.staging)
         return null
-    }
-
-    private inline fun quietly(action: () -> Unit) {
-        try {
-            action()
-        } catch (_: IOException) {
-            return
-        }
     }
 }

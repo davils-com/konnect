@@ -60,9 +60,9 @@ internal class ConnectionPool(
         permits.release()
     }
 
-    fun closeAll() {
+    fun closeAll(): Int {
         closed.store(true)
-        drained()
+        return drained()
     }
 
     private fun releaseUnless(leased: HttpConnection?) {
@@ -70,13 +70,16 @@ internal class ConnectionPool(
         permits.release()
     }
 
-    private fun drained() {
-        if (!closed.load()) return
+    private fun drained(): Int {
+        if (!closed.load()) return 0
+        var count = 0
         var candidate = idle.pollFirst()
         while (candidate != null) {
             candidate.connection.close()
+            count += 1
             candidate = idle.pollFirst()
         }
+        return count
     }
 
     private fun kept(connection: HttpConnection, isReusable: Boolean) {

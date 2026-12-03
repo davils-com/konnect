@@ -29,9 +29,11 @@ import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.fixture.HELPER_DIRECTORY
 import com.davils.konnect.ipc.server.fixture.HELPER_SOCKET
 import com.davils.konnect.ipc.server.fixture.ROOT
+import com.davils.konnect.ipc.server.fixture.RecordingListenLog
 import com.davils.konnect.ipc.server.fixture.immediate
 import com.davils.konnect.ipc.server.fixture.refusal
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
+import com.davils.konnect.ipc.server.transport.CloseStep
 import com.davils.konnect.ipc.server.transport.ListenOutcome
 import com.davils.konnect.testing.ipc.FakeUnixSocket
 import com.davils.konnect.testing.ipc.FakeUnixSocketApi
@@ -64,10 +66,12 @@ private fun bind(
     api: UnixSocketApi,
     location: SocketLocation = managed,
     access: IpcAccess = IpcAccess.CURRENT_USER,
+    log: RecordingListenLog = RecordingListenLog(),
 ): ListenOutcome = SocketBinder(
     api = api,
     userName = "alice",
     dispatcher = immediate(),
+    log = log,
     tokens = { TOKEN },
 ).bind(location, access)
 
@@ -125,7 +129,14 @@ class SocketBinderTest : FunSpec({
         test("is named by a secure random token of eight hexadecimal digits") {
             val api = FakeUnixSocketApi()
 
-            SocketBinder(api, userName = "alice", dispatcher = immediate()).bind(managed, IpcAccess.CURRENT_USER)
+            val binder = SocketBinder(
+                api = api,
+                userName = "alice",
+                dispatcher = immediate(),
+                log = RecordingListenLog(),
+            )
+
+            binder.bind(managed, IpcAccess.CURRENT_USER)
 
             val staged = api.moved.single().first
             staged.parent.fileName.toString() shouldMatch Regex("\\.konnect-[0-9a-f]{8}")
@@ -160,9 +171,13 @@ class SocketBinderTest : FunSpec({
 
         test("closes the server and cleans up when the socket cannot be restricted") {
             val api = RecordingUnixSocketApi(restrictFailures = setOf(stagingSocket))
+            val log = RecordingListenLog()
 
-            bind(api) shouldBe ListenOutcome.Refused(IpcBindResult.Failed(IpcSystemError(null, "IOException")))
+            val outcome = bind(api, log = log)
 
+            outcome shouldBe ListenOutcome.Refused(IpcBindResult.Failed(IpcSystemError(null, "IOException")))
+
+            log.closeFailures shouldBe listOf(CloseStep.ServerSocket)
             api.fake.server.closes shouldBe 1
             api.fake.deleted shouldBe listOf(socketPath, stagingSocket, stagingDirectory)
             api.operations shouldNotContain "move $stagingSocket $socketPath"
@@ -211,15 +226,26 @@ class SocketBinderTest : FunSpec({
             bind(FakeUnixSocketApi(existing = setOf(socketPath))).refusal() shouldBe IpcBindResult.AddressInUse
         }
 
-        test("that nobody answers is replaced") {
+        test("that nobody answers is replaced and reported") {
             val api = FakeUnixSocketApi(
                 existing = setOf(socketPath),
                 connecting = { throw ConnectException("refused") },
             )
+            val log = RecordingListenLog()
 
-            bind(api).shouldBeInstanceOf<ListenOutcome.Listening>()
+            bind(api, log = log).shouldBeInstanceOf<ListenOutcome.Listening>()
 
             api.deleted shouldContain socketPath
+            log.staleSockets shouldBe listOf(socketPath)
+        }
+
+        test("that does not exist is not reported") {
+            val log = RecordingListenLog()
+
+            bind(FakeUnixSocketApi(), log = log)
+
+            log.staleSockets shouldBe emptyList()
+            log.closeFailures shouldBe emptyList()
         }
 
         test("that cannot be probed is kept") {
@@ -234,6 +260,23 @@ class SocketBinderTest : FunSpec({
             bind(FakeUnixSocketApi(existing = setOf(socketPath), connecting = { probe }))
 
             probe.closes shouldBe 1
+        }
+    }
+
+    context("a staging directory that cannot be removed") {
+        test("is reported for the socket and the directory after both were tried") {
+            val fake = FakeUnixSocketApi()
+            val api = object : UnixSocketApi by fake {
+                override fun delete(path: Path) {
+                    if (path.startsWith(stagingDirectory)) throw IOException("busy")
+                    fake.delete(path)
+                }
+            }
+            val log = RecordingListenLog()
+
+            bind(api, log = log).shouldBeInstanceOf<ListenOutcome.Listening>()
+
+            log.closeFailures shouldBe listOf(CloseStep.StagedSocket, CloseStep.StagingDirectory)
         }
     }
 

@@ -109,4 +109,15 @@ public object Limits {
      * @since 1.0.0
      */
     public const val DEFAULT_MAX_FRAME_SIZE: Int = 16 * 1024 * 1024
+
+    /**
+     * The longest text from a caller, a peer or the operating system that a log record carries in a field, in
+     * characters: 1,024.
+     *
+     * An address, a path, the name of a user or the reason of a refusal that is longer is cut to this length and ends
+     * in `[cut]`; it never reaches the message of a record.
+     *
+     * @since 2.0.0
+     */
+    public const val MAX_LOGGED_TEXT_LENGTH: Int = 1_024
 }

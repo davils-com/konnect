@@ -23,11 +23,14 @@ import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.ReasonCode
 import com.davils.kollect.core.trace.Span
 import com.davils.konnect.ipc.core.connection.IpcConnection
+import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.traced
 import com.davils.konnect.ipc.core.transport.IpcChannel
 import com.davils.konnect.ipc.server.builder.IpcServerConfiguration
 import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
+import com.davils.konnect.ipc.server.telemetry.HeldLog
+import com.davils.konnect.ipc.server.telemetry.ServerLog
 import com.davils.konnect.ipc.server.telemetry.ServerTelemetry
 import com.davils.konnect.ipc.server.transport.AcceptOutcome
 import com.davils.konnect.ipc.server.transport.IpcListener
@@ -63,10 +66,15 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * gone is replaced, a socket that answers is not. On Windows, the first instance of the pipe is created as the first
  * instance of its name, with a protected DACL for the allowed users only.
  *
- * The server reports through [IpcServerConfiguration.telemetry] and never logs: the families
- * `konnect.ipc.connections.active`, `konnect.ipc.connections` with the label `outcome` and
- * `konnect.ipc.events.rejected`, each labelled with the `address`, a span `ipc.accept` for every accept, and the
- * events of [IpcServerEvent]. As a [HealthIndicator], it is Up until it is closed.
+ * The server reports through [IpcServerConfiguration.telemetry]: the families `konnect.ipc.connections.active`,
+ * `konnect.ipc.connections` with the label `outcome` and `konnect.ipc.events.rejected`, each labelled with the
+ * `address`, a span `ipc.accept` for every accept, the events of [IpcServerEvent] and, since 2.0.0, the records of the
+ * child `server` of the logger of [com.davils.konnect.ipc.core.telemetry.IpcTelemetry.logging]: a refused bind and a
+ * refused peer (Warn), the bind, the close and a socket left behind by a server that is gone and deleted (Info), a
+ * part of the socket that could not be released (Warn) and every accepted peer (Trace). A refused peer is written at
+ * its first, second, fourth, eighth occurrence and so on, with the number of occurrences, so a local process that
+ * connects again and again cannot flood the log. The logger is called only once the lock of the server is released
+ * and what a bind or a close does is done. As a [HealthIndicator], it is Up until it is closed.
  *
  * A server is safe to use from several coroutines.
  *
@@ -90,6 +98,12 @@ public class IpcServer internal constructor(
 
     private val telemetry = ServerTelemetry(configuration.address, configuration.telemetry)
 
+    private val writer = LogWriter(configuration.telemetry.logging)
+
+    private val log = ServerLog(writer, configuration.address)
+
+    private val held = HeldLog(log)
+
     /**
      * Where the server is in its life.
      *
@@ -105,17 +119,29 @@ public class IpcServer internal constructor(
     public val openConnections: Int get() = telemetry.openConnections
 
     /**
+     * How many times the logger of the server threw, a cancellation included, could not make its child, or was
+     * skipped because it wrote through this server while it wrote; every such failure is contained.
+     *
+     * @since 2.0.0
+     */
+    public val loggingFailures: Long get() = writer.failureCount
+
+    /**
      * Binds the server to its address, once.
      *
      * @return [IpcBindResult.Bound], [IpcBindResult.AlreadyBound] for a server that listens already,
      *   [IpcBindResult.Closed] for a closed server, or why the address could not be bound.
      * @since 1.0.0
      */
-    public suspend fun bind(): IpcBindResult = lifecycle.withLock {
-        val current = state.value
-        if (current == IpcServerState.Closed) return IpcBindResult.Closed
-        if (current == IpcServerState.Listening) return IpcBindResult.AlreadyBound
-        listen()
+    public suspend fun bind(): IpcBindResult {
+        held.hold()
+        val result = try {
+            lifecycle.withLock { locked() }
+        } finally {
+            held.release()
+        }
+        log.bound(result)
+        return result
     }
 
     /**
@@ -129,17 +155,9 @@ public class IpcServer internal constructor(
      * @since 1.0.0
      */
     public suspend fun accept(): IpcAcceptResult {
-        val current = listener.load() ?: return IpcAcceptResult.NotListening
-        slots.acquire()
-        var isHandedOver = false
-        try {
-            val admitted = gate.tryEnter()?.let { permit -> admittedWith(current, permit) }
-            val result = admitted ?: IpcAcceptResult.NotListening
-            isHandedOver = result is IpcAcceptResult.Accepted
-            return result
-        } finally {
-            if (!isHandedOver) slots.release()
-        }
+        val result = handedOut()
+        log.accepted(result)
+        return result
     }
 
     /**
@@ -149,11 +167,7 @@ public class IpcServer internal constructor(
      * @since 1.0.0
      */
     public fun close() {
-        val previous = mutableState.getAndUpdate { IpcServerState.Closed }
-        if (previous == IpcServerState.Closed) return
-        gate.close()
-        listener.exchange(null)?.close()
-        telemetry.emit { IpcServerEvent.Closed(configuration.address) }
+        if (shut()) reportClosed()
     }
 
     /**
@@ -189,8 +203,58 @@ public class IpcServer internal constructor(
      */
     override fun toString(): String = "IpcServer(${configuration.address}, ${state.value})"
 
+    internal fun shut(): Boolean {
+        held.hold()
+        var isShut = false
+        try {
+            isShut = closedNow()
+            return isShut
+        } finally {
+            if (!isShut) held.release()
+        }
+    }
+
+    internal fun reportClosed() {
+        held.release()
+        log.closed()
+    }
+
+    private fun closedNow(): Boolean {
+        val previous = mutableState.getAndUpdate { IpcServerState.Closed }
+        if (previous == IpcServerState.Closed) return false
+        gate.close()
+        listener.exchange(null)?.close()
+        telemetry.emit { IpcServerEvent.Closed(configuration.address) }
+        return true
+    }
+
+    private suspend fun locked(): IpcBindResult = when (state.value) {
+        IpcServerState.Closed -> IpcBindResult.Closed
+        IpcServerState.Listening -> IpcBindResult.AlreadyBound
+        IpcServerState.Created -> listen()
+    }
+
+    private suspend fun handedOut(): IpcAcceptResult {
+        val current = listener.load() ?: return IpcAcceptResult.NotListening
+        slots.acquire()
+        var isHandedOver = false
+        try {
+            val admitted = gate.tryEnter()?.let { permit -> admittedWith(current, permit) }
+            val result = admitted ?: IpcAcceptResult.NotListening
+            isHandedOver = result is IpcAcceptResult.Accepted
+            return result
+        } finally {
+            if (!isHandedOver) slots.release()
+        }
+    }
+
     private suspend fun listen(): IpcBindResult {
-        val outcome = transport.listen(configuration.address, configuration.access, configuration.bufferSize)
+        val outcome = transport.listen(
+            address = configuration.address,
+            access = configuration.access,
+            bufferSize = configuration.bufferSize,
+            log = held,
+        )
         return when (outcome) {
             is ListenOutcome.Refused -> outcome.result
             is ListenOutcome.Listening -> listening(outcome.listener)

@@ -17,9 +17,9 @@ processes over Unix domain sockets and Windows named pipes on the JVM, safe to f
 
 `konnect-core`, `konnect-internet-protocol` and `konnect-testing` are Kotlin Multiplatform libraries for `jvm` and
 `wasmJs` whose only runtime dependency is `kore-core`. The IPC modules are JVM libraries; they build on Kore, report
-through [Kollect](https://github.com/davils-com/kollect) and [Konfetti](https://github.com/davils-com/konfetti), and the
-client and the server bring Ktor; the server also brings `knot-shutdown` of [Knot](https://github.com/davils-com/knot) for
-its shutdown tasks. Konnect is written for Kotlin 2.4 or newer and requires JDK 25 on the JVM.
+through [Kollect](https://github.com/davils-com/kollect) and [Konfetti](https://github.com/davils-com/konfetti), log
+through `kheck-api`, and the client and the server bring Ktor; the server also brings `knot-shutdown` of
+[Knot](https://github.com/davils-com/knot) for its shutdown tasks. Konnect is written for Kotlin 2.4 or newer and requires JDK 25 on the JVM.
 
 ## Installation
 
@@ -96,8 +96,49 @@ val http = HttpClient(IpcHttp) { engine { connector = ipcClient(Dispatchers.IO) 
 http.get("http://agent/whoami")
 ```
 
-Neither side logs. Spans, meters and events go to the tracer, the meter registry and the event bus of an
-`ipcTelemetry { }` handed to the builder; a rejected peer is counted and published, never written to a log.
+Spans, meters and events go to the tracer, the meter registry and the event bus of an `ipcTelemetry { }` handed to
+the builder, and log records go to its logger.
+
+## Logging
+
+The IPC modules log to a [kheck](https://github.com/davils-com/kheck) `Logger`, set in the `logging { }` block of an
+`ipcTelemetry { }`; without it they write nothing. `konnect-core` and `konnect-internet-protocol` never log.
+
+```kotlin
+val telemetry = ipcTelemetry {
+    logging {
+        logger = applicationLogger
+        failures = FailureLogging.Type
+    }
+}
+val server = ipcServer(Dispatchers.IO) {
+    this.address = address
+    this.telemetry = telemetry
+}
+```
+
+Every server, client and engine makes one child logger, `server`, `client` or `http`, and writes the lifecycle,
+refusals and failures, never a request, a read or a write:
+
+| Logger | Level | Record |
+|---|---|---|
+| `server` | Info | The server listens, was closed, or deleted a socket left behind by a server that is gone |
+| `server` | Warn | The server could not bind its address, or could not release a part of its socket |
+| `server` | Warn | A peer that may not connect was refused, at its first, second, fourth and every power-of-two occurrence |
+| `server` | Trace | A peer was accepted |
+| `http` (server) | Info | The engine started or stopped, or rejected requests it could not serve, bounded the same way |
+| `http` (server) | Error | The engine could not bind its server, or stopped accepting after repeated failures |
+| `http` (server) | Warn | The engine cancelled the calls still running after its grace period |
+| `http` (server) | Debug | A connection was lost |
+| `client` | Debug | A connect was attempted, with its outcome and the server it reached |
+| `client` | Warn | The client left a server it does not trust, bounded the same way |
+| `http` (client) | Warn | The engine could not connect, bounded the same way and counted again after a connect that succeeded |
+| `http` (client) | Debug | The engine was closed, with the number of idle connections it closed |
+
+Messages are constant; text of a peer or the system, such as the user of a peer, appears only as a field and is cut to
+`Limits.MAX_LOGGED_TEXT_LENGTH`. A failure is written by its type; `FailureLogging.Full` adds its message and stack.
+A logger that throws changes nothing and is counted in `loggingFailures` of the client, the server or the engine, and
+no logger runs while a server holds its lock.
 
 ## Building
 

@@ -31,7 +31,9 @@ internal class ServerEndpoint(private val server: IpcServer) : IpcEndpoint {
 
     override suspend fun accept(): IpcAcceptResult = server.accept()
 
-    override fun close() {
-        server.close()
+    override fun shut(): Boolean = server.shut()
+
+    override fun reportClosed() {
+        server.reportClosed()
     }
 }

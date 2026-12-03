@@ -22,6 +22,7 @@ import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.transport.windows.NamedPipeApi
 import com.davils.konnect.ipc.server.fixture.HELPER
+import com.davils.konnect.ipc.server.fixture.RecordingListenLog
 import com.davils.konnect.ipc.server.fixture.SOCKET
 import com.davils.konnect.ipc.server.fixture.immediate
 import com.davils.konnect.ipc.server.fixture.refusal
@@ -54,7 +55,12 @@ class NamedPipeListenTransportTest : FunSpec({
         test("listens on a pipe only the current user may open") {
             val api = FakeNamedPipeApi()
 
-            val listened = transportOf { api }.listen(HELPER, IpcAccess.CURRENT_USER, BUFFER)
+            val listened = transportOf { api }.listen(
+                address = HELPER,
+                access = IpcAccess.CURRENT_USER,
+                bufferSize = BUFFER,
+                log = RecordingListenLog(),
+            )
 
             listened.shouldBeInstanceOf<ListenOutcome.Listening>()
             api.created.single().securityDescriptor shouldBe "D:P(A;;GA;;;${FakeNamedPipeApi.CURRENT_SID})"
@@ -63,7 +69,12 @@ class NamedPipeListenTransportTest : FunSpec({
         }
 
         test("cannot reach a unix socket") {
-            val listened = transportOf { FakeNamedPipeApi() }.listen(SOCKET, IpcAccess.CURRENT_USER, BUFFER)
+            val listened = transportOf { FakeNamedPipeApi() }.listen(
+                address = SOCKET,
+                access = IpcAccess.CURRENT_USER,
+                bufferSize = BUFFER,
+                log = RecordingListenLog(),
+            )
 
             listened.refusal() shouldBe
                 IpcBindResult.Unavailable("the address cannot be reached through a Windows named pipe")
@@ -74,7 +85,12 @@ class NamedPipeListenTransportTest : FunSpec({
         test("is unavailable") {
             val transport = transportOf { throw UnsatisfiedLinkError("missing") }
 
-            val listened = transport.listen(HELPER, IpcAccess.CURRENT_USER, BUFFER)
+            val listened = transport.listen(
+                address = HELPER,
+                access = IpcAccess.CURRENT_USER,
+                bufferSize = BUFFER,
+                log = RecordingListenLog(),
+            )
 
             transport.currentUser.shouldBeNull()
             listened.refusal() shouldBe IpcBindResult.Unavailable(

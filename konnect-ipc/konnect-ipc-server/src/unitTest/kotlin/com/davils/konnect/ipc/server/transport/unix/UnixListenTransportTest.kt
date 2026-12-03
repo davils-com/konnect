@@ -22,6 +22,7 @@ import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.server.fixture.HELPER
+import com.davils.konnect.ipc.server.fixture.RecordingListenLog
 import com.davils.konnect.ipc.server.fixture.immediate
 import com.davils.konnect.ipc.server.fixture.refusal
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
@@ -60,11 +61,24 @@ class UnixListenTransportTest : FunSpec({
         test("binds a named address") {
             val transport = transportOf(FakeUnixSocketApi())
 
-            transport.listen(HELPER, IpcAccess.CURRENT_USER, BUFFER).shouldBeInstanceOf<ListenOutcome.Listening>()
+            val listened = transport.listen(
+                address = HELPER,
+                access = IpcAccess.CURRENT_USER,
+                bufferSize = BUFFER,
+                log = RecordingListenLog(),
+            )
+
+            listened.shouldBeInstanceOf<ListenOutcome.Listening>()
         }
 
         test("cannot reach a windows pipe") {
-            val outcome = transportOf(FakeUnixSocketApi()).listen(pipe, IpcAccess.CURRENT_USER, BUFFER)
+            val transport = transportOf(FakeUnixSocketApi())
+            val outcome = transport.listen(
+                address = pipe,
+                access = IpcAccess.CURRENT_USER,
+                bufferSize = BUFFER,
+                log = RecordingListenLog(),
+            )
 
             outcome.refusal().shouldBeInstanceOf<IpcBindResult.Unavailable>()
         }

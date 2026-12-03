@@ -164,7 +164,9 @@ class IpcHttpServerTest : FunSpec({
                 endpoint.address shouldBe SERVICE
                 endpoint.telemetry shouldBe ipc.configuration.telemetry
                 endpoint.accept() shouldBe IpcAcceptResult.NotListening
-                endpoint.close()
+                endpoint.shut() shouldBe true
+                endpoint.shut() shouldBe false
+                endpoint.reportClosed()
                 endpoint.bind() shouldBe IpcBindResult.Closed
             }
         }

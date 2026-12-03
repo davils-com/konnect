@@ -1,0 +1,220 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@file:OptIn(DavilsInternal::class)
+
+package com.davils.konnect.ipc.server.http
+
+import com.davils.kheck.api.LogLevel
+import com.davils.kheck.api.Logger
+import com.davils.kheck.api.record.LogValue
+import com.davils.kollect.core.health.Health
+import com.davils.kollect.core.health.HealthStatus
+import com.davils.konnect.ipc.core.connection.IpcConnection
+import com.davils.konnect.ipc.core.connection.IpcSystemError
+import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
+import com.davils.konnect.ipc.core.transport.IpcChannelRead
+import com.davils.konnect.ipc.server.fixture.BrokenLogger
+import com.davils.konnect.ipc.server.fixture.RecordingLogger
+import com.davils.konnect.ipc.server.http.exchange.fixture.get
+import com.davils.konnect.ipc.server.http.fixture.ScriptedEndpoint
+import com.davils.konnect.ipc.server.http.fixture.served
+import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
+import com.davils.konnect.ipc.server.outcome.IpcBindResult
+import com.davils.konnect.testing.ipc.ScriptedChannel
+import com.davils.kore.core.annotation.DavilsInternal
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.longs.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val STARTED: String = "An HTTP engine over IPC started"
+private const val BIND_FAILED: String = "An HTTP engine over IPC could not bind its IPC server and stopped"
+private const val ACCEPT_GAVE_UP: String = "An HTTP engine over IPC stopped accepting after repeated failures"
+private const val FORCED: String = "An HTTP engine over IPC cancelled the calls that outlived its grace period"
+private const val STOPPED: String = "An HTTP engine over IPC stopped"
+private const val LOST: String = "An HTTP engine over IPC lost a connection"
+private const val REJECTED: String = "An HTTP engine over IPC rejected requests it could not serve"
+private const val HELLO: String = "/hello"
+private const val FAILURES: Int = 16
+private const val REJECTIONS: Int = 3
+private const val POLL: Int = 5
+private const val GRACE: Long = 20L
+private const val BUFFER: Int = 1024
+private const val BROKEN: String = "broken"
+private val throwers: List<() -> Throwable> = listOf(
+    { IllegalStateException(BROKEN) },
+    { CancellationException(BROKEN) },
+)
+
+private fun endpointOf(logger: Logger, bindResult: IpcBindResult = IpcBindResult.Bound): ScriptedEndpoint =
+    ScriptedEndpoint(bindResult = bindResult, telemetry = ipcTelemetry { logging { this.logger = logger } })
+
+class IpcHttpServerEngineLoggingTest : FunSpec({
+    context("starting and stopping") {
+        test("write the start and, once the engine stopped and its server was closed, the stop") {
+            val states = CopyOnWriteArrayList<String>()
+            var engine: IpcHttpServerEngine? = null
+            val logger = RecordingLogger { record ->
+                if (record.message == STOPPED) states.add(engine?.toString().orEmpty())
+            }
+            val endpoint = endpointOf(logger)
+
+            served(endpoint = endpoint) { running ->
+                engine = running.engine
+                running.engine.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 0)
+            }
+
+            logger.messages shouldBe listOf(STARTED, STOPPED)
+            logger.single(STARTED).level shouldBe LogLevel.Info
+            logger.single(STARTED).logger shouldBe "app.http"
+            logger.single(STOPPED).text("konnect.ipc.address") shouldBe "user:konnect-service"
+            states.single() shouldBe "IpcHttpServerEngine(user:konnect-service, Stopped)"
+            endpoint.reports shouldBe 1
+        }
+
+        test("write the calls cancelled after the grace period once the engine stopped") {
+            val entered = CompletableDeferred<Unit>()
+            val logger = RecordingLogger()
+            served(endpoint = endpointOf(logger), routes = {
+                get(HELLO) {
+                    entered.complete(Unit)
+                    awaitCancellation()
+                }
+            }) { running ->
+                running.connect().send(get(HELLO))
+                entered.await()
+
+                running.engine.stopSuspend(gracePeriodMillis = GRACE, timeoutMillis = 1_000)
+            }
+
+            logger.messages shouldBe listOf(STARTED, FORCED, STOPPED)
+            val record = logger.single(FORCED)
+            record.level shouldBe LogLevel.Warn
+            record.fields["konnect.ipc.http.grace_period"] shouldBe LogValue.Elapsed(GRACE.milliseconds)
+        }
+
+        test("write a bind that failed as an error") {
+            val logger = RecordingLogger()
+
+            shouldThrow<IpcHttpServerBindException> {
+                served(endpoint = endpointOf(logger, IpcBindResult.AccessDenied)) {}
+            }
+
+            val record = logger.single(BIND_FAILED)
+            record.level shouldBe LogLevel.Error
+            record.text("konnect.ipc.outcome") shouldBe "access_denied"
+            logger.messages shouldBe listOf(BIND_FAILED)
+        }
+    }
+
+    context("accepting") {
+        test("writes an accept loop that gave up as an error") {
+            val logger = RecordingLogger()
+            served(endpoint = endpointOf(logger)) { running ->
+                repeat(FAILURES) {
+                    running.endpoint.offer(IpcAcceptResult.Failed(IpcSystemError(code = null, description = "x")))
+                }
+                while (running.engine.check() == Health.Up) delay(POLL.milliseconds)
+            }
+
+            val record = logger.single(ACCEPT_GAVE_UP)
+            record.level shouldBe LogLevel.Error
+            record.number("konnect.ipc.http.accept_failures") shouldBe FAILURES.toLong()
+        }
+    }
+
+    context("serving") {
+        test("writes a connection lost to its transport at the level debug") {
+            val logger = RecordingLogger()
+            served(endpoint = endpointOf(logger)) { running ->
+                val channel = ScriptedChannel(
+                    reads = listOf(IpcChannelRead.Failed(IpcSystemError(code = 5, description = "broken"))),
+                )
+                running.endpoint.offer(IpcAcceptResult.Accepted(IpcConnection(channel, bufferSize = BUFFER)))
+                while (logger.of(LOST).isEmpty()) delay(POLL.milliseconds)
+            }
+
+            logger.single(LOST).level shouldBe LogLevel.Debug
+        }
+
+        test("writes rejected requests at their first and second occurrence only") {
+            val logger = RecordingLogger()
+            served(endpoint = endpointOf(logger)) { running ->
+                repeat(REJECTIONS) {
+                    val broken = running.connect()
+                    broken.exchange("BROKEN\r\n\r\n")
+                    broken.rest()
+                }
+            }
+
+            val records = logger.of(REJECTED)
+            records.map { record -> record.number("konnect.ipc.occurrences") } shouldBe listOf(1L, 2L)
+            records.first().level shouldBe LogLevel.Info
+            records.first().text("konnect.ipc.http.rejection") shouldBe "malformed"
+        }
+
+        test("writes nothing per request") {
+            val logger = RecordingLogger()
+            served(endpoint = endpointOf(logger), routes = { get(HELLO) { call.respondText("hi") } }) { running ->
+                val client = running.connect()
+                repeat(REJECTIONS) { client.exchange(get(HELLO)) }
+                running.engine.stopSuspend(gracePeriodMillis = 5_000, timeoutMillis = 6_000)
+            }
+
+            logger.messages shouldBe listOf(STARTED, STOPPED)
+        }
+    }
+
+    context("a logger that throws") {
+        test("changes nothing the engine does, even with a cancellation, and is counted") {
+            throwers.forEach { failure ->
+                val endpoint = endpointOf(BrokenLogger(failure))
+                val failures = served(
+                    endpoint = endpoint,
+                    routes = { get(HELLO) { call.respondText("hi") } },
+                ) { running ->
+                    running.connect().exchange(get(HELLO)).body shouldBe "hi"
+                    running.engine.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 0)
+                    running.engine.check().status shouldBe HealthStatus.Down
+                    running.engine.loggingFailures
+                }
+
+                failures shouldBeGreaterThan 0L
+                endpoint.reports shouldBe 1
+            }
+        }
+    }
+
+    context("no logger") {
+        test("writes nothing and counts no failure") {
+            served(routes = { get(HELLO) { call.respondText("hi") } }) { running ->
+                running.connect().exchange(get(HELLO))
+                running.engine.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 0)
+
+                running.engine.loggingFailures shouldBe 0L
+            }
+        }
+    }
+})

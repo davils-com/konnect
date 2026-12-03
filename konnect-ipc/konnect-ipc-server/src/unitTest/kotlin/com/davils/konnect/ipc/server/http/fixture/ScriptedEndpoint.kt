@@ -39,6 +39,10 @@ internal class ScriptedEndpoint(
     var closes: Int = 0
         private set
 
+    @Volatile
+    var reports: Int = 0
+        private set
+
     override suspend fun bind(): IpcBindResult = bindResult
 
     override suspend fun accept(): IpcAcceptResult {
@@ -46,9 +50,14 @@ internal class ScriptedEndpoint(
         return next.getOrNull() ?: IpcAcceptResult.NotListening
     }
 
-    override fun close() {
+    override fun shut(): Boolean {
         closes += 1
         accepts.close()
+        return closes == 1
+    }
+
+    override fun reportClosed() {
+        reports += 1
     }
 
     fun offer(result: IpcAcceptResult) {

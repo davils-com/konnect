@@ -33,7 +33,7 @@ class IpcTelemetryTest : FunSpec({
             IpcTelemetry.None.meters.shouldBeNull()
             IpcTelemetry.None.events.shouldBeNull()
             IpcTelemetry.None.tracer shouldBe Tracer.None
-            IpcTelemetry.None.toString() shouldBe "IpcTelemetry(meters=false, events=false, traced=false)"
+            IpcTelemetry.None.toString() shouldBe "IpcTelemetry(meters=false, events=false, traced=false, logged=false)"
         }
     }
 
@@ -53,7 +53,7 @@ class IpcTelemetryTest : FunSpec({
                 telemetry.meters shouldBeSameInstanceAs registry
                 telemetry.events shouldBeSameInstanceAs bus
                 telemetry.tracer shouldBeSameInstanceAs tracer
-                telemetry.toString() shouldBe "IpcTelemetry(meters=true, events=true, traced=true)"
+                telemetry.toString() shouldBe "IpcTelemetry(meters=true, events=true, traced=true, logged=false)"
                 bus.close()
             }
         }

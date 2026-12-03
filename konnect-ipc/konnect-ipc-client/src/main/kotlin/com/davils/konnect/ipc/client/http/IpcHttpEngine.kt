@@ -27,6 +27,7 @@ import com.davils.konnect.ipc.client.http.exchange.Framing
 import com.davils.konnect.ipc.client.http.exchange.RequestWriter
 import com.davils.konnect.ipc.client.http.exchange.ResponseReader
 import com.davils.konnect.ipc.client.http.exchange.TimedInput
+import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableSet
 import io.ktor.client.engine.HttpClientEngineBase
@@ -65,8 +66,14 @@ private const val NAME: String = "konnect-ipc-http"
  * Everything the server sends is untrusted: a head larger than [IpcHttpConfig.maxResponseHeadSize], a head or a chunk
  * that does not follow HTTP/1.1, an ambiguous or malformed length and a body that ends early fail the request with an
  * exception whose message is constant text and never quotes the response, and the connection is closed. A connection
- * whose server cannot be reached fails with an [IpcHttpConnectException]. The engine never logs and starts no threads
- * of its own: it runs on the dispatcher of its configuration.
+ * whose server cannot be reached fails with an [IpcHttpConnectException]. The engine starts no threads of its own: it
+ * runs on the dispatcher of its configuration.
+ *
+ * Since 2.0.0, when its [IpcHttpConfig.connector] is an [com.davils.konnect.ipc.client.IpcClient], the engine writes
+ * to the child `http` of the logger of the telemetry of that client: a connect that failed (Warn), written at the
+ * first, second, fourth, eighth failure in a row and so on, with the number of failures, and its closing with the
+ * number of idle connections it closed (Debug). Nothing is logged per request. With any other connector it logs
+ * nothing.
  *
  * @property config the configuration of the engine.
  * @since 1.0.0
@@ -82,9 +89,21 @@ public class IpcHttpEngine internal constructor(
         timeSource = timeSource,
     )
 
+    private val writer: LogWriter = LogWriter(HttpLog.loggingOf(config.connector))
+
+    private val log: HttpLog = HttpLog(writer)
+
     private val reader: ResponseReader = ResponseReader(config.maxResponseHeadSize)
 
     private val chunked: ChunkedBody = ChunkedBody(config.maxResponseHeadSize)
+
+    /**
+     * How many times the logger of the engine threw, a cancellation included, could not make its child, or was
+     * skipped because it wrote through this engine while it wrote; every such failure is contained.
+     *
+     * @since 2.0.0
+     */
+    public val loggingFailures: Long get() = writer.failureCount
 
     /**
      * The capabilities the engine supports: `HttpTimeout` and [IpcHttpUpgradeCapability].
@@ -135,7 +154,8 @@ public class IpcHttpEngine internal constructor(
      */
     override fun close() {
         super.close()
-        pool.closeAll()
+        val idle = pool.closeAll()
+        log.closed(idle)
     }
 
     private fun discardUnless(isHandedOver: Boolean, connection: HttpConnection) {
@@ -143,7 +163,14 @@ public class IpcHttpEngine internal constructor(
         pool.release(connection, isReusable = false)
     }
 
-    private suspend fun acquire(data: HttpRequestData, limit: Long?): HttpConnection {
+    private suspend fun acquire(data: HttpRequestData, limit: Long?): HttpConnection = try {
+        leased(data, limit)
+    } catch (failure: IpcHttpConnectException) {
+        log.connectFailed(failure.result)
+        throw failure
+    }
+
+    private suspend fun leased(data: HttpRequestData, limit: Long?): HttpConnection {
         if (limit == null) return pool.lease(::connected)
         return withTimeoutOrNull(limit.milliseconds) { pool.lease(::connected) } ?: throw ConnectTimeoutException(data)
     }
@@ -151,6 +178,7 @@ public class IpcHttpEngine internal constructor(
     private suspend fun connected(): HttpConnection {
         val result = config.connector.connect()
         val connected = result as? IpcConnectResult.Connected ?: throw IpcHttpConnectException(result)
+        log.connected()
         return HttpConnection(connected.connection, this)
     }
 

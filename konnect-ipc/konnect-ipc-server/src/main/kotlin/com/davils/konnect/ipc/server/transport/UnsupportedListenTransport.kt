@@ -26,6 +26,10 @@ private const val REASON: String = "local connections are not supported on this 
 internal object UnsupportedListenTransport : ListenTransport {
     override val currentUser: IpcUser? get() = null
 
-    override suspend fun listen(address: IpcAddress, access: IpcAccess, bufferSize: Int): ListenOutcome =
-        ListenOutcome.Refused(IpcBindResult.Unavailable(REASON))
+    override suspend fun listen(
+        address: IpcAddress,
+        access: IpcAccess,
+        bufferSize: Int,
+        log: ListenLog,
+    ): ListenOutcome = ListenOutcome.Refused(IpcBindResult.Unavailable(REASON))
 }

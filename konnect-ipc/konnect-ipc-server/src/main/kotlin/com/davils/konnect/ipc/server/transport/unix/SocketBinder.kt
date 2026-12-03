@@ -24,6 +24,8 @@ import com.davils.konnect.ipc.core.transport.unix.SocketLocation
 import com.davils.konnect.ipc.core.transport.unix.UnixServerSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
+import com.davils.konnect.ipc.server.transport.CloseStep
+import com.davils.konnect.ipc.server.transport.ListenLog
 import com.davils.konnect.ipc.server.transport.ListenOutcome
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.random.SecureEntropy
@@ -41,6 +43,7 @@ internal class SocketBinder(
     private val api: UnixSocketApi,
     private val userName: String,
     private val dispatcher: CoroutineDispatcher,
+    private val log: ListenLog,
     private val tokens: () -> String = ::randomToken,
 ) {
     fun bind(location: SocketLocation, access: IpcAccess): ListenOutcome = try {
@@ -58,7 +61,7 @@ internal class SocketBinder(
     }
 
     private fun staged(path: Path, access: IpcAccess): ListenOutcome {
-        val staging = SocketStaging(api, path, tokens())
+        val staging = SocketStaging(api = api, path = path, token = tokens(), log = log)
         val refusal = staging.prepared(userName)
         if (refusal != null) return ListenOutcome.Refused(refusal)
         try {
@@ -85,9 +88,10 @@ internal class SocketBinder(
     }
 
     private fun claimed(path: Path): IpcBindResult? {
-        val isTaken = api.exists(path) && isAlive(path)
-        if (isTaken) return IpcBindResult.AddressInUse
+        val isLeft = api.exists(path)
+        if (isLeft && isAlive(path)) return IpcBindResult.AddressInUse
         api.delete(path)
+        if (isLeft) log.staleSocketDeleted(path)
         return null
     }
 
@@ -117,16 +121,13 @@ internal class SocketBinder(
             staging = staging.directory,
             api = api,
             dispatcher = dispatcher,
+            log = log,
         )
     }
 
     private fun closeUnless(isMoved: Boolean, server: UnixServerSocket) {
         if (isMoved) return
-        try {
-            server.close()
-        } catch (_: IOException) {
-            return
-        }
+        failureOf { server.close() }.reportedTo(log, CloseStep.ServerSocket)
     }
 }
 

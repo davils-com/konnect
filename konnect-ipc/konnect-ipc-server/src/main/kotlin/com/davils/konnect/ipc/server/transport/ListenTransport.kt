@@ -23,5 +23,5 @@ import com.davils.konnect.ipc.core.address.IpcAddress
 internal interface ListenTransport {
     val currentUser: IpcUser?
 
-    suspend fun listen(address: IpcAddress, access: IpcAccess, bufferSize: Int): ListenOutcome
+    suspend fun listen(address: IpcAddress, access: IpcAccess, bufferSize: Int, log: ListenLog): ListenOutcome
 }

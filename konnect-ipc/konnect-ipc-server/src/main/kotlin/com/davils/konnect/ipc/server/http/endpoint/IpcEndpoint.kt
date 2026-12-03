@@ -30,5 +30,7 @@ internal interface IpcEndpoint {
 
     suspend fun accept(): IpcAcceptResult
 
-    fun close()
+    fun shut(): Boolean
+
+    fun reportClosed()
 }

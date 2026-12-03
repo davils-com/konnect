@@ -17,6 +17,7 @@
 package com.davils.konnect.ipc.server.http.connection
 
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.konnect.ipc.server.http.engine.EngineLog
 import com.davils.konnect.ipc.server.http.engine.EngineTelemetry
 import io.ktor.server.application.Application
 import io.ktor.server.engine.EnginePipeline
@@ -29,6 +30,7 @@ internal data class SessionContext(
     val maxRequestBodySize: Long,
     val maxRequestsPerConnection: Int,
     val telemetry: EngineTelemetry,
+    val log: EngineLog,
     val address: IpcAddress,
     val pipeline: EnginePipeline,
     val application: () -> Application,

@@ -24,6 +24,7 @@ import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.transport.windows.NamedPipeApi
 import com.davils.konnect.ipc.core.transport.windows.PipeSession
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
+import com.davils.konnect.ipc.server.transport.ListenLog
 import com.davils.konnect.ipc.server.transport.ListenOutcome
 import com.davils.konnect.ipc.server.transport.ListenTransport
 import com.davils.kore.core.annotation.DavilsInternal
@@ -42,7 +43,12 @@ internal class NamedPipeListenTransport(
 
     override val currentUser: IpcUser? get() = session?.user
 
-    override suspend fun listen(address: IpcAddress, access: IpcAccess, bufferSize: Int): ListenOutcome {
+    override suspend fun listen(
+        address: IpcAddress,
+        access: IpcAccess,
+        bufferSize: Int,
+        log: ListenLog,
+    ): ListenOutcome {
         val target = session?.targetOf(address) ?: return ListenOutcome.Refused(IpcBindResult.Unavailable(reason()))
         val opened = target.session
         val instances = PipeInstances(

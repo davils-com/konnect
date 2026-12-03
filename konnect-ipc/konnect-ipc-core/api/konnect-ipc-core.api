@@ -22,6 +22,7 @@ public final class com/davils/konnect/ipc/core/Limits {
 	public static final field DEFAULT_MAX_FRAME_SIZE I
 	public static final field INSTANCE Lcom/davils/konnect/ipc/core/Limits;
 	public static final field MAX_BUFFER_SIZE I
+	public static final field MAX_LOGGED_TEXT_LENGTH I
 	public static final field MAX_NAME_LENGTH I
 	public static final field MAX_PIPE_NAME_LENGTH I
 	public static final field MAX_SID_LENGTH I
@@ -306,28 +307,88 @@ public final class com/davils/konnect/ipc/core/framing/IpcFraming$Companion {
 	public static synthetic fun lengthPrefixed$default (Lcom/davils/konnect/ipc/core/framing/IpcFraming$Companion;IILjava/lang/Object;)Lcom/davils/konnect/ipc/core/framing/IpcFraming;
 }
 
+public final class com/davils/konnect/ipc/core/log/FailureLogging : java/lang/Enum {
+	public static final field Full Lcom/davils/konnect/ipc/core/log/FailureLogging;
+	public static final field Type Lcom/davils/konnect/ipc/core/log/FailureLogging;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/konnect/ipc/core/log/FailureLogging;
+	public static fun values ()[Lcom/davils/konnect/ipc/core/log/FailureLogging;
+}
+
+public final class com/davils/konnect/ipc/core/log/IpcLogging : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/konnect/ipc/core/log/IpcLogging$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailures ()Lcom/davils/konnect/ipc/core/log/FailureLogging;
+	public final fun getLogger ()Lcom/davils/kheck/api/Logger;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/konnect/ipc/core/log/IpcLogging$Companion {
+	public final fun getNone ()Lcom/davils/konnect/ipc/core/log/IpcLogging;
+}
+
+public final class com/davils/konnect/ipc/core/log/IpcLoggingBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	protected fun assemble ()Lcom/davils/konnect/ipc/core/log/IpcLogging;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	public final fun getFailures ()Lcom/davils/konnect/ipc/core/log/FailureLogging;
+	public final fun getLogger ()Lcom/davils/kheck/api/Logger;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setFailures (Lcom/davils/konnect/ipc/core/log/FailureLogging;)V
+	public final fun setLogger (Lcom/davils/kheck/api/Logger;)V
+}
+
+public final class com/davils/konnect/ipc/core/log/LogFieldsKt {
+	public static final fun bounded (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun failure (Lcom/davils/kheck/api/record/LogEventBuilder;Ljava/lang/Throwable;Lcom/davils/konnect/ipc/core/log/IpcLogging;)V
+	public static final fun peer (Lcom/davils/kheck/api/record/LogEventBuilder;Lcom/davils/konnect/ipc/core/access/IpcPeer;)V
+}
+
+public final class com/davils/konnect/ipc/core/log/LogWriter {
+	public fun <init> (Lcom/davils/konnect/ipc/core/log/IpcLogging;)V
+	public final fun child (Ljava/lang/String;)Lcom/davils/kheck/api/Logger;
+	public final fun enter ()Z
+	public final fun failed ()V
+	public final fun getFailureCount ()J
+	public final fun getSettings ()Lcom/davils/konnect/ipc/core/log/IpcLogging;
+	public final fun isActive ()Z
+	public final fun leave ()V
+	public final fun write (Lcom/davils/kheck/api/Logger;Lcom/davils/kheck/api/LogLevel;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/davils/konnect/ipc/core/log/Occurrences {
+	public fun <init> ()V
+	public final fun next ()J
+	public final fun reset ()V
+}
+
 public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetriesKt {
 	public static final fun ipcTelemetry (Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;Lkotlin/jvm/functions/Function1;)Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;
 	public static synthetic fun ipcTelemetry$default (Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;
 }
 
-public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetry {
+public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetry : com/davils/kore/core/validation/Validatable {
 	public static final field Companion Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry$Companion;
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getLogging ()Lcom/davils/konnect/ipc/core/log/IpcLogging;
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
 	public final fun getTracer ()Lcom/davils/kollect/core/trace/Tracer;
 	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
 public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetry$Companion {
 	public final fun getNone ()Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;
 }
 
-public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetryBuilder : com/davils/kore/core/dsl/Builder {
-	public fun build ()Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;
-	public synthetic fun build ()Ljava/lang/Object;
+public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetryBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	protected fun assemble ()Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	public final fun events (Lcom/davils/konfetti/core/EventBus;)V
+	protected fun getSubject ()Ljava/lang/String;
 	public final fun getTracer ()Lcom/davils/kollect/core/trace/Tracer;
+	public final fun logging (Lkotlin/jvm/functions/Function1;)V
 	public final fun meters (Lcom/davils/kollect/core/MeterRegistry;)V
 	public final fun setTracer (Lcom/davils/kollect/core/trace/Tracer;)V
 }

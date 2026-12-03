@@ -4,7 +4,7 @@ Binding rules for every agent and every person working in this repository. Konne
 Davils: strict, attacker-proof building blocks for ports, IPv4 and IPv6 addresses, netmasks, networks, interfaces
 and ranges in Kotlin on the JVM and on WebAssembly (`wasmJs`), and local connections between processes over Unix
 domain sockets and Windows named pipes on the JVM. It is built on Kore, the foundation library of Davils, and follows
-its rules; the IPC modules report through Kollect and Konfetti and never log.
+its rules; the IPC modules report through Kollect and Konfetti and log through kheck-api.
 It is published under the Apache License 2.0 and is built to the standard it is used for, with security first.
 
 ## Repository
@@ -121,7 +121,32 @@ Konnect is built so that a mistake of a caller fails closed.
   no message it produces contains the input.
 - **Every peer is checked.** A server checks the user of every peer against its `IpcAccess` before it hands the
   connection out, and a client checks the user of the server against its trust before it sends a byte. A peer whose
-  user cannot be read is refused. A refusal is counted and published as an event, never logged.
+  user cannot be read is refused. A refusal is counted, published as an event and logged at its first, second, fourth
+  and every further power-of-two occurrence, never more often.
+- **Logging through kheck-api only.** The IPC modules log to the kheck `Logger` of the `logging { }` block of their
+  `ipcTelemetry { }`, an `IpcLogging` that defaults to `IpcLogging.None`. `konnect-core`, `konnect-internet-protocol`
+  and `konnect-testing` never log.
+  - Konnect depends on `kheck-api` alone, never on `kheck-core` or `kheck-testing`. Tests use the `RecordingLogger`
+    fixture of their module.
+  - The internal log classes, `ServerLog`, `EngineLog`, `ClientLog` and `HttpLog`, are the only callers of the logger.
+    They make their child logger, `server`, `http` or `client`, once per instance, and each instance shows the
+    failures of its logger in `loggingFailures`.
+  - Every call runs inside `LogWriter.write`, which goes through the inline `log` of kheck, so a disabled level never
+    builds a record, contains every failure of the logger, a cancellation included, and counts it; a
+    `VirtualMachineError` or an `InterruptedException` passes through, as with `isolated` everywhere. A record that the
+    logger causes on the same thread is skipped and counted.
+  - The logger never runs under a lock. Records of the transport are held until the lifecycle lock is released, and a
+    close or a stop does its work before it writes; no path that ends or releases something depends on the logger.
+  - Nothing is logged per request, exchange, read or write; only the lifecycle, refusals and failures are. Repeated
+    refusals and failed connects are written at their first, second, fourth and every further power-of-two occurrence,
+    with the count.
+  - Messages are constant sentences and never interpolated. Field keys start with `konnect.ipc.`, except `error.type`
+    of OpenTelemetry. Text of a peer or the system, such as a user name or a reason, appears only as a field value, cut
+    to `Limits.MAX_LOGGED_TEXT_LENGTH`. The message and the stack of a failure appear only on opt-in, through
+    `FailureLogging.Full`.
+  - A new observation or a new failure of foreign code gets its log record and a test of its level, logger and fields.
+  - `LoggingCostTest` keeps the disabled path to one level check per record and free of allocations, also with the
+    escape analysis of the JVM turned off.
 - **No moment of default rights.** A Unix socket is bound in a private directory, restricted and only then moved to
   its path; the directories Konnect manages belong to the current user and are checked before use. A named pipe gets
   a protected DACL for the allowed users only, rejects remote clients, and its first instance is created as the first
@@ -180,8 +205,8 @@ Konnect is built so that a mistake of a caller fails closed.
   module, `konnect.bom` composes the BOM and `konnect.root` composes them for the root project. A new concern gets a plugin of its own, never a block in a
   composing plugin.
 - Dependencies are declared in `gradle/libs.versions.toml`. Libraries of JetBrains and of Davils (Kore, konfetti,
-  kollect, kontinuity, Knot) may be added when they are needed; every other dependency needs the approval of a
-  maintainer. Resilience comes from kontinuity as a direct dependency of the module that needs it, such as the connect
+  kollect, kontinuity, Knot) may be added when they are needed, and `kheck-api` is the one logging dependency; every
+  other dependency needs the approval of a maintainer. Resilience comes from kontinuity as a direct dependency of the module that needs it, such as the connect
   retry of `konnect-ipc-client`, never from an optional module of its own. Knot comes the same way: the module that
   binds to the shutdown or the failure handling of Knot holds that binding itself, as `konnect-ipc-server` holds the
   shutdown tasks of its server and its engine, and no module exists only for such a binding.

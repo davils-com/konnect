@@ -27,6 +27,7 @@ kreate {
 
 dependencies {
     api(libs.kore.core)
+    api(libs.kheck.api)
     api(libs.kollect.core)
     api(libs.konfetti.core)
     api(libs.kotlinx.coroutines.core)

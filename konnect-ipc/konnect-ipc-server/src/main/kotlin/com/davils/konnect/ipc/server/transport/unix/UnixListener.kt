@@ -25,7 +25,9 @@ import com.davils.konnect.ipc.core.transport.unix.UnixSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
 import com.davils.konnect.ipc.server.transport.AcceptOutcome
+import com.davils.konnect.ipc.server.transport.CloseStep
 import com.davils.konnect.ipc.server.transport.IpcListener
+import com.davils.konnect.ipc.server.transport.ListenLog
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.concurrency.blocking
 import kotlinx.coroutines.CoroutineDispatcher
@@ -43,6 +45,7 @@ internal class UnixListener(
     private val staging: Path,
     private val api: UnixSocketApi,
     private val dispatcher: CoroutineDispatcher,
+    private val log: ListenLog,
 ) : IpcListener {
     private val open = AtomicBoolean(true)
 
@@ -58,9 +61,12 @@ internal class UnixListener(
 
     override fun close() {
         if (!open.compareAndSet(expectedValue = true, newValue = false)) return
-        quietly { server.close() }
-        quietly { api.delete(path) }
-        quietly { api.delete(staging) }
+        val serverFailure = failureOf { server.close() }
+        val pathFailure = failureOf { api.delete(path) }
+        val stagingFailure = failureOf { api.delete(staging) }
+        serverFailure.reportedTo(log, CloseStep.ServerSocket)
+        pathFailure.reportedTo(log, CloseStep.SocketPath)
+        stagingFailure.reportedTo(log, CloseStep.StagingDirectory)
     }
 
     private suspend fun nextSocket(): UnixSocket {
@@ -73,14 +79,6 @@ internal class UnixListener(
     }
 
     private fun discard(socket: UnixSocket?) {
-        quietly { socket?.close() }
-    }
-
-    private inline fun quietly(action: () -> Unit) {
-        try {
-            action()
-        } catch (_: IOException) {
-            return
-        }
+        failureOf { socket?.close() }.reportedTo(log, CloseStep.AcceptedSocket)
     }
 }

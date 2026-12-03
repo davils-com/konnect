@@ -19,20 +19,25 @@ package com.davils.konnect.ipc.core.telemetry
 import com.davils.kollect.core.MeterRegistry
 import com.davils.kollect.core.trace.Tracer
 import com.davils.konfetti.core.EventBus
+import com.davils.konnect.ipc.core.log.IpcLogging
+import com.davils.konnect.ipc.core.log.IpcLoggingBuilder
 import com.davils.kore.core.annotation.DavilsDsl
-import com.davils.kore.core.dsl.Builder
+import com.davils.kore.core.dsl.ValidatingBuilder
+
+private const val SUBJECT: String = "ipc telemetry"
 
 /**
  * The builder behind [ipcTelemetry], which collects where a client or server reports what it does.
  *
- * A builder is not thread-safe; it is meant to be configured and built by one thread. Once it was built, every
- * change throws an [IllegalStateException].
+ * A builder is not thread-safe; it is meant to be configured and built by one thread. Since 2.0.0 it is a
+ * [ValidatingBuilder]: once it was evaluated by `build()` or `validate()`, every change throws an
+ * [IllegalStateException], and a second `build()` returns the same telemetry.
  *
  * @since 1.0.0
  */
 @DavilsDsl
-public class IpcTelemetryBuilder internal constructor() : Builder<IpcTelemetry> {
-    private var isBuilt: Boolean = false
+public class IpcTelemetryBuilder internal constructor() : ValidatingBuilder<IpcTelemetry>() {
+    override val subject: String get() = SUBJECT
 
     /**
      * See [IpcTelemetry.tracer].
@@ -50,6 +55,9 @@ public class IpcTelemetryBuilder internal constructor() : Builder<IpcTelemetry> 
         private set
 
     internal var events: EventBus? = null
+        private set
+
+    internal var logging: IpcLogging = IpcLogging.None
         private set
 
     /**
@@ -77,23 +85,26 @@ public class IpcTelemetryBuilder internal constructor() : Builder<IpcTelemetry> 
     }
 
     /**
-     * Builds the telemetry; a second call builds an equal telemetry again.
+     * Declares the logging of a client or server: the kheck logger it writes structured records to and how much of
+     * failures they show; see [IpcTelemetry.logging]. Without this block nothing is logged, unless the base of
+     * [ipcTelemetry] declares a logging. A second block is reported as
+     * [ViolationCode.DUPLICATE][com.davils.kore.core.validation.violation.ViolationCode.DUPLICATE] and not run.
      *
-     * @return the telemetry.
-     * @since 1.0.0
+     * @param block declares the logger and the options.
+     * @throws IllegalStateException if this builder was evaluated already.
+     * @since 2.0.0
      */
-    override fun build(): IpcTelemetry {
-        isBuilt = true
-        return IpcTelemetry(this)
+    public fun logging(block: IpcLoggingBuilder.() -> Unit) {
+        val declared = nested(builder = IpcLoggingBuilder(), property = ::logging, block = block) ?: return
+        logging = declared
     }
+
+    override fun assemble(): IpcTelemetry = IpcTelemetry(this)
 
     internal fun from(base: IpcTelemetry) {
         tracer = base.tracer
         meters = base.meters
         events = base.events
-    }
-
-    private fun checkOpen() {
-        check(!isBuilt) { "This builder was already built, so nothing in it can be changed any more" }
+        logging = base.logging
     }
 }

@@ -20,6 +20,7 @@ package com.davils.konnect.ipc.server.transport
 
 import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.server.fixture.HELPER
+import com.davils.konnect.ipc.server.fixture.RecordingListenLog
 import com.davils.konnect.ipc.server.fixture.refusal
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
 import com.davils.konnect.ipc.server.transport.unix.UnixListenTransport
@@ -66,7 +67,12 @@ class ListenTransportsTest : FunSpec({
         test("offers no local connections") {
             val transport = ListenTransports.forPlatform(platform = null, dispatcher = StandardTestDispatcher())
 
-            val listened = transport.listen(HELPER, IpcAccess.CURRENT_USER, BUFFER)
+            val listened = transport.listen(
+                address = HELPER,
+                access = IpcAccess.CURRENT_USER,
+                bufferSize = BUFFER,
+                log = RecordingListenLog(),
+            )
 
             transport.currentUser.shouldBeNull()
             listened.refusal().shouldBeInstanceOf<IpcBindResult.Unavailable>()

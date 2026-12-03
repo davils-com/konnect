@@ -24,6 +24,7 @@ import com.davils.konnect.ipc.client.builder.IpcClientConfiguration
 import com.davils.konnect.ipc.client.transport.ConnectOutcome
 import com.davils.konnect.ipc.client.transport.ConnectTransport
 import com.davils.konnect.ipc.core.connection.IpcConnection
+import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.IpcTelemetry
 import com.davils.konnect.ipc.core.telemetry.traced
 import com.davils.konnect.ipc.core.transport.IpcChannel
@@ -50,8 +51,11 @@ private const val RETRY_NAME: String = "konnect.ipc.connect"
  * the counter `konnect.ipc.client.connects` (`konnect_ipc_client_connects_total` in Prometheus), labelled by `outcome`
  * such as `connected`, `not_found` or `server_rejected`, when its telemetry names a meter registry; and it
  * publishes an [IpcClientEvent.ServerRejected] when it leaves a server it does not trust and its telemetry names an
- * event bus. Telemetry never makes an attempt wait or fail, and nothing is logged. A client holds no connection
- * itself and is safe to use from several coroutines.
+ * event bus. Since 2.0.0 it writes to the child `client` of the logger of
+ * [com.davils.konnect.ipc.core.telemetry.IpcTelemetry.logging]: every attempt with its outcome (Debug) and a server it
+ * does not trust (Warn), written at its first, second, fourth, eighth occurrence and so on, with the number of
+ * occurrences. Telemetry never makes an attempt wait or fail. A client holds no connection itself and is safe to use
+ * from several coroutines.
  *
  * With a [IpcClientConfiguration.connectRetry], a connect that finds no server, is not accepted in time or finds the
  * server unavailable is tried again by a retry of kontinuity named `konnect.ipc.connect`, which waits by its backoff
@@ -70,7 +74,19 @@ public class IpcClient internal constructor(
 
     private val telemetry: ClientTelemetry = ClientTelemetry(configuration.telemetry, configuration.address)
 
+    private val writer: LogWriter = LogWriter(configuration.telemetry.logging)
+
+    private val log: ClientLog = ClientLog(writer, configuration.address)
+
     private val retry: Retry? = configuration.connectRetry?.let { base -> retryOf(base, configuration.telemetry) }
+
+    /**
+     * How many times the logger of the client threw, a cancellation included, could not make its child, or was
+     * skipped because it wrote through this client while it wrote; every such failure is contained.
+     *
+     * @since 2.0.0
+     */
+    public val loggingFailures: Long get() = writer.failureCount
 
     /**
      * Connects to the server, waiting at most the connect timeout of the configuration.
@@ -105,6 +121,7 @@ public class IpcClient internal constructor(
             attempt
         }
         telemetry.connected(result)
+        log.attempted(result)
         return result
     }
 

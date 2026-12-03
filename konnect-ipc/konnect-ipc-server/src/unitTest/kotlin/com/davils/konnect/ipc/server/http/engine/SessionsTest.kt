@@ -14,12 +14,17 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.konnect.ipc.server.http.engine
 
+import com.davils.konnect.ipc.core.log.IpcLogging
+import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.server.fixture.SERVICE
 import com.davils.konnect.ipc.server.http.connection.ConnectionSession
 import com.davils.konnect.ipc.server.http.connection.SessionContext
 import com.davils.konnect.testing.ipc.TestIpc
+import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.server.engine.EnginePipeline
@@ -34,6 +39,7 @@ private fun session(): ConnectionSession {
         maxRequestBodySize = 1,
         maxRequestsPerConnection = 1,
         telemetry = EngineTelemetry(registry = null, address = SERVICE),
+        log = EngineLog(LogWriter(IpcLogging.None), SERVICE),
         address = SERVICE,
         pipeline = EnginePipeline(developmentMode = false),
         application = { error("no application is needed") },

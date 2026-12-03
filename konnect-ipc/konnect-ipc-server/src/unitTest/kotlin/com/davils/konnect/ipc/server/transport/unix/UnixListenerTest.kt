@@ -20,12 +20,15 @@ package com.davils.konnect.ipc.server.transport.unix
 
 import com.davils.konnect.ipc.core.connection.IpcSystemError
 import com.davils.konnect.ipc.core.transport.unix.UnixServerSocket
+import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.fixture.HELPER_DIRECTORY
 import com.davils.konnect.ipc.server.fixture.HELPER_SOCKET
+import com.davils.konnect.ipc.server.fixture.RecordingListenLog
 import com.davils.konnect.ipc.server.fixture.immediate
 import com.davils.konnect.ipc.server.fixture.withThreads
 import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
 import com.davils.konnect.ipc.server.transport.AcceptOutcome
+import com.davils.konnect.ipc.server.transport.CloseStep
 import com.davils.konnect.testing.ipc.FakeUnixServerSocket
 import com.davils.konnect.testing.ipc.FakeUnixSocket
 import com.davils.konnect.testing.ipc.FakeUnixSocketApi
@@ -43,8 +46,18 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val WAIT: Int = 50
 private val staging: Path = HELPER_DIRECTORY.resolve(".konnect-0badc0de")
 
-private fun listenerOf(server: UnixServerSocket, api: FakeUnixSocketApi = FakeUnixSocketApi()): UnixListener =
-    UnixListener(server = server, path = HELPER_SOCKET, staging = staging, api = api, dispatcher = immediate())
+private fun listenerOf(
+    server: UnixServerSocket,
+    api: FakeUnixSocketApi = FakeUnixSocketApi(),
+    log: RecordingListenLog = RecordingListenLog(),
+): UnixListener = UnixListener(
+    server = server,
+    path = HELPER_SOCKET,
+    staging = staging,
+    api = api,
+    dispatcher = immediate(),
+    log = log,
+)
 
 class UnixListenerTest : FunSpec({
     context("accepting") {
@@ -83,6 +96,7 @@ class UnixListenerTest : FunSpec({
                     staging = staging,
                     api = FakeUnixSocketApi(),
                     dispatcher = dispatcher,
+                    log = RecordingListenLog(),
                 )
                 withTimeoutOrNull(WAIT.milliseconds) { listener.accept() }
             }
@@ -103,6 +117,38 @@ class UnixListenerTest : FunSpec({
             server.closes shouldBe 1
             api.deleted shouldBe listOf(HELPER_SOCKET, staging)
             listener.accept() shouldBe AcceptOutcome.Refused(IpcAcceptResult.NotListening)
+        }
+
+        test("reports every part it could not release once it tried them all") {
+            val fake = FakeUnixSocketApi(existing = setOf(HELPER_SOCKET))
+            val api = object : UnixSocketApi by fake {
+                override fun delete(path: Path) {
+                    fake.delete(path)
+                    throw IOException("busy")
+                }
+            }
+            val log = RecordingListenLog()
+            val listener = UnixListener(
+                server = FakeUnixServerSocket(),
+                path = HELPER_SOCKET,
+                staging = staging,
+                api = api,
+                dispatcher = immediate(),
+                log = log,
+            )
+
+            listener.close()
+
+            fake.deleted shouldBe listOf(HELPER_SOCKET, staging)
+            log.closeFailures shouldBe listOf(CloseStep.ServerSocket, CloseStep.SocketPath, CloseStep.StagingDirectory)
+        }
+
+        test("reports nothing when every part was released") {
+            val log = RecordingListenLog()
+
+            listenerOf(FakeUnixServerSocket(closeFailure = null), log = log).close()
+
+            log.closeFailures shouldBe emptyList()
         }
     }
 })

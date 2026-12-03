@@ -19,18 +19,24 @@ package com.davils.konnect.ipc.server.fixture
 import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.konnect.ipc.server.transport.ListenLog
 import com.davils.konnect.ipc.server.transport.ListenOutcome
 import com.davils.konnect.ipc.server.transport.ListenTransport
 
 internal class ScriptedTransport(
-    private val listening: () -> ListenOutcome = { ListenOutcome.Listening(ScriptedListener()) },
+    private val listening: (ListenLog) -> ListenOutcome = { ListenOutcome.Listening(ScriptedListener()) },
     override val currentUser: IpcUser? = ALICE,
 ) : ListenTransport {
     var listens: Int = 0
         private set
 
-    override suspend fun listen(address: IpcAddress, access: IpcAccess, bufferSize: Int): ListenOutcome {
+    override suspend fun listen(
+        address: IpcAddress,
+        access: IpcAccess,
+        bufferSize: Int,
+        log: ListenLog,
+    ): ListenOutcome {
         listens += 1
-        return listening()
+        return listening(log)
     }
 }
