@@ -30,6 +30,7 @@ import com.davils.konnect.ipc.core.transport.IpcChannelRead
 import com.davils.konnect.ipc.server.fixture.BrokenLogger
 import com.davils.konnect.ipc.server.fixture.RecordingLogger
 import com.davils.konnect.ipc.server.http.exchange.fixture.get
+import com.davils.konnect.ipc.server.http.exchange.fixture.request
 import com.davils.konnect.ipc.server.http.fixture.ScriptedEndpoint
 import com.davils.konnect.ipc.server.http.fixture.served
 import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
@@ -40,8 +41,10 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -57,6 +60,8 @@ private const val STOPPED: String = "An HTTP engine over IPC stopped"
 private const val LOST: String = "An HTTP engine over IPC lost a connection"
 private const val REJECTED: String = "An HTTP engine over IPC rejected requests it could not serve"
 private const val HELLO: String = "/hello"
+private const val ECHO: String = "/echo"
+private const val BODY_TIMEOUT: Int = 100
 private const val FAILURES: Int = 16
 private const val REJECTIONS: Int = 3
 private const val POLL: Int = 5
@@ -186,6 +191,23 @@ class IpcHttpServerEngineLoggingTest : FunSpec({
             records.map { record -> record.number("konnect.ipc.occurrences") } shouldBe listOf(1L, 2L)
             records.first().level shouldBe LogLevel.Info
             records.first().text("konnect.ipc.http.rejection") shouldBe "malformed"
+        }
+
+        test("writes a body that did not arrive in time as a rejection") {
+            val logger = RecordingLogger()
+            served(
+                endpoint = endpointOf(logger),
+                configure = { requestBodyTimeout = BODY_TIMEOUT.milliseconds },
+                routes = { post(ECHO) { call.respondText(call.receiveText()) } },
+            ) { running ->
+                val client = running.connect()
+                client.send(request("POST $ECHO HTTP/1.1", "Content-Length: 10", body = "slow"))
+                client.rest()
+            }
+
+            val record = logger.single(REJECTED)
+            record.level shouldBe LogLevel.Info
+            record.text("konnect.ipc.http.rejection") shouldBe "body_timeout"
         }
 
         test("writes nothing per request") {

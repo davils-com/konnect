@@ -77,6 +77,7 @@ internal class Exchange(
 
     private suspend fun timedOut(call: IpcApplicationCall): Boolean {
         context.telemetry.rejected(Rejection.BodyTimeout)
+        context.log.rejected(Rejection.BodyTimeout)
         if (!call.response.isCommitted) Rejection.BodyTimeout.write(wire.output)
         return false
     }
