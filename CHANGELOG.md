@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Built with Kore 3.0.0, konfetti 1.2.1 and kollect 1.2.1.** Kore 3.0.0 removed `contained`; the IPC modules contain
+- **Built with Kore 3.0.0, konfetti 1.2.1, kollect 1.2.1, knot 2.1.0 and kontinuity 1.3.0.** Kore 3.0.0 removed `contained`; the IPC modules contain
   foreign code with `isolated` where it does not suspend and with `attempted` where it does.
 - **`IpcTelemetryBuilder` is a `ValidatingBuilder` and `IpcTelemetry` is `Validatable`.** Once a builder was built or
   validated, every change throws an `IllegalStateException`, and a second `logging { }` block is reported as a
