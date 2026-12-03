@@ -69,7 +69,7 @@ class IpcClientBuilderTest : FunSpec({
         }
 
         test("reports a timeout that is not positive and finite without quoting it") {
-            listOf(Duration.ZERO, -1.seconds, Duration.INFINITE).forEach { timeout ->
+            listOf(Duration.ZERO, (-1).seconds, Duration.INFINITE).forEach { timeout ->
                 val builder = IpcClientBuilder()
                 builder.address = HELPER
                 builder.connectTimeout = timeout

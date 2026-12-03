@@ -45,6 +45,7 @@ import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
+import java.io.Writer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Executors
@@ -64,6 +65,12 @@ private val streamed = object : OutgoingContent.WriteChannelContent() {
         channel.writeStringUtf8("streamed ")
         channel.writeStringUtf8("body")
     }
+}
+
+private fun Writer.writeLines() {
+    write("first\n")
+    flush()
+    write("second\n")
 }
 
 private fun clientOf(dispatcher: CoroutineDispatcher, path: Path, vararg trusted: IpcUser): HttpClient =
@@ -93,11 +100,7 @@ class IpcHttpSocketTest : FunSpec({
                 get(PING) { call.respondText(PONG) }
                 post(ECHO) { call.respondText(call.receiveText()) }
                 get("/lines") {
-                    call.respondTextWriter {
-                        write("first\n")
-                        flush()
-                        write("second\n")
-                    }
+                    call.respondTextWriter { writeLines() }
                 }
             }
         }

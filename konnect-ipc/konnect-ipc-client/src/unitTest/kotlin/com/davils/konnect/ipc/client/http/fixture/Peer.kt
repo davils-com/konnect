@@ -26,7 +26,6 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.readByteArray
 import io.ktor.utils.io.toByteArray
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 
 private const val CHUNKED: String = "chunked"
@@ -44,10 +43,6 @@ internal class Peer(private val connection: IpcConnection, scope: CoroutineScope
 
     suspend fun answer(text: String) {
         connection.write(text.encodeToByteString())
-    }
-
-    suspend fun answer(bytes: ByteArray) {
-        connection.write(ByteString(bytes))
     }
 
     fun close() {

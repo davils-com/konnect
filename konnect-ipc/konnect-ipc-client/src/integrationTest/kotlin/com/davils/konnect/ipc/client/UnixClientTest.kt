@@ -35,6 +35,7 @@ import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
 import java.nio.ByteBuffer
 import java.nio.channels.ServerSocketChannel
+import java.nio.channels.SocketChannel
 
 private const val END: Int = -1
 
@@ -46,6 +47,20 @@ private fun listeningAt(address: IpcAddress.UnixSocket): ServerSocketChannel {
     return server
 }
 
+private fun ServerSocketChannel.acceptPeer(): SocketChannel = accept()
+
+private fun SocketChannel.readFully(size: Int): ByteArray {
+    val received = ByteBuffer.allocate(size)
+    while (received.hasRemaining()) read(received)
+    return received.array()
+}
+
+private fun SocketChannel.readOne(): Int = read(ByteBuffer.allocate(1))
+
+private fun SocketChannel.send(bytes: ByteArray) {
+    write(ByteBuffer.wrap(bytes))
+}
+
 class UnixClientTest : FunSpec({
     context("a client of a unix domain socket").config(enabledIf = { isUnix }) {
         test("connects, knows the user of the server and writes to it") {
@@ -54,15 +69,12 @@ class UnixClientTest : FunSpec({
                 withThreads { dispatcher ->
                     val result = ipcClient(dispatcher) { this.address = address }.connect()
                     val connection = result.shouldBeInstanceOf<IpcConnectResult.Connected>().connection
-                    val accepted = server.accept()
-                    val received = ByteBuffer.allocate(message.size)
-
-                    connection.peer.user shouldBe IpcUser.UnixUser(IpcPlatform.environment.userName)
-                    connection.write(ByteString(message)) shouldBe IpcWriteResult.Written
-                    while (received.hasRemaining()) accepted.read(received)
-                    received.array().toList() shouldBe message.toList()
-                    connection.close()
-                    accepted.close()
+                    server.acceptPeer().use { accepted ->
+                        connection.peer.user shouldBe IpcUser.UnixUser(IpcPlatform.environment.userName)
+                        connection.write(ByteString(message)) shouldBe IpcWriteResult.Written
+                        accepted.readFully(message.size).toList() shouldBe message.toList()
+                        connection.close()
+                    }
                 }
             }
         }
@@ -73,16 +85,15 @@ class UnixClientTest : FunSpec({
                 withThreads { dispatcher ->
                     val result = ipcClient(dispatcher) { this.address = address }.connect()
                     val connection = result.shouldBeInstanceOf<IpcConnectResult.Connected>().connection
-                    val accepted = server.accept()
+                    server.acceptPeer().use { accepted ->
+                        connection.closeOutput() shouldBe IpcWriteResult.Written
+                        accepted.readOne() shouldBe END
+                        accepted.send(message)
 
-                    connection.closeOutput() shouldBe IpcWriteResult.Written
-                    accepted.read(ByteBuffer.allocate(1)) shouldBe END
-                    accepted.write(ByteBuffer.wrap(message))
-
-                    val answer = connection.readExactly(message.size)
-                    answer.shouldBeInstanceOf<IpcReadResult.Received>().bytes shouldBe ByteString(message)
-                    connection.close()
-                    accepted.close()
+                        val answer = connection.readExactly(message.size)
+                        answer.shouldBeInstanceOf<IpcReadResult.Received>().bytes shouldBe ByteString(message)
+                        connection.close()
+                    }
                 }
             }
         }

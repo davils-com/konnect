@@ -55,6 +55,7 @@ import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.toByteArray
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val PATIENCE: Long = 5_000L
 private const val SETTLE: Long = 200L
@@ -69,7 +70,7 @@ private val readable = object : OutgoingContent.ReadChannelContent() {
 }
 
 private val wrapped = object : OutgoingContent.ContentWrapper(TextContent("wrapped", ContentType.Text.Plain)) {
-    override fun copy(delegate: OutgoingContent): OutgoingContent.ContentWrapper = this
+    override fun copy(delegate: OutgoingContent): ContentWrapper = this
 }
 
 private fun clientOf(connector: IpcConnector): HttpClient = HttpClient(IpcHttp) {
@@ -208,7 +209,7 @@ class IpcHttpEdgesTest : FunSpec({
                     peer.answer(ok)
                     first.await().bodyAsText() shouldBe PONG
                     peer.close()
-                    delay(SETTLE)
+                    delay(SETTLE.milliseconds)
 
                     val second = async { client.get(PING) }
                     val next = wire.accept()

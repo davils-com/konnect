@@ -51,8 +51,9 @@ import java.net.SocketTimeoutException
 
 private const val NO_LENGTH: String = "Content-Length: 0"
 private const val WAIT: Long = 50L
+private const val API_VERSION: String = "Api-Version"
 
-private val versioned: String = answer(STATUS_OK, "Content-Length: 2", "Api-Version: 1.56", body = PONG)
+private val versioned: String = answer(STATUS_OK, "Content-Length: 2", "$API_VERSION: 1.56", body = PONG)
 
 private val streamed = object : OutgoingContent.WriteChannelContent() {
     override val contentType: ContentType = ContentType.Application.OctetStream
@@ -80,7 +81,7 @@ class IpcHttpEngineTest : FunSpec({
                 request.headers["host"] shouldBe "docker"
                 request.headers.containsKey("content-length") shouldBe false
                 response.await().bodyAsText() shouldBe PONG
-                response.await().headers["Api-Version"] shouldBe "1.56"
+                response.await().headers[API_VERSION] shouldBe "1.56"
             }
         }
 

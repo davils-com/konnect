@@ -32,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.yield
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
@@ -84,7 +85,7 @@ class ConnectionPoolTest : FunSpec({
                 coroutineScope {
                     val first = pool.lease { opened.open() }
                     val waiting = async { pool.lease { opened.open() } }
-                    delay(PAUSE)
+                    delay(PAUSE.milliseconds)
 
                     waiting.isActive shouldBe true
                     waiting.cancelAndJoin()

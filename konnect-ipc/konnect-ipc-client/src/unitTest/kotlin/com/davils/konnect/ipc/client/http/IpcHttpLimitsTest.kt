@@ -49,6 +49,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import java.io.IOException
 import java.net.SocketTimeoutException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
@@ -213,7 +214,7 @@ class IpcHttpLimitsTest : FunSpec({
                         client.get(PING) { timeout { connectTimeoutMillis = WAIT } }
                     }
                     val waiting = async { client.get(PING) }
-                    delay(WAIT)
+                    delay(WAIT.milliseconds)
                     waiting.cancelAndJoin()
                     wire.connects shouldBe 1
 
