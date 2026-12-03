@@ -48,9 +48,9 @@ internal class UnixListener(
 
     override suspend fun accept(): AcceptOutcome = try {
         AcceptOutcome.Accepted(UnixChannel(nextSocket(), dispatcher))
-    } catch (expectedClosed: ClosedChannelException) {
+    } catch (_: ClosedChannelException) {
         AcceptOutcome.Refused(IpcAcceptResult.NotListening)
-    } catch (expectedClosed: ClosedSelectorException) {
+    } catch (_: ClosedSelectorException) {
         AcceptOutcome.Refused(IpcAcceptResult.NotListening)
     } catch (expectedFailure: IOException) {
         AcceptOutcome.Refused(IpcAcceptResult.Failed(expectedFailure.toSystemError()))
@@ -79,7 +79,7 @@ internal class UnixListener(
     private inline fun quietly(action: () -> Unit) {
         try {
             action()
-        } catch (expectedFailure: IOException) {
+        } catch (_: IOException) {
             return
         }
     }

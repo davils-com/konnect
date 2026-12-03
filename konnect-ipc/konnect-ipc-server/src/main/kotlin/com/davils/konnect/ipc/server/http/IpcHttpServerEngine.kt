@@ -49,6 +49,7 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val MAX_ACCEPT_FAILURES: Int = 16
 
@@ -249,11 +250,12 @@ public class IpcHttpServerEngine internal constructor(
         job.start()
     }
 
-    private suspend fun settled(limit: Long): Boolean = withTimeoutOrNull(limit) { joinedChildren() } != null
+    private suspend fun settled(limit: Long): Boolean =
+        withTimeoutOrNull(limit.milliseconds) { joinedChildren() } != null
 
     private suspend fun forced(limit: Long) {
         serverJob.cancelChildren()
-        withTimeoutOrNull(limit) { joinedChildren() }
+        withTimeoutOrNull(limit.milliseconds) { joinedChildren() }
     }
 
     private suspend fun joinedChildren() {

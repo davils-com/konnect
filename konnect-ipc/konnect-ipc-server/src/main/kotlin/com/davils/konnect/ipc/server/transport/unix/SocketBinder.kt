@@ -45,7 +45,7 @@ internal class SocketBinder(
 ) {
     fun bind(location: SocketLocation, access: IpcAccess): ListenOutcome = try {
         bound(location, access)
-    } catch (expectedInUse: BindException) {
+    } catch (_: BindException) {
         ListenOutcome.Refused(IpcBindResult.AddressInUse)
     } catch (expectedFailure: IOException) {
         ListenOutcome.Refused(IpcBindResult.Failed(expectedFailure.toSystemError()))
@@ -73,7 +73,7 @@ internal class SocketBinder(
         return try {
             api.createDirectories(directory)
             owned(directory, access)
-        } catch (expectedDenied: IOException) {
+        } catch (_: IOException) {
             IpcBindResult.AccessDenied
         }
     }
@@ -94,9 +94,9 @@ internal class SocketBinder(
     private fun isAlive(path: Path): Boolean = try {
         api.connect(path).close()
         true
-    } catch (expectedStale: ConnectException) {
+    } catch (_: ConnectException) {
         false
-    } catch (expectedUnknown: IOException) {
+    } catch (_: IOException) {
         true
     }
 
@@ -124,7 +124,7 @@ internal class SocketBinder(
         if (isMoved) return
         try {
             server.close()
-        } catch (expectedFailure: IOException) {
+        } catch (_: IOException) {
             return
         }
     }

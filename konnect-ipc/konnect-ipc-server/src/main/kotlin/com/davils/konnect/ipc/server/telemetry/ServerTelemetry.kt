@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-@file:OptIn(DavilsInternal::class)
-
 package com.davils.konnect.ipc.server.telemetry
 
 import com.davils.kollect.core.trace.Span
@@ -26,7 +24,6 @@ import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.telemetry.IpcTelemetry
 import com.davils.konnect.ipc.server.IpcServerEvent
 import com.davils.konnect.ipc.server.IpcServerTopics
-import com.davils.kore.core.annotation.DavilsInternal
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 

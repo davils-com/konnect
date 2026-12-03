@@ -45,11 +45,11 @@ internal object RequestParser {
         admitted(head, maxBodySize)
     } catch (expectedCancellation: CancellationException) {
         throw expectedCancellation
-    } catch (expectedTooLong: TooLongLineException) {
+    } catch (_: TooLongLineException) {
         Admission.Rejected(Rejection.HeaderTooLarge)
-    } catch (expectedMalformed: IllegalStateException) {
+    } catch (_: IllegalStateException) {
         Admission.Rejected(Rejection.Malformed)
-    } catch (expectedMalformed: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         Admission.Rejected(Rejection.Malformed)
     }
 

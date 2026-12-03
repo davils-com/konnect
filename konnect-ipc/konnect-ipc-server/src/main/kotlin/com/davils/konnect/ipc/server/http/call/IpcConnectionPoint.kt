@@ -55,10 +55,18 @@ internal class IpcConnectionPoint(head: RequestHead, origin: CallOrigin) : Reque
 
     override val remoteAddress: String = processOf(origin.peer.processId)
 
-    @Deprecated("Use localPort or serverPort instead", level = DeprecationLevel.ERROR)
+    @Deprecated(
+        message = "Use localPort or serverPort instead",
+        replaceWith = ReplaceWith("localPort"),
+        level = DeprecationLevel.ERROR,
+    )
     override val port: Int get() = localPort
 
-    @Deprecated("Use localHost or serverHost instead", level = DeprecationLevel.ERROR)
+    @Deprecated(
+        message = "Use localHost or serverHost instead",
+        replaceWith = ReplaceWith("localHost"),
+        level = DeprecationLevel.ERROR,
+    )
     override val host: String get() = localHost
 
     override fun toString(): String = "IpcConnectionPoint(method=$method, localAddress=$localAddress, " +

@@ -46,7 +46,7 @@ internal class ConnectionSession(private val connection: IpcConnection, private 
     suspend fun serve() {
         try {
             coroutineScope { exchanges(ConnectionWire(connection, this)) }
-        } catch (expectedLoss: IOException) {
+        } catch (_: IOException) {
             context.telemetry.lost()
         } finally {
             connection.close()

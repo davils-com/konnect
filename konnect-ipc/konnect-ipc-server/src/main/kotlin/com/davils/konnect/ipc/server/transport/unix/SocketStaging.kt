@@ -60,7 +60,7 @@ internal class SocketStaging(private val api: UnixSocketApi, path: Path, token: 
     private inline fun quietly(action: () -> Unit) {
         try {
             action()
-        } catch (expectedFailure: IOException) {
+        } catch (_: IOException) {
             return
         }
     }
