@@ -17,7 +17,7 @@
 package com.davils.konnect.ipc.client.http.exchange
 
 import com.davils.konnect.ipc.client.Limits
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.attempted
 import io.ktor.http.cio.parseResponse
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readByte
@@ -40,7 +40,7 @@ internal class ResponseReader(private val maxHeadSize: Int) {
 
     private suspend fun parsed(input: ByteReadChannel): ResponseHead {
         val bytes = headBytes(input)
-        val head = contained { checkNotNull(parseResponse(ByteReadChannel(bytes))).use(ResponseHeads::of) }
+        val head = attempted { checkNotNull(parseResponse(ByteReadChannel(bytes))).use(ResponseHeads::of) }
         return head.getOrNull() ?: throw IOException(MALFORMED_HEAD)
     }
 

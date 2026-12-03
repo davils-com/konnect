@@ -17,7 +17,7 @@
 package com.davils.konnect.ipc.server.http.call
 
 import com.davils.konnect.ipc.server.http.exchange.request.RequestHead
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import io.ktor.http.Headers
 import io.ktor.http.Parameters
 import io.ktor.http.RequestConnectionPoint
@@ -50,7 +50,7 @@ internal class IpcApplicationRequest(
     override val queryParameters: Parameters by lazy { decodedQuery() }
 
     private fun decodedQuery(): Parameters {
-        val parsed = contained { parseQueryString(head.query) }.getOrElse { throw BadRequestException(MALFORMED_QUERY) }
+        val parsed = isolated { parseQueryString(head.query) }.getOrElse { throw BadRequestException(MALFORMED_QUERY) }
         return Parameters.build {
             parsed.forEach { name, values -> appendAll(name, values.ifEmpty { valueless }) }
         }
