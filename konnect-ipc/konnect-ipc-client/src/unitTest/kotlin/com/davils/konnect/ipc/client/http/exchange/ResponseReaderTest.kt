@@ -28,7 +28,10 @@ import io.kotest.property.checkAll
 import io.ktor.http.HttpProtocolVersion
 import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val CASES: Int = 1_000
 private const val LIMIT: Int = Limits.MIN_RESPONSE_HEAD_SIZE
@@ -134,6 +137,18 @@ class ResponseReaderTest : FunSpec({
             val failure = shouldThrow<IOException> { headOf(interim + head(STATUS_LINE)) }
 
             failure.message shouldBe "The server sent too many interim responses"
+        }
+    }
+
+    context("a parser that throws a cancellation of its own") {
+        test("is contained as a malformed head and leaves the calling coroutine running") {
+            val foreign = ResponseReader(LIMIT) { throw CancellationException("foreign") }
+            val input = ByteReadChannel(head(STATUS_LINE).encodeToByteArray())
+
+            val failure = shouldThrow<IOException> { foreign.head(input) }
+
+            failure.message shouldBe "The head of the response is malformed"
+            currentCoroutineContext().isActive shouldBe true
         }
     }
 })

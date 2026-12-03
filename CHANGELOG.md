@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.0 - 2026-12-03
+
+### Changed
+
+- **Built with Kore 3.0.0, konfetti 1.2.1 and kollect 1.2.1.** Kore 3.0.0 removed `contained`; the IPC modules contain
+  foreign code with `isolated` where it does not suspend and with `attempted` where it does.
+
+### Fixed
+
+- **A foreign cancellation no longer ends the calling coroutine.** A `CancellationException` that the response parser
+  of Ktor throws in the HTTP client over IPC, or the decoder of the query in the HTTP engine over IPC, did not come from
+  the cancellation of the caller, yet it was thrown on and ended the coroutine of the exchange or the call silently.
+  The client now refuses such a head as malformed and the engine answers such a query as a bad request.
+
 ## 1.2.1 - 2026-12-03
 
 ### Changed

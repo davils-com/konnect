@@ -47,12 +47,14 @@ internal class IpcApplicationRequest(
 
     override val rawQueryParameters: Parameters by lazy { parseQueryString(head.query, decode = false) }
 
-    override val queryParameters: Parameters by lazy { decodedQuery() }
+    override val queryParameters: Parameters by lazy { decodedQuery(head.query) }
+}
 
-    private fun decodedQuery(): Parameters {
-        val parsed = isolated { parseQueryString(head.query) }.getOrElse { throw BadRequestException(MALFORMED_QUERY) }
-        return Parameters.build {
-            parsed.forEach { name, values -> appendAll(name, values.ifEmpty { valueless }) }
-        }
+internal fun decodedQuery(query: String, decode: (String) -> Parameters = ::decodedParameters): Parameters {
+    val parsed = isolated { decode(query) }.getOrElse { throw BadRequestException(MALFORMED_QUERY) }
+    return Parameters.build {
+        parsed.forEach { name, values -> appendAll(name, values.ifEmpty { valueless }) }
     }
 }
+
+private fun decodedParameters(query: String): Parameters = parseQueryString(query)
