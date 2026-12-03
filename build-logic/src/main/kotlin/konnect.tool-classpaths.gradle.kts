@@ -14,15 +14,13 @@
  * limitations under the License.
  */
 
-import org.gradle.accessors.dm.LibrariesForLibs
-
 plugins {
     id("konnect.base")
 }
 
-val libs: LibrariesForLibs = the<LibrariesForLibs>()
-val jacksonFloor: String = libs.versions.tooling.jackson.get()
-val bouncyCastleFloor: String = libs.versions.tooling.bouncycastle.get()
+val catalog: VersionCatalog = the<VersionCatalogsExtension>().named("libs")
+val jacksonFloor: String = catalog.findVersion("tooling-jackson").get().requiredVersion
+val bouncyCastleFloor: String = catalog.findVersion("tooling-bouncycastle").get().requiredVersion
 
 kreate {
     project {
