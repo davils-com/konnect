@@ -42,7 +42,7 @@ class ScriptedChannelTest : FunSpec({
             channel.read(target, offset = 0, length = SIZE) shouldBe IpcChannelRead.Read(2)
             channel.read(target, offset = 2, length = 2) shouldBe IpcChannelRead.Read(MORE)
             channel.read(target, offset = 0, length = SIZE) shouldBe IpcChannelRead.Ended
-            target.toList() shouldBe listOf<Byte>(1, 2, MORE.toByte(), 0)
+            target.toList() shouldBe listOf(1, 2, MORE.toByte(), 0)
             channel.peer shouldBe TestIpc.CLIENT
         }
 

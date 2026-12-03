@@ -62,7 +62,12 @@ public object TestNetworks {
      * @since 1.0.0
      */
     public fun ipv6(site: Int = 0): Ipv6Network {
-        val address = Ipv6Address(ipv6Documentation + site + List(SITE_TRAILING_GROUPS) { 0 })
+        val groups = buildList {
+            addAll(ipv6Documentation)
+            add(site)
+            repeat(SITE_TRAILING_GROUPS) { add(0) }
+        }
+        val address = Ipv6Address(groups)
         return Ipv6Network(address, SITE_PREFIX_LENGTH)
     }
 }
