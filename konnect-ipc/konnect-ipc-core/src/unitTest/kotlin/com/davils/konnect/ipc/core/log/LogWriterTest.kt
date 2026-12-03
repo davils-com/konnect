@@ -27,6 +27,7 @@ import com.davils.konnect.ipc.core.fixture.ALICE
 import com.davils.konnect.ipc.core.fixture.ALICE_PROCESS
 import com.davils.konnect.ipc.core.fixture.BrokenLogger
 import com.davils.konnect.ipc.core.fixture.RecordingLogger
+import com.davils.konnect.ipc.core.fixture.ThrowingLevelLogger
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
@@ -91,6 +92,29 @@ class LogWriterTest : FunSpec({
 
             built shouldBe 0
             off.records shouldBe emptyList()
+        }
+    }
+
+    context("the level of a logger") {
+        test("tells whether the logger writes it") {
+            val logger = RecordingLogger(threshold = LogLevel.Warn)
+            val writer = writerOf(logger)
+            val child = writer.child(CHILD)
+
+            writer.isEnabled(child, LogLevel.Error) shouldBe true
+            writer.isEnabled(child, LogLevel.Info) shouldBe false
+            writer.failureCount shouldBe 0L
+        }
+
+        test("of a logger that throws is disabled, even with a cancellation, which is counted") {
+            throwers.forEach { failure ->
+                val writer = writerOf(RecordingLogger())
+
+                writer.isEnabled(ThrowingLevelLogger(failure), LogLevel.Info) shouldBe false
+
+                writer.failureCount shouldBe 1L
+                currentCoroutineContext().isActive shouldBe true
+            }
         }
     }
 

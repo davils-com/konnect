@@ -43,7 +43,7 @@ import com.sun.management.ThreadMXBean as AllocationBean
 private const val WARM_UP: Int = 20_000
 private const val CALLS: Int = 200_000
 private const val BUDGET_BYTES: Long = 64L * 1024L
-private const val RECORDS_PER_CALL: Long = 11L
+private const val RECORDS_PER_CALL: Long = 13L
 private const val BOUNDED_RECORDS: Long = 3L
 
 private fun allocatedBy(run: (Int) -> Unit): Long {
@@ -59,10 +59,11 @@ private fun powersOfTwoAfter(start: Long, count: Long): Long =
     (0 until Long.SIZE_BITS - 1).count { exponent -> 1L shl exponent in start + 1..start + count }.toLong()
 
 class LoggingCostTest : FunSpec({
-    test("a disabled level costs one level check per record and allocates nothing") {
+    test("a disabled level costs one level check per record and allocates nothing, also for held records") {
         val logger = DisabledLogger()
         val writer = LogWriter(ipcTelemetry { logging { this.logger = logger } }.logging)
         val server = ServerLog(writer, HELPER)
+        val held = HeldLog(server)
         val engine = EngineLog(writer, HELPER)
         val accepted = IpcAcceptResult.Accepted(TestIpc.connections().server)
         val rejected = IpcAcceptResult.PeerRejected(malloryPeer)
@@ -79,6 +80,10 @@ class LoggingCostTest : FunSpec({
                 server.closed()
                 server.staleSocketDeleted(path)
                 server.closeFailed(CloseStep.SocketPath, cause)
+                held.hold()
+                held.staleSocketDeleted(path)
+                held.closeFailed(CloseStep.StagedSocket, cause)
+                held.release()
                 engine.started()
                 engine.bindFailed(refused)
                 engine.acceptGaveUp(calls)

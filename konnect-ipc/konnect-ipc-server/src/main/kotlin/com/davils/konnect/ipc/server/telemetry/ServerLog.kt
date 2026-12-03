@@ -40,6 +40,8 @@ private const val PEER_REJECTED: String = "An IPC server refused a peer that may
 private const val ACCEPTED: String = "An IPC server accepted a peer"
 private const val STALE_DELETED: String = "An IPC server deleted a socket left behind by a server that is gone"
 private const val CLOSE_FAILED: String = "An IPC server could not release a part of its socket"
+private val staleLevel: LogLevel = LogLevel.Info
+private val closeFailedLevel: LogLevel = LogLevel.Warn
 
 @OptIn(DavilsInternal::class)
 internal class ServerLog(private val writer: LogWriter, address: IpcAddress) {
@@ -49,7 +51,9 @@ internal class ServerLog(private val writer: LogWriter, address: IpcAddress) {
 
     private val rejections: Occurrences = Occurrences()
 
-    val isActive: Boolean get() = writer.isActive
+    val isStaleSocketWritten: Boolean get() = writer.isEnabled(logger, staleLevel)
+
+    val isCloseFailureWritten: Boolean get() = writer.isEnabled(logger, closeFailedLevel)
 
     fun bound(result: IpcBindResult) {
         when (result) {
@@ -87,7 +91,7 @@ internal class ServerLog(private val writer: LogWriter, address: IpcAddress) {
     }
 
     fun staleSocketDeleted(path: Path) {
-        writer.write(logger, LogLevel.Info) {
+        writer.write(logger, staleLevel) {
             address(where)
             field(name = PATH_KEY, value = bounded(path.toString()))
             STALE_DELETED
@@ -95,7 +99,7 @@ internal class ServerLog(private val writer: LogWriter, address: IpcAddress) {
     }
 
     fun closeFailed(step: CloseStep, cause: IOException) {
-        writer.write(logger, LogLevel.Warn) {
+        writer.write(logger, closeFailedLevel) {
             address(where)
             field(name = CLOSE_STEP_KEY, value = step.label)
             failure(cause, writer.settings)

@@ -62,6 +62,24 @@ public class LogWriter(public val settings: IpcLogging) {
     public val failureCount: Long get() = failures.sum()
 
     /**
+     * Tells whether [logger] writes records of [level], so a caller can skip the work it does before a record, such as
+     * holding it back; a logger that throws, a cancellation included, writes nothing, which is counted.
+     *
+     * @param logger the logger, a child of the logger of [settings].
+     * @param level the level of the record.
+     * @return whether [logger] writes records of [level].
+     * @throws VirtualMachineError if the logger throws one; an `InterruptedException` passes on as well.
+     * @since 2.0.0
+     */
+    public fun isEnabled(logger: Logger, level: LogLevel): Boolean {
+        val enabled = isolated { logger.isEnabled(level) }
+        return enabled.getOrElse {
+            failed()
+            false
+        }
+    }
+
+    /**
      * Makes the child [name] of the logger of [settings], or [Logger.None] if the logger cannot make it, which is
      * counted.
      *

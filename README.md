@@ -141,6 +141,10 @@ Messages are constant; text of a peer or the system, such as the user of a peer,
 A logger that throws changes nothing and is counted in `loggingFailures` of the client, the server or the engine, and
 no logger runs while a server holds its lock.
 
+A record of a disabled level costs one level check and allocates nothing on every path that runs per call or per
+connection; only a record of the transport that a server holds back while it binds or closes, such as a deleted stale
+socket, allocates one entry, and only while its level is enabled.
+
 ## Building
 
 ```bash

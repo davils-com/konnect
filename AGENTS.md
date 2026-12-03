@@ -148,7 +148,9 @@ Konnect is built so that a mistake of a caller fails closed.
     `FailureLogging.Full`.
   - A new observation or a new failure of foreign code gets its log record and a test of its level, logger and fields.
   - `LoggingCostTest` keeps the disabled path to one level check per record and free of allocations, also with the
-    escape analysis of the JVM turned off.
+    escape analysis of the JVM turned off. It runs the records the way production writes them, the transport records
+    through `HeldLog`, which checks the level before it holds a record back; only an enabled held record allocates
+    its entry.
 - **No moment of default rights.** A Unix socket is bound in a private directory, restricted and only then moved to
   its path; the directories Konnect manages belong to the current user and are checked before use. A named pipe gets
   a protected DACL for the allowed users only, rejects remote clients, and its first instance is created as the first

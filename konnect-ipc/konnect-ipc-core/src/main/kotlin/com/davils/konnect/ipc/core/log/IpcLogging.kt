@@ -29,8 +29,12 @@ import com.davils.kore.core.validation.ValidationScope
  * client, `server` for an IPC server and `http` for the HTTP engines over IPC. Messages are constant sentences;
  * addresses, paths and the identities of peers appear only as values of fields, cut to
  * [com.davils.konnect.ipc.core.Limits.MAX_LOGGED_TEXT_LENGTH]. Nothing is logged per request, exchange, read or
- * write; what a peer can repeat is written at most at its first, second, fourth, eighth occurrence and so on, with
- * the number of occurrences.
+ * write; what a peer, a server or the transport can repeat is written at most at its first, second, fourth, eighth
+ * occurrence since the instance was created and so on, with the number of occurrences.
+ *
+ * A record of a disabled level costs one level check and allocates nothing on every path that runs per call or per
+ * connection. A record of the transport that a server holds back while it binds or closes, a deleted stale socket or a
+ * part of its socket it could not release, allocates one entry while its level is enabled.
  *
  * A logger that throws, a cancellation included, is contained and counted in the `loggingFailures` of the instance
  * and never changes what the instance does. As everywhere Kore's `isolated` contains foreign code, a

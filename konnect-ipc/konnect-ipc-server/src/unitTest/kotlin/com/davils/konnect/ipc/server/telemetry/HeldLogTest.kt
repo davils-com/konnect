@@ -20,6 +20,7 @@ package com.davils.konnect.ipc.server.telemetry
 
 import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
+import com.davils.konnect.ipc.server.fixture.DisabledLogger
 import com.davils.konnect.ipc.server.fixture.HELPER
 import com.davils.konnect.ipc.server.fixture.RecordingLogger
 import com.davils.konnect.ipc.server.transport.CloseStep
@@ -62,6 +63,18 @@ class HeldLogTest : FunSpec({
 
             whileHeld shouldBe emptyList()
             logger.messages shouldBe listOf(STALE, CLOSE_FAILED)
+        }
+
+        test("of a level the logger does not write is never held") {
+            val logger = DisabledLogger()
+            val held = HeldLog(ServerLog(LogWriter(ipcTelemetry { logging { this.logger = logger } }.logging), HELPER))
+            held.hold()
+
+            held.staleSocketDeleted(path)
+            held.closeFailed(CloseStep.ServerSocket, IOException("closed"))
+            held.release()
+
+            logger.checks shouldBe 2L
         }
     }
 })

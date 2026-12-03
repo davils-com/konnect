@@ -353,6 +353,7 @@ public final class com/davils/konnect/ipc/core/log/LogWriter {
 	public final fun getFailureCount ()J
 	public final fun getSettings ()Lcom/davils/konnect/ipc/core/log/IpcLogging;
 	public final fun isActive ()Z
+	public final fun isEnabled (Lcom/davils/kheck/api/Logger;Lcom/davils/kheck/api/LogLevel;)Z
 	public final fun leave ()V
 	public final fun write (Lcom/davils/kheck/api/Logger;Lcom/davils/kheck/api/LogLevel;Lkotlin/jvm/functions/Function1;)V
 }

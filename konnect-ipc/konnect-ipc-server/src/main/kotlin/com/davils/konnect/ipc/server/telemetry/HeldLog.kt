@@ -32,12 +32,12 @@ internal class HeldLog(private val log: ServerLog) : ListenLog {
     private val holders: AtomicInt = AtomicInt(0)
 
     override fun staleSocketDeleted(path: Path) {
-        if (!log.isActive) return
+        if (!log.isStaleSocketWritten) return
         hold { log.staleSocketDeleted(path) }
     }
 
     override fun closeFailed(step: CloseStep, cause: IOException) {
-        if (!log.isActive) return
+        if (!log.isCloseFailureWritten) return
         hold { log.closeFailed(step, cause) }
     }
 
