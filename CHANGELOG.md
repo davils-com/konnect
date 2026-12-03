@@ -46,6 +46,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A stopped HTTP engine over IPC always ends.** A stop that was cancelled while it waited for the calls in flight,
+  as the drain task of a shutdown was once its time was up, skipped the end of the engine, so its server job kept
+  running and `start(wait = true)` never returned. The engine now ends in every case, and `ipcHttpServer` of a
+  shutdown keeps a tenth of a second of its task for that end, so a call that does not end no longer makes the task
+  time out.
 - **An HTTP engine over IPC whose acceptor dies reports itself down.** A failure of the platform, such as an
   `OutOfMemoryError`, that ended the loop accepting connections left the engine healthy although it no longer
   accepted; its health is now down.

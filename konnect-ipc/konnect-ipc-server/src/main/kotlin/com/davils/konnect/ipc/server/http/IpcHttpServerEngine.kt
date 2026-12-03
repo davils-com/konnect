@@ -185,6 +185,9 @@ public class IpcHttpServerEngine internal constructor(
      * Stops the engine: stops accepting, closes the IPC server and its idle connections, lets the calls in flight
      * finish within [gracePeriodMillis] and cancels the rest. Stopping an engine that is not running does nothing.
      *
+     * The engine ends even when the caller is cancelled while it waits for the calls: the server job is cancelled, the
+     * engine is stopped and a `start(wait = true)` returns before the cancellation is thrown on.
+     *
      * @param gracePeriodMillis how long calls in flight may take to finish.
      * @param timeoutMillis how long stopping may take at most, the grace period included.
      * @since 1.0.0
@@ -197,6 +200,7 @@ public class IpcHttpServerEngine internal constructor(
         val isForced = try {
             drained(gracePeriodMillis, timeoutMillis)
         } finally {
+            ended()
             if (isShut) endpoint.reportClosed()
         }
         if (isForced) log.forced(gracePeriodMillis.milliseconds)
@@ -288,10 +292,13 @@ public class IpcHttpServerEngine internal constructor(
         val isSettled = settled(gracePeriodMillis)
         val isForced = !isSettled && sessions.size > 0
         if (!isSettled) forced(timeoutMillis - gracePeriodMillis)
+        return isForced
+    }
+
+    private fun ended() {
         serverJob.cancel()
         state.store(EngineState.Stopped)
         stopped.complete()
-        return isForced
     }
 
     private suspend fun settled(limit: Long): Boolean =

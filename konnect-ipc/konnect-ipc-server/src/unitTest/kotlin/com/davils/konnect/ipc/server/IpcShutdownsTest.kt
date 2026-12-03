@@ -21,14 +21,22 @@ import com.davils.knot.shutdown.shutdown
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.server.http.IpcHttpServer
 import com.davils.konnect.ipc.server.http.IpcHttpServerEngine
+import com.davils.konnect.ipc.server.http.exchange.fixture.get
+import com.davils.konnect.ipc.server.http.fixture.served
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.ktor.server.application.serverConfig
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.routing.get
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.util.concurrent.Executors
 import kotlin.time.Duration
@@ -37,6 +45,8 @@ import kotlin.time.Duration.Companion.seconds
 private const val SERVER_TASK: String = "ipc-server"
 private const val CUSTOM_TASK: String = "control-socket"
 private const val ENGINE_TASK: String = "ipc-http-server"
+private const val HELLO: String = "/hello"
+private val stuck: Duration = 3.seconds
 
 private fun engineOf(ipc: IpcServer): IpcHttpServerEngine {
     val server = embeddedServer(IpcHttpServer, serverConfig { }) { this.server = ipc }
@@ -90,6 +100,27 @@ class IpcShutdownsTest : FunSpec({
             task.name.toString() shouldBe ENGINE_TASK
             task.phase shouldBe ShutdownPhase.Drain
             task.outcome.isCompleted shouldBe true
+        }
+
+        test("ends within its task when a call does not end") {
+            val entered = CompletableDeferred<Unit>()
+            served(routes = {
+                get(HELLO) {
+                    entered.complete(Unit)
+                    withContext(NonCancellable) { delay(stuck) }
+                }
+            }) { running ->
+                running.connect().send(get(HELLO))
+                entered.await()
+
+                val report = coroutineScope {
+                    shutdown(this) { ipcHttpServer(running.engine, gracePeriod = Duration.ZERO) }.initiate()
+                }
+
+                val task = report.tasks.single()
+                task.outcome.isCompleted shouldBe true
+                running.engine.toString() shouldContain "Stopped"
+            }
         }
 
         test("refuses a grace period that is negative or not finite") {

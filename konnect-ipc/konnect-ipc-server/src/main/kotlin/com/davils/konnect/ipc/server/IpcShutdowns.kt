@@ -19,11 +19,13 @@ package com.davils.konnect.ipc.server
 import com.davils.knot.shutdown.ShutdownPlanBuilder
 import com.davils.konnect.ipc.server.http.IpcHttpServerEngine
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val DEFAULT_SERVER_NAME: String = "ipc-server"
 private const val DEFAULT_ENGINE_NAME: String = "ipc-http-server"
 private val stopMargin: Duration = 1.seconds
+private val endMargin: Duration = 100.milliseconds
 
 /**
  * Closes [server] in the stop phase of the shutdown, in a task named [name]: the server stops listening and removes its
@@ -54,7 +56,8 @@ public fun ShutdownPlanBuilder<*>.ipcServer(server: IpcServer, name: String = DE
  * server and idle connections, lets the calls in flight finish within [gracePeriod] and cancels the rest.
  *
  * The task may take [gracePeriod] and one more second to cancel what is left; both are cut to the time the shutdown
- * still has. Stopping an engine that is not running does nothing.
+ * still has, less a tenth of a second the engine keeps to end itself, so it stops within the time of the task even when
+ * a call does not end. Stopping an engine that is not running does nothing.
  *
  * @param engine the engine.
  * @param gracePeriod how long the calls in flight may take to finish, 5 seconds by default.
@@ -74,7 +77,7 @@ public fun ShutdownPlanBuilder<*>.ipcHttpServer(
         task(name) {
             timeout = gracePeriod + stopMargin
             action {
-                val total = remaining.coerceAtLeast(Duration.ZERO)
+                val total = (remaining - endMargin).coerceAtLeast(Duration.ZERO)
                 val grace = minOf(a = gracePeriod, b = (total - stopMargin).coerceAtLeast(Duration.ZERO))
                 engine.stopSuspend(
                     gracePeriodMillis = grace.inWholeMilliseconds,

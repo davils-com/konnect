@@ -197,6 +197,32 @@ class IpcHttpServerEngineTest : FunSpec({
             }
         }
 
+        test("ends the engine when the stop is cancelled while it waits for a call") {
+            val entered = CompletableDeferred<Unit>()
+            served(routes = {
+                get(HELLO) {
+                    entered.complete(Unit)
+                    awaitCancellation()
+                }
+            }) { running ->
+                running.connect().send(get(HELLO))
+                entered.await()
+
+                coroutineScope {
+                    val stopping = launch {
+                        running.engine.stopSuspend(gracePeriodMillis = GRACE, timeoutMillis = TIMEOUT)
+                    }
+                    delay(PAUSE.milliseconds)
+                    stopping.cancel()
+                    stopping.join()
+                }
+
+                running.engine.toString() shouldContain "Stopped"
+                running.engine.check().status shouldBe HealthStatus.Down
+                running.endpoint.reports shouldBe 1
+            }
+        }
+
         test("closes a connection whose answer had started before the engine stopped") {
             val release = CompletableDeferred<Unit>()
             val entered = CompletableDeferred<Unit>()
