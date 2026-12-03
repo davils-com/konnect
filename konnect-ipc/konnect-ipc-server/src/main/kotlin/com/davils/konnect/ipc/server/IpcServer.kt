@@ -156,7 +156,13 @@ public class IpcServer internal constructor(
      */
     public suspend fun accept(): IpcAcceptResult {
         val result = handedOut()
-        log.accepted(result)
+        var isLogged = false
+        try {
+            log.accepted(result)
+            isLogged = true
+        } finally {
+            if (!isLogged) dropped(result)
+        }
         return result
     }
 
@@ -226,6 +232,10 @@ public class IpcServer internal constructor(
         listener.exchange(null)?.close()
         telemetry.emit { IpcServerEvent.Closed(configuration.address) }
         return true
+    }
+
+    private fun dropped(result: IpcAcceptResult) {
+        if (result is IpcAcceptResult.Accepted) result.connection.close()
     }
 
     private suspend fun locked(): IpcBindResult = when (state.value) {

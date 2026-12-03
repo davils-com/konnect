@@ -140,6 +140,15 @@ class IpcHttpServerEngineTest : FunSpec({
             }
         }
 
+        test("reports itself down once its acceptor died of a failure of the platform") {
+            served { running ->
+                running.endpoint.fail(StackOverflowError("acceptor"))
+                while (running.engine.check() == Health.Up) delay(POLL.milliseconds)
+
+                running.engine.check().status shouldBe HealthStatus.Down
+            }
+        }
+
         test("ends when the endpoint stops listening") {
             served { running ->
                 running.endpoint.offer(IpcAcceptResult.NotListening)

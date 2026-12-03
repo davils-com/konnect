@@ -46,6 +46,7 @@ import com.davils.konnect.ipc.server.transport.ListenOutcome
 import com.davils.konnect.testing.ipc.ScriptedChannel
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.testing.HostileFragments
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
@@ -338,6 +339,34 @@ class IpcServerLoggingTest : FunSpec({
                 server.state.value shouldBe IpcServerState.Closed
                 server.loggingFailures shouldBeGreaterThan 0L
                 currentCoroutineContext().isActive shouldBe true
+            }
+        }
+    }
+
+    context("a logger that throws a failure of the platform on an accepted peer") {
+        test("closes the connection, returns its slot and lets the server become idle") {
+            listOf<() -> Throwable>({ OutOfMemoryError(BROKEN) }, { StackOverflowError(BROKEN) }).forEach { fatal ->
+                val channels = listOf(ScriptedChannel(alicePeer), ScriptedChannel(alicePeer))
+                val listener = ScriptedListener(channels.map { channel -> AcceptOutcome.Accepted(channel) })
+                var isFirst = true
+                val logger = RecordingLogger { record ->
+                    if (record.message == ACCEPTED && isFirst) {
+                        isFirst = false
+                        throw fatal()
+                    }
+                }
+                val transport = ScriptedTransport(listening = { ListenOutcome.Listening(listener) })
+                val server = server(transport, logger) { maxConnections = 1 }
+                server.bind()
+
+                shouldThrow<VirtualMachineError> { server.accept() }
+
+                channels.first().closes shouldBe 1
+                val second = withTimeoutOrNull(2.seconds) { server.accept() }
+                val accepted = second.shouldBeInstanceOf<IpcAcceptResult.Accepted>()
+                accepted.connection.close()
+                server.close()
+                withTimeoutOrNull(2.seconds) { server.awaitIdle() } shouldBe Unit
             }
         }
     }

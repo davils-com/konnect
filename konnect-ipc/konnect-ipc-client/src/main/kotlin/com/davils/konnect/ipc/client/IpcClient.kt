@@ -120,9 +120,19 @@ public class IpcClient internal constructor(
             span.attribute(key = OUTCOME_ATTRIBUTE, value = attempt.outcome)
             attempt
         }
-        telemetry.connected(result)
-        log.attempted(result)
+        var isReported = false
+        try {
+            telemetry.connected(result)
+            log.attempted(result)
+            isReported = true
+        } finally {
+            if (!isReported) dropped(result)
+        }
         return result
+    }
+
+    private fun dropped(result: IpcConnectResult) {
+        if (result is IpcConnectResult.Connected) result.connection.close()
     }
 
     private suspend fun attempted(): IpcConnectResult {

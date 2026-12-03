@@ -36,6 +36,7 @@ import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.konnect.testing.ipc.ScriptedChannel
 import com.davils.kontinuity.core.backoff.fixed
 import com.davils.kore.core.annotation.DavilsInternal
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -147,6 +148,20 @@ class IpcClientLoggingTest : FunSpec({
 
                 client.loggingFailures shouldBeGreaterThan 0L
                 currentCoroutineContext().isActive shouldBe true
+            }
+        }
+    }
+
+    context("a logger that throws a failure of the platform on a connect") {
+        test("closes the connection it would have handed out") {
+            listOf<() -> Throwable>({ OutOfMemoryError(BROKEN) }, { StackOverflowError(BROKEN) }).forEach { fatal ->
+                val channel = ScriptedChannel(peer = alicePeer)
+                val transport = ScriptedTransport(connecting = { ConnectOutcome.Connected(channel) })
+                val logger = RecordingLogger { record -> if (record.message == ATTEMPTED) throw fatal() }
+
+                shouldThrow<VirtualMachineError> { client(transport, logger).connect() }
+
+                channel.closes shouldBe 1
             }
         }
     }

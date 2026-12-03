@@ -47,6 +47,7 @@ internal class ScriptedEndpoint(
 
     override suspend fun accept(): IpcAcceptResult {
         val next = accepts.receiveCatching()
+        next.exceptionOrNull()?.let { failure -> throw failure }
         return next.getOrNull() ?: IpcAcceptResult.NotListening
     }
 
@@ -58,6 +59,10 @@ internal class ScriptedEndpoint(
 
     override fun reportClosed() {
         reports += 1
+    }
+
+    fun fail(failure: Throwable) {
+        accepts.close(failure)
     }
 
     fun offer(result: IpcAcceptResult) {

@@ -237,10 +237,16 @@ public class IpcHttpServerEngine internal constructor(
     private suspend fun acceptLoop() {
         var failures = 0
         var isListening = true
-        while (isListening && failures < MAX_ACCEPT_FAILURES) {
-            val result = endpoint.accept()
-            isListening = result != IpcAcceptResult.NotListening
-            failures = failuresAfter(result, failures)
+        var isEnded = false
+        try {
+            while (isListening && failures < MAX_ACCEPT_FAILURES) {
+                val result = endpoint.accept()
+                isListening = result != IpcAcceptResult.NotListening
+                failures = failuresAfter(result, failures)
+            }
+            isEnded = true
+        } finally {
+            if (!isEnded) accepting.store(false)
         }
         if (!isListening) return
         accepting.store(false)

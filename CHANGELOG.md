@@ -20,7 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failed connects are written at their first, second, fourth and every further power-of-two occurrence, with the
   count. Nothing is written per request, read or write. Text of a peer or the system appears only as a field value,
   cut to `Limits.MAX_LOGGED_TEXT_LENGTH`. A logger that throws, a cancellation included, changes nothing and is
-  counted in the new `loggingFailures` of the client, the server and both engines; no logger runs while a server holds
+  counted in the new `loggingFailures` of the client, the server and both engines; a `VirtualMachineError` or an
+  `InterruptedException` of a logger passes on, but closes the connection that the server or the client would have
+  handed out first; no logger runs while a server holds
   its lifecycle lock, and a close or a stop does its work before it writes. `konnect-ipc-core` depends on `kheck-api`
   through `api`.
 
@@ -44,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An HTTP engine over IPC whose acceptor dies reports itself down.** A failure of the platform, such as an
+  `OutOfMemoryError`, that ended the loop accepting connections left the engine healthy although it no longer
+  accepted; its health is now down.
 - **A foreign cancellation no longer ends the calling coroutine.** A `CancellationException` that the response parser
   of Ktor throws in the HTTP client over IPC, or the request parser or the decoder of the query in the HTTP engine over
   IPC, did not come from the cancellation of the caller, yet it was thrown on and ended the coroutine of the exchange,
