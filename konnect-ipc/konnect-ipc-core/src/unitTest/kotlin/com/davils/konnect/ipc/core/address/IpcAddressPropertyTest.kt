@@ -98,6 +98,6 @@ class IpcAddressPropertyTest : FunSpec({
 
 private fun pathOrNull(text: String): Path? = try {
     ROOT.resolve(text)
-} catch (expected: InvalidPathException) {
+} catch (_: InvalidPathException) {
     null
 }

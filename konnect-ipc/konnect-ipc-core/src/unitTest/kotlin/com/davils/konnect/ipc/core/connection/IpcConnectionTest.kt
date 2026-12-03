@@ -146,15 +146,15 @@ class IpcConnectionTest : FunSpec({
 
     context("closing") {
         test("happens once and tells the owner") {
-            var released = 0
+            val releases = mutableListOf<Unit>()
             val channel = ScriptedChannel(alicePeer)
-            val connection = connectionOf(channel) { released += 1 }
+            val connection = connectionOf(channel) { releases += Unit }
 
             connection.close()
             connection.close()
 
             channel.closes shouldBe 1
-            released shouldBe 1
+            releases.size shouldBe 1
             connection.peer shouldBe alicePeer
             connection.bufferSize shouldBe BUFFER
             connection.toString() shouldContain "open=false"
