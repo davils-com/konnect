@@ -31,8 +31,8 @@ internal fun UnixSocket.peer(): IpcPeer {
 
 private fun UnixSocket.peerUserOrNull(): String? = try {
     peerUser()
-} catch (expectedUnreadable: IOException) {
+} catch (_: IOException) {
     null
-} catch (expectedUnsupported: UnsupportedOperationException) {
+} catch (_: UnsupportedOperationException) {
     null
 }

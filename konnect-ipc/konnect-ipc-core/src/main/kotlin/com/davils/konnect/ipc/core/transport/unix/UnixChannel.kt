@@ -50,7 +50,7 @@ public class UnixChannel(
     override suspend fun read(target: ByteArray, offset: Int, length: Int): IpcChannelRead = try {
         val count = runInterruptible(dispatcher) { socket.read(ByteBuffer.wrap(target, offset, length)) }
         countOf(count)
-    } catch (expectedClosed: ClosedChannelException) {
+    } catch (_: ClosedChannelException) {
         IpcChannelRead.Ended
     } catch (expectedFailure: IOException) {
         IpcChannelRead.Failed(expectedFailure.toSystemError())
@@ -59,7 +59,7 @@ public class UnixChannel(
     override suspend fun write(source: ByteArray, offset: Int, length: Int): IpcWriteResult = try {
         runInterruptible(dispatcher) { writeFully(ByteBuffer.wrap(source, offset, length)) }
         IpcWriteResult.Written
-    } catch (expectedClosed: ClosedChannelException) {
+    } catch (_: ClosedChannelException) {
         IpcWriteResult.Closed
     } catch (expectedFailure: IOException) {
         IpcWriteResult.Failed(expectedFailure.toSystemError())
@@ -68,7 +68,7 @@ public class UnixChannel(
     override suspend fun closeOutput(): IpcWriteResult = try {
         runInterruptible(dispatcher) { socket.shutdownOutput() }
         IpcWriteResult.Written
-    } catch (expectedClosed: ClosedChannelException) {
+    } catch (_: ClosedChannelException) {
         IpcWriteResult.Closed
     } catch (expectedFailure: IOException) {
         IpcWriteResult.Failed(expectedFailure.toSystemError())
@@ -77,7 +77,7 @@ public class UnixChannel(
     override fun close() {
         try {
             socket.close()
-        } catch (expectedFailure: IOException) {
+        } catch (_: IOException) {
             return
         }
     }
