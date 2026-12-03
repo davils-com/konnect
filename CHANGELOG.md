@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.2.1 - 2026-12-03
+
+### Changed
+
+- **Built with Kreate 5.6.3 and Gradle 9.9.3 on Kore 2.5.2, konfetti 1.1.3, kollect 1.1.2, kontinuity 1.2.1 and Ktor
+  3.6.2.** `konnect-ipc-shutdown` now builds on Knot 2.0.0; its `knot-shutdown` is unchanged, so an application that
+  binds a server to the shutdown of Knot moves to Knot 2.0.0 with it.
+- **Clean inspections.** The code and the tests of every module pass the inspections of IntelliJ without a warning;
+  the behaviour of Konnect is unchanged.
+
 ## 1.2.0 - 2026-11-27
 
 ### Added
