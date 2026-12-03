@@ -305,6 +305,18 @@ class IpcServerLoggingTest : FunSpec({
             records.first().text(USER_KEY) shouldBe "mallory"
         }
 
+        test("writes nothing for an accept that failed") {
+            val logger = RecordingLogger()
+            val failed = IpcAcceptResult.Failed(IpcSystemError(code = ERROR_CODE, description = IO_FAILURE))
+            val listener = ScriptedListener(listOf(AcceptOutcome.Refused(failed)))
+            val server = server(ScriptedTransport(listening = { ListenOutcome.Listening(listener) }), logger)
+            server.bind()
+
+            server.accept() shouldBe failed
+
+            logger.messages shouldBe listOf(BOUND)
+        }
+
         test("writes nothing for a server that does not listen") {
             val logger = RecordingLogger()
 

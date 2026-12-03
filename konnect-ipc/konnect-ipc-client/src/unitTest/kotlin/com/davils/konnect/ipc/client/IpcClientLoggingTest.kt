@@ -30,6 +30,8 @@ import com.davils.konnect.ipc.client.fixture.alicePeer
 import com.davils.konnect.ipc.client.fixture.malloryPeer
 import com.davils.konnect.ipc.client.transport.ConnectOutcome
 import com.davils.konnect.ipc.core.access.IpcPeer
+import com.davils.konnect.ipc.core.connection.IpcSystemError
+import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.konnect.testing.ipc.ScriptedChannel
 import com.davils.kontinuity.core.backoff.fixed
@@ -83,6 +85,28 @@ class IpcClientLoggingTest : FunSpec({
             records.map { record -> record.level }.toSet() shouldBe setOf(LogLevel.Debug)
             records.first().logger shouldBe "app.client"
             records.first().text("konnect.ipc.address") shouldBe "user:helper"
+        }
+
+        test("that failed is written with every outcome") {
+            val logger = RecordingLogger()
+            val log = ClientLog(LogWriter(ipcTelemetry { logging { this.logger = logger } }.logging), HELPER)
+            val failed = listOf(
+                IpcConnectResult.NotFound,
+                IpcConnectResult.AccessDenied,
+                IpcConnectResult.TimedOut,
+                IpcConnectResult.Unavailable("no server"),
+                IpcConnectResult.Failed(IpcSystemError(code = null, description = "IOException")),
+            )
+
+            failed.forEach(log::attempted)
+
+            logger.of(ATTEMPTED).map { record -> record.text(OUTCOME_KEY) } shouldBe listOf(
+                "not_found",
+                "access_denied",
+                "timed_out",
+                "unavailable",
+                "failed",
+            )
         }
 
         test("that connected is written with the server") {

@@ -94,6 +94,19 @@ class IpcHttpServerEngineLoggingTest : FunSpec({
             endpoint.reports shouldBe 1
         }
 
+        test("leave the report of a server that was closed before to its closer") {
+            val logger = RecordingLogger()
+            val endpoint = endpointOf(logger)
+
+            served(endpoint = endpoint) { running ->
+                endpoint.shut()
+                running.engine.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 0)
+            }
+
+            logger.messages shouldBe listOf(STARTED, STOPPED)
+            endpoint.reports shouldBe 0
+        }
+
         test("write the calls cancelled after the grace period once the engine stopped") {
             val entered = CompletableDeferred<Unit>()
             val logger = RecordingLogger()
