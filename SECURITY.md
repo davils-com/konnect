@@ -6,7 +6,8 @@ Security fixes are released for the latest minor version of the current major re
 
 | Version | Supported |
 |---------|-----------|
-| 1.2.x   | Yes       |
+| 2.0.x   | Yes       |
+| < 2.0   | No        |
 
 ## Reporting a Vulnerability
 
@@ -76,7 +77,7 @@ own `gradle/verification-metadata.xml`. A release also carries a signed build pr
 GitHub Actions run that built it:
 
 ```bash
-gh attestation verify konnect-core-jvm-1.2.1.jar --repo davils-com/konnect --signer-repo davils-com/kotlin-workflow
+gh attestation verify konnect-core-jvm-2.0.0.jar --repo davils-com/konnect --signer-repo davils-com/kotlin-workflow
 ```
 
 Snapshots in `https://repo.davils.com/snapshots` are neither signed nor attested and are not meant for production.
