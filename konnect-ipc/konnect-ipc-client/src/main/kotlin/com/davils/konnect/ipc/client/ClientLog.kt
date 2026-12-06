@@ -18,8 +18,6 @@
 
 package com.davils.konnect.ipc.client
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
 import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.log.LogWriter
@@ -27,6 +25,8 @@ import com.davils.konnect.ipc.core.log.Occurrences
 import com.davils.konnect.ipc.core.log.bounded
 import com.davils.konnect.ipc.core.log.peer
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
 
 private const val CHILD: String = "client"
 private const val ATTEMPTED: String = "An IPC client tried to connect to its server"

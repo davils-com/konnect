@@ -16,12 +16,12 @@
 
 package com.davils.konnect.ipc.core.log
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
-import com.davils.kheck.api.log
-import com.davils.kheck.api.record.LogEventBuilder
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.failure.isolated
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.log
+import com.davils.kore.kheck.record.LogEventBuilder
 import java.util.concurrent.atomic.LongAdder
 
 /**

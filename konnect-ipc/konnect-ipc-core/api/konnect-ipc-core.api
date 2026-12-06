@@ -319,7 +319,7 @@ public final class com/davils/konnect/ipc/core/log/IpcLogging : com/davils/kore/
 	public static final field Companion Lcom/davils/konnect/ipc/core/log/IpcLogging$Companion;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFailures ()Lcom/davils/konnect/ipc/core/log/FailureLogging;
-	public final fun getLogger ()Lcom/davils/kheck/api/Logger;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -333,29 +333,29 @@ public final class com/davils/konnect/ipc/core/log/IpcLoggingBuilder : com/davil
 	protected fun assemble ()Lcom/davils/konnect/ipc/core/log/IpcLogging;
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	public final fun getFailures ()Lcom/davils/konnect/ipc/core/log/FailureLogging;
-	public final fun getLogger ()Lcom/davils/kheck/api/Logger;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun setFailures (Lcom/davils/konnect/ipc/core/log/FailureLogging;)V
-	public final fun setLogger (Lcom/davils/kheck/api/Logger;)V
+	public final fun setLogger (Lcom/davils/kore/kheck/Logger;)V
 }
 
 public final class com/davils/konnect/ipc/core/log/LogFieldsKt {
 	public static final fun bounded (Ljava/lang/String;)Ljava/lang/String;
-	public static final fun failure (Lcom/davils/kheck/api/record/LogEventBuilder;Ljava/lang/Throwable;Lcom/davils/konnect/ipc/core/log/IpcLogging;)V
-	public static final fun peer (Lcom/davils/kheck/api/record/LogEventBuilder;Lcom/davils/konnect/ipc/core/access/IpcPeer;)V
+	public static final fun failure (Lcom/davils/kore/kheck/record/LogEventBuilder;Ljava/lang/Throwable;Lcom/davils/konnect/ipc/core/log/IpcLogging;)V
+	public static final fun peer (Lcom/davils/kore/kheck/record/LogEventBuilder;Lcom/davils/konnect/ipc/core/access/IpcPeer;)V
 }
 
 public final class com/davils/konnect/ipc/core/log/LogWriter {
 	public fun <init> (Lcom/davils/konnect/ipc/core/log/IpcLogging;)V
-	public final fun child (Ljava/lang/String;)Lcom/davils/kheck/api/Logger;
+	public final fun child (Ljava/lang/String;)Lcom/davils/kore/kheck/Logger;
 	public final fun enter ()Z
 	public final fun failed ()V
 	public final fun getFailureCount ()J
 	public final fun getSettings ()Lcom/davils/konnect/ipc/core/log/IpcLogging;
 	public final fun isActive ()Z
-	public final fun isEnabled (Lcom/davils/kheck/api/Logger;Lcom/davils/kheck/api/LogLevel;)Z
+	public final fun isEnabled (Lcom/davils/kore/kheck/Logger;Lcom/davils/kore/kheck/LogLevel;)Z
 	public final fun leave ()V
-	public final fun write (Lcom/davils/kheck/api/Logger;Lcom/davils/kheck/api/LogLevel;Lkotlin/jvm/functions/Function1;)V
+	public final fun write (Lcom/davils/kore/kheck/Logger;Lcom/davils/kore/kheck/LogLevel;Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class com/davils/konnect/ipc/core/log/Occurrences {

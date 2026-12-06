@@ -18,8 +18,6 @@
 
 package com.davils.konnect.ipc.server
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
 import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.konnect.ipc.core.access.IpcUser
@@ -45,6 +43,8 @@ import com.davils.konnect.ipc.server.transport.ListenLog
 import com.davils.konnect.ipc.server.transport.ListenOutcome
 import com.davils.konnect.testing.ipc.ScriptedChannel
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
 import com.davils.kore.testing.HostileFragments
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec

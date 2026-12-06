@@ -18,7 +18,6 @@
 
 package com.davils.konnect.ipc.client
 
-import com.davils.kheck.api.Logger
 import com.davils.kollect.core.trace.SpanKind
 import com.davils.kollect.core.trace.Tracer
 import com.davils.konnect.ipc.client.builder.IpcClientConfiguration
@@ -36,6 +35,7 @@ import com.davils.kontinuity.retry.RetryConfig
 import com.davils.kontinuity.retry.retry
 import com.davils.kontinuity.retry.retryConfig
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.Logger
 import com.davils.kontinuity.core.filter.results as resultFilter
 
 private const val CONNECT_OPERATION: String = "ipc.connect"

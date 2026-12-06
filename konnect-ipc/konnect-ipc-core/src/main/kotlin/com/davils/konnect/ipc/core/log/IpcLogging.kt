@@ -16,10 +16,10 @@
 
 package com.davils.konnect.ipc.core.log
 
-import com.davils.kheck.api.Logger
 import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kore.kheck.Logger
 
 /**
  * The logging of the clients, servers and HTTP engines over IPC, declared in the `logging { }` block of

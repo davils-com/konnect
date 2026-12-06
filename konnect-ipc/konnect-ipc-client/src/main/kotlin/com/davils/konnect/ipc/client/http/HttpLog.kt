@@ -18,8 +18,6 @@
 
 package com.davils.konnect.ipc.client.http
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
 import com.davils.konnect.ipc.client.IpcClient
 import com.davils.konnect.ipc.client.IpcConnectResult
 import com.davils.konnect.ipc.client.IpcConnector
@@ -28,6 +26,8 @@ import com.davils.konnect.ipc.core.log.IpcLogging
 import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.log.Occurrences
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
 
 private const val CHILD: String = "http"
 private const val CONNECT_FAILED: String = "An HTTP engine over IPC could not connect to its server"

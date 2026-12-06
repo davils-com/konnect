@@ -18,8 +18,6 @@
 
 package com.davils.konnect.ipc.client.http
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
 import com.davils.konnect.ipc.client.IpcClient
 import com.davils.konnect.ipc.client.IpcConnectResult
 import com.davils.konnect.ipc.client.IpcConnector
@@ -31,6 +29,8 @@ import com.davils.konnect.ipc.client.transport.ConnectOutcome
 import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

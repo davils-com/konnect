@@ -16,10 +16,10 @@
 
 package com.davils.konnect.ipc.core.log
 
-import com.davils.kheck.api.record.LogEventBuilder
 import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.record.LogEventBuilder
 
 private const val CUT: String = "[cut]"
 private const val ANONYMOUS: String = "<anonymous>"

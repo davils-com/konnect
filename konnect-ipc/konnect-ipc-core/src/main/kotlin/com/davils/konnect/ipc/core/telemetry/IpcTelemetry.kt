@@ -16,13 +16,13 @@
 
 package com.davils.konnect.ipc.core.telemetry
 
-import com.davils.kheck.api.Logger
 import com.davils.kollect.core.MeterRegistry
 import com.davils.kollect.core.trace.Tracer
 import com.davils.konfetti.core.EventBus
 import com.davils.konnect.ipc.core.log.IpcLogging
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kore.kheck.Logger
 
 /**
  * Where the clients and servers of Konnect report what they do: the meter registry, the event bus, the tracer and,

@@ -18,8 +18,6 @@
 
 package com.davils.konnect.ipc.server.http.engine
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.log.Occurrences
@@ -33,6 +31,8 @@ import com.davils.konnect.ipc.server.telemetry.REJECTION_KEY
 import com.davils.konnect.ipc.server.telemetry.address
 import com.davils.konnect.ipc.server.telemetry.refusal
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
 import kotlin.time.Duration
 
 private const val CHILD: String = "http"

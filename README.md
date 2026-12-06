@@ -18,7 +18,7 @@ processes over Unix domain sockets and Windows named pipes on the JVM, safe to f
 `konnect-core`, `konnect-internet-protocol` and `konnect-testing` are Kotlin Multiplatform libraries for `jvm` and
 `wasmJs` whose only runtime dependency is `kore-core`. The IPC modules are JVM libraries; they build on Kore, report
 through [Kollect](https://github.com/davils-com/kollect) and [Konfetti](https://github.com/davils-com/konfetti), log
-through `kheck-api`, and the client and the server bring Ktor; the server also brings `knot-shutdown` of
+through `kore-kheck`, and the client and the server bring Ktor; the server also brings `knot-shutdown` of
 [Knot](https://github.com/davils-com/knot) for its shutdown tasks. Konnect is written for Kotlin 2.4 or newer and requires JDK 25 on the JVM.
 
 ## Installation
@@ -101,8 +101,10 @@ the builder, and log records go to its logger.
 
 ## Logging
 
-The IPC modules log to a [kheck](https://github.com/davils-com/kheck) `Logger`, set in the `logging { }` block of an
-`ipcTelemetry { }`; without it they write nothing. `konnect-core` and `konnect-internet-protocol` never log.
+The IPC modules log to a `Logger` of `com.davils:kore-kheck`, the logging API of
+[Kore](https://github.com/davils-com/kore), set in the `logging { }` block of an `ipcTelemetry { }`; the application
+takes the logger from its own [kheck](https://github.com/davils-com/kheck) engine. Without it they write nothing.
+`konnect-core` and `konnect-internet-protocol` never log.
 
 ```kotlin
 val telemetry = ipcTelemetry {

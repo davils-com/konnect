@@ -16,8 +16,6 @@
 
 package com.davils.konnect.ipc.server.telemetry
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
 import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.log.LogWriter
@@ -29,6 +27,8 @@ import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
 import com.davils.konnect.ipc.server.transport.CloseStep
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
 import java.io.IOException
 import java.nio.file.Path
 

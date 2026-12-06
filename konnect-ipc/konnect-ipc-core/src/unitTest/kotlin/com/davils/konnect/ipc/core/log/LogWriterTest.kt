@@ -18,9 +18,6 @@
 
 package com.davils.konnect.ipc.core.log
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
-import com.davils.kheck.api.record.LogValue
 import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.konnect.ipc.core.fixture.ALICE
@@ -30,6 +27,9 @@ import com.davils.konnect.ipc.core.fixture.RecordingLogger
 import com.davils.konnect.ipc.core.fixture.ThrowingLevelLogger
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.record.LogValue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe

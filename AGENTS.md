@@ -4,7 +4,7 @@ Binding rules for every agent and every person working in this repository. Konne
 Davils: strict, attacker-proof building blocks for ports, IPv4 and IPv6 addresses, netmasks, networks, interfaces
 and ranges in Kotlin on the JVM and on WebAssembly (`wasmJs`), and local connections between processes over Unix
 domain sockets and Windows named pipes on the JVM. It is built on Kore, the foundation library of Davils, and follows
-its rules; the IPC modules report through Kollect and Konfetti and log through kheck-api.
+its rules; the IPC modules report through Kollect and Konfetti and log through kore-kheck.
 It is published under the Apache License 2.0 and is built to the standard it is used for, with security first.
 
 ## Repository
@@ -123,17 +123,17 @@ Konnect is built so that a mistake of a caller fails closed.
   connection out, and a client checks the user of the server against its trust before it sends a byte. A peer whose
   user cannot be read is refused. A refusal is counted, published as an event and logged at its first, second, fourth
   and every further power-of-two occurrence, never more often.
-- **Logging through kheck-api only.** The IPC modules log to the kheck `Logger` of the `logging { }` block of their
-  `ipcTelemetry { }`, an `IpcLogging` that defaults to `IpcLogging.None`. `konnect-core`, `konnect-internet-protocol`
-  and `konnect-testing` never log.
-  - Konnect depends on `kheck-api` alone, never on `kheck-core` or `kheck-testing`. Tests use the `RecordingLogger`
-    fixture of their module.
+- **Logging through kore-kheck only.** The IPC modules log to the `Logger` of `kore-kheck` set in the `logging { }`
+  block of their `ipcTelemetry { }`, an `IpcLogging` that defaults to `IpcLogging.None`. `konnect-core`,
+  `konnect-internet-protocol` and `konnect-testing` never log.
+  - `kore-kheck` is the one logging dependency of Konnect. Konnect never depends on `kheck-core` or `kheck-testing`,
+    not even in tests. Tests use the `RecordingLogger` fixture of their module.
   - The internal log classes, `ServerLog`, `EngineLog`, `ClientLog` and `HttpLog`, are the only callers of the logger.
     They make their child logger, `server`, `http` or `client`, once per instance, and each instance shows the
     failures of its logger in `loggingFailures`. The one exception is the connect retry of a client: its kontinuity
     environment gets the child `client` and the mapped `FailureLogging`, and only when the IPC logging names a logger.
-  - Every call runs inside `LogWriter.write`, which goes through the inline `log` of kheck, so a disabled level never
-    builds a record, contains every failure of the logger, a cancellation included, and counts it; a
+  - Every call runs inside `LogWriter.write`, which goes through the inline `log` of `kore-kheck`, so a disabled level
+    never builds a record, contains every failure of the logger, a cancellation included, and counts it; a
     `VirtualMachineError` or an `InterruptedException` passes through, as with `isolated` everywhere. A record that the
     logger causes on the same thread is skipped and counted.
   - The logger never runs under a lock. Records of the transport are held until the lifecycle lock is released, and a
@@ -210,7 +210,7 @@ Konnect is built so that a mistake of a caller fails closed.
   module, `konnect.bom` composes the BOM and `konnect.root` composes them for the root project. A new concern gets a plugin of its own, never a block in a
   composing plugin.
 - Dependencies are declared in `gradle/libs.versions.toml`. Libraries of JetBrains and of Davils (Kore, konfetti,
-  kollect, kontinuity, Knot) may be added when they are needed, and `kheck-api` is the one logging dependency; every
+  kollect, kontinuity, Knot) may be added when they are needed, and `kore-kheck` is the one logging dependency; every
   other dependency needs the approval of a maintainer. Resilience comes from kontinuity as a direct dependency of the module that needs it, such as the connect
   retry of `konnect-ipc-client`, never from an optional module of its own. Knot comes the same way: the module that
   binds to the shutdown or the failure handling of Knot holds that binding itself, as `konnect-ipc-server` holds the

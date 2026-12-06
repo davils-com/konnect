@@ -16,12 +16,12 @@
 
 package com.davils.konnect.ipc.core.log
 
-import com.davils.kheck.api.Logger
 import com.davils.konnect.ipc.core.fixture.BrokenLogger
 import com.davils.konnect.ipc.core.fixture.RecordingLogger
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kore.kheck.Logger
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull

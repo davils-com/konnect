@@ -18,10 +18,10 @@
 
 package com.davils.konnect.ipc.server.telemetry
 
-import com.davils.kheck.api.record.LogEventBuilder
 import com.davils.konnect.ipc.core.log.bounded
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.record.LogEventBuilder
 
 private const val ADDRESS_IN_USE: String = "address_in_use"
 private const val ACCESS_DENIED: String = "access_denied"
