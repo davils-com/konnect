@@ -38,7 +38,9 @@ import kotlin.jvm.JvmName
 @JvmName("aggregateIpv4")
 public fun Iterable<Ipv4Network>.aggregate(): List<Ipv4Network> {
     val blocks = aggregatedBlocks(this, IpVersion.V4)
-    return buildList { blocks.forEach { block -> add(Ipv4Network.fromBits(block.bits, block.prefixLength)) } }
+    return buildList {
+        blocks.forEach { (val bits, val prefixLength) -> add(Ipv4Network.fromBits(bits, prefixLength)) }
+    }
 }
 
 /**
@@ -56,7 +58,9 @@ public fun Iterable<Ipv4Network>.aggregate(): List<Ipv4Network> {
 @JvmName("aggregateIpv6")
 public fun Iterable<Ipv6Network>.aggregate(): List<Ipv6Network> {
     val blocks = aggregatedBlocks(this, IpVersion.V6)
-    return buildList { blocks.forEach { block -> add(Ipv6Network.fromBits(block.bits, block.prefixLength)) } }
+    return buildList {
+        blocks.forEach { (val bits, val prefixLength) -> add(Ipv6Network.fromBits(bits, prefixLength)) }
+    }
 }
 
 private fun aggregatedBlocks(networks: Iterable<IpNetwork>, version: IpVersion): List<CidrBlock> {

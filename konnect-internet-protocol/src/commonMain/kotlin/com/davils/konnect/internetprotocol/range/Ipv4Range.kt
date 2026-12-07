@@ -57,7 +57,7 @@ public class Ipv4Range private constructor(
      */
     override fun toNetworks(): List<Ipv4Network> {
         val blocks = cidrBlocks(interval, VERSION)
-        return blocks.map { block -> Ipv4Network.fromBits(block.bits, block.prefixLength) }
+        return blocks.map { (val bits, val prefixLength) -> Ipv4Network.fromBits(bits, prefixLength) }
     }
 
     /**

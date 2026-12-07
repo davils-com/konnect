@@ -57,7 +57,7 @@ public class Ipv6Range private constructor(
      */
     override fun toNetworks(): List<Ipv6Network> {
         val blocks = cidrBlocks(interval, VERSION)
-        return blocks.map { block -> Ipv6Network.fromBits(block.bits, block.prefixLength) }
+        return blocks.map { (val bits, val prefixLength) -> Ipv6Network.fromBits(bits, prefixLength) }
     }
 
     /**
