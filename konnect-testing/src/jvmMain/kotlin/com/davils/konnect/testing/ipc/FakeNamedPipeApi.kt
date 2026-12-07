@@ -32,6 +32,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 
 private const val FIRST_HANDLE: Long = 1_000L
 private const val PATIENCE_SECONDS: Long = 5
@@ -228,7 +229,7 @@ public class FakeNamedPipeApi(
     }
 
     override fun write(handle: Long, buffer: ByteBuffer, length: Int): NativeResult {
-        if (length == 0) emptyWriteCount.addAndFetch(1)
+        if (length == 0) emptyWriteCount += 1
         val result = writeResults.poll() ?: length.toLong()
         if (result <= 0) return NativeResult.fromEncoded(result)
         val bytes = ByteArray(result.toInt())

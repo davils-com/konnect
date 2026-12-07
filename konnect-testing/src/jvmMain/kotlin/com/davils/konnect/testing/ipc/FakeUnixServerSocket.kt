@@ -27,6 +27,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 
 private const val PATIENCE_SECONDS: Long = 5
 
@@ -79,12 +80,12 @@ public class FakeUnixServerSocket(
     }
 
     override fun wakeup() {
-        wakeupCount.addAndFetch(1)
+        wakeupCount += 1
         woken.countDown()
     }
 
     override fun close() {
-        closeCount.addAndFetch(1)
+        closeCount += 1
         if (closeFailure != null) throw closeFailure
     }
 
