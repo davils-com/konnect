@@ -39,6 +39,12 @@ private fun logging(logger: Logger, failures: FailureLogging = FailureLogging.Ty
     return builder.build()
 }
 
+private fun openedBuilder(): IpcLoggingBuilder {
+    var opened: IpcLoggingBuilder? = null
+    ipcTelemetry { logging { opened = this } }
+    return opened.shouldNotBeNull()
+}
+
 class IpcLoggingTest : FunSpec({
     context("the settings") {
         test("are safe by default") {
@@ -103,9 +109,7 @@ class IpcLoggingTest : FunSpec({
         }
 
         test("refuses every change once built") {
-            var opened: IpcLoggingBuilder? = null
-            ipcTelemetry { logging { opened = this } }
-            val builder = opened.shouldNotBeNull()
+            val builder = openedBuilder()
 
             shouldThrow<IllegalStateException> { builder.logger = Logger.None }
             shouldThrow<IllegalStateException> { builder.failures = FailureLogging.Full }

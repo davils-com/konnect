@@ -81,27 +81,31 @@ private val throwers: List<() -> Throwable> = listOf(
 private fun endpointOf(logger: Logger, bindResult: IpcBindResult = IpcBindResult.Bound): ScriptedEndpoint =
     ScriptedEndpoint(bindResult = bindResult, telemetry = ipcTelemetry { logging { this.logger = logger } })
 
+private suspend fun startedAndStopped() {
+    val states = CopyOnWriteArrayList<String>()
+    var engine: IpcHttpServerEngine? = null
+    val logger = RecordingLogger { record ->
+        if (record.message == STOPPED) states.add(engine?.toString().orEmpty())
+    }
+    val endpoint = endpointOf(logger)
+
+    served(endpoint = endpoint) { running ->
+        engine = running.engine
+        running.engine.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 0)
+    }
+
+    logger.messages shouldBe listOf(STARTED, STOPPED)
+    logger.single(STARTED).level shouldBe LogLevel.Info
+    logger.single(STARTED).logger shouldBe "app.http"
+    logger.single(STOPPED).text("konnect.ipc.address") shouldBe "user:konnect-service"
+    states.single() shouldBe "IpcHttpServerEngine(user:konnect-service, Stopped)"
+    endpoint.reports shouldBe 1
+}
+
 class IpcHttpServerEngineLoggingTest : FunSpec({
     context("starting and stopping") {
         test("write the start and, once the engine stopped and its server was closed, the stop") {
-            val states = CopyOnWriteArrayList<String>()
-            var engine: IpcHttpServerEngine? = null
-            val logger = RecordingLogger { record ->
-                if (record.message == STOPPED) states.add(engine?.toString().orEmpty())
-            }
-            val endpoint = endpointOf(logger)
-
-            served(endpoint = endpoint) { running ->
-                engine = running.engine
-                running.engine.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 0)
-            }
-
-            logger.messages shouldBe listOf(STARTED, STOPPED)
-            logger.single(STARTED).level shouldBe LogLevel.Info
-            logger.single(STARTED).logger shouldBe "app.http"
-            logger.single(STOPPED).text("konnect.ipc.address") shouldBe "user:konnect-service"
-            states.single() shouldBe "IpcHttpServerEngine(user:konnect-service, Stopped)"
-            endpoint.reports shouldBe 1
+            startedAndStopped()
         }
 
         test("leave the report of a server that was closed before to its closer") {

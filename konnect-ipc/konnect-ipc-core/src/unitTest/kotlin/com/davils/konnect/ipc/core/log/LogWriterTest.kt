@@ -65,6 +65,32 @@ private fun LogWriter.message(logger: Logger, level: LogLevel = LogLevel.Info) {
     write(logger, level) { MESSAGE }
 }
 
+private fun buildsAtDisabledLevel(writer: LogWriter): Int {
+    var built = 0
+    writer.write(writer.child(CHILD), LogLevel.Warn) {
+        built += 1
+        MESSAGE
+    }
+    return built
+}
+
+private fun writeThroughOwnWriter() {
+    var writer: LogWriter? = null
+    var child: Logger = Logger.None
+    val logger = RecordingLogger { record ->
+        if (record.message == MESSAGE) writer?.write(child, LogLevel.Info) { INNER }
+    }
+    val active = writerOf(logger)
+    writer = active
+    child = active.child(CHILD)
+
+    active.message(child)
+    active.message(child)
+
+    logger.messages shouldBe listOf(MESSAGE, MESSAGE)
+    active.failureCount shouldBe 2L
+}
+
 class LogWriterTest : FunSpec({
     context("a record") {
         test("goes to the child of the logger at its level") {
@@ -81,13 +107,7 @@ class LogWriterTest : FunSpec({
 
         test("of a disabled level or of no logger is never built") {
             val off = RecordingLogger(threshold = LogLevel.Error)
-            val writer = writerOf(off)
-            var built = 0
-
-            writer.write(writer.child(CHILD), LogLevel.Warn) {
-                built += 1
-                MESSAGE
-            }
+            val built = buildsAtDisabledLevel(writerOf(off))
             LogWriter(IpcLogging.None).message(Logger.None)
 
             built shouldBe 0
@@ -135,20 +155,7 @@ class LogWriterTest : FunSpec({
 
     context("a logger that writes through its own writer") {
         test("is not called again for that record, which is counted") {
-            var writer: LogWriter? = null
-            var child: Logger = Logger.None
-            val logger = RecordingLogger { record ->
-                if (record.message == MESSAGE) writer?.write(child, LogLevel.Info) { INNER }
-            }
-            val active = writerOf(logger)
-            writer = active
-            child = active.child(CHILD)
-
-            active.message(child)
-            active.message(child)
-
-            logger.messages shouldBe listOf(MESSAGE, MESSAGE)
-            active.failureCount shouldBe 2L
+            writeThroughOwnWriter()
         }
     }
 

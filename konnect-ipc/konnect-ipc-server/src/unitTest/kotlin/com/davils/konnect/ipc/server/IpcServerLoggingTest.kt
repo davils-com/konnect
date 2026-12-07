@@ -128,6 +128,80 @@ private fun bindFrom(threads: ExecutorCoroutineDispatcher, server: IpcServer): I
     withTimeoutOrNull(2.seconds) { server.bind() }
 }
 
+private suspend fun bindsWhileTheBindIsWritten(threads: ExecutorCoroutineDispatcher): List<IpcBindResult?> {
+    val seen = CopyOnWriteArrayList<IpcBindResult?>()
+    var server: IpcServer? = null
+    val logger = RecordingLogger { record ->
+        val isOfBind = record.message == BOUND || record.message == STALE
+        if (isOfBind) seen.add(server?.let { current -> bindFrom(threads, current) })
+    }
+    server = server(reporting { log -> log.staleSocketDeleted(stale) }, logger)
+
+    server.bind() shouldBe IpcBindResult.Bound
+    return seen
+}
+
+private suspend fun closedWhileItBinds(threads: ExecutorCoroutineDispatcher) {
+    val seen = CopyOnWriteArrayList<IpcBindResult?>()
+    var server: IpcServer? = null
+    val logger = RecordingLogger { record ->
+        if (record.message == CLOSE_FAILED) seen.add(server?.let { current -> bindFrom(threads, current) })
+    }
+    server = server(
+        ScriptedTransport(
+            listening = { log ->
+                server?.close()
+                ListenOutcome.Listening(ClosingListener(log))
+            },
+        ),
+        logger,
+    )
+
+    server.bind() shouldBe IpcBindResult.Closed
+
+    seen shouldBe listOf(IpcBindResult.Closed)
+    logger.messages shouldBe listOf(CLOSED, CLOSE_FAILED)
+}
+
+private suspend fun statesWhileTheCloseIsWritten(): List<IpcServerState> {
+    val states = CopyOnWriteArrayList<IpcServerState>()
+    var server: IpcServer? = null
+    val logger = RecordingLogger { record ->
+        if (record.message == CLOSED) server?.let { current -> states.add(current.state.value) }
+    }
+    server = server(accepting(), logger)
+    server.bind()
+
+    server.close()
+    server.close()
+
+    logger.of(CLOSED).size shouldBe 1
+    return states
+}
+
+private fun failingOnFirstAccepted(fatal: () -> Throwable): RecordingLogger {
+    var isFirst = true
+    return RecordingLogger { record ->
+        if (record.message == ACCEPTED && isFirst) {
+            isFirst = false
+            throw fatal()
+        }
+    }
+}
+
+private suspend fun closedByItsLoggerOnAccept() {
+    var server: IpcServer? = null
+    val logger = RecordingLogger { record -> if (record.message == ACCEPTED) server?.close() }
+    server = server(accepting(alicePeer), logger)
+    server.bind()
+
+    server.accept()
+
+    server.state.value shouldBe IpcServerState.Closed
+    logger.messages shouldBe listOf(BOUND, ACCEPTED)
+    server.loggingFailures shouldBe 1L
+}
+
 class IpcServerLoggingTest : FunSpec({
     context("binding") {
         test("writes that the server listens, once") {
@@ -202,61 +276,19 @@ class IpcServerLoggingTest : FunSpec({
 
     context("the lock of the server") {
         test("is released before a record of the bind is written") {
-            withThreads { threads ->
-                val seen = CopyOnWriteArrayList<IpcBindResult?>()
-                var server: IpcServer? = null
-                val logger = RecordingLogger { record ->
-                    val isOfBind = record.message == BOUND || record.message == STALE
-                    if (isOfBind) seen.add(server?.let { current -> bindFrom(threads, current) })
-                }
-                server = server(reporting { log -> log.staleSocketDeleted(stale) }, logger)
+            val seen = withThreads { threads -> bindsWhileTheBindIsWritten(threads) }
 
-                server.bind() shouldBe IpcBindResult.Bound
-
-                seen shouldBe listOf(IpcBindResult.AlreadyBound, IpcBindResult.AlreadyBound)
-            }
+            seen shouldBe listOf(IpcBindResult.AlreadyBound, IpcBindResult.AlreadyBound)
         }
 
         test("is released before a part the listener could not release is written") {
-            withThreads { threads ->
-                val seen = CopyOnWriteArrayList<IpcBindResult?>()
-                var server: IpcServer? = null
-                val logger = RecordingLogger { record ->
-                    if (record.message == CLOSE_FAILED) seen.add(server?.let { current -> bindFrom(threads, current) })
-                }
-                server = server(
-                    ScriptedTransport(
-                        listening = { log ->
-                            server?.close()
-                            ListenOutcome.Listening(ClosingListener(log))
-                        },
-                    ),
-                    logger,
-                )
-
-                server.bind() shouldBe IpcBindResult.Closed
-
-                seen shouldBe listOf(IpcBindResult.Closed)
-                logger.messages shouldBe listOf(CLOSED, CLOSE_FAILED)
-            }
+            withThreads { threads -> closedWhileItBinds(threads) }
         }
     }
 
     context("closing") {
         test("writes the close once, after the server stopped listening") {
-            val states = CopyOnWriteArrayList<IpcServerState>()
-            var server: IpcServer? = null
-            val logger = RecordingLogger { record ->
-                if (record.message == CLOSED) server?.let { current -> states.add(current.state.value) }
-            }
-            server = server(accepting(), logger)
-            server.bind()
-
-            server.close()
-            server.close()
-
-            logger.of(CLOSED).size shouldBe 1
-            states shouldBe listOf(IpcServerState.Closed)
+            statesWhileTheCloseIsWritten() shouldBe listOf(IpcServerState.Closed)
         }
 
         test("writes every part of the socket it could not release, by its type unless asked for more") {
@@ -348,13 +380,7 @@ class IpcServerLoggingTest : FunSpec({
             listOf<() -> Throwable>({ OutOfMemoryError(BROKEN) }, { StackOverflowError(BROKEN) }).forEach { fatal ->
                 val channels = listOf(ScriptedChannel(alicePeer), ScriptedChannel(alicePeer))
                 val listener = ScriptedListener(channels.map { channel -> AcceptOutcome.Accepted(channel) })
-                var isFirst = true
-                val logger = RecordingLogger { record ->
-                    if (record.message == ACCEPTED && isFirst) {
-                        isFirst = false
-                        throw fatal()
-                    }
-                }
+                val logger = failingOnFirstAccepted(fatal)
                 val transport = ScriptedTransport(listening = { ListenOutcome.Listening(listener) })
                 val server = server(transport, logger) { maxConnections = 1 }
                 server.bind()
@@ -373,16 +399,7 @@ class IpcServerLoggingTest : FunSpec({
 
     context("a logger that closes the server while it writes") {
         test("is not called again for the close, which is counted") {
-            var server: IpcServer? = null
-            val logger = RecordingLogger { record -> if (record.message == ACCEPTED) server?.close() }
-            server = server(accepting(alicePeer), logger)
-            server.bind()
-
-            server.accept()
-
-            server.state.value shouldBe IpcServerState.Closed
-            logger.messages shouldBe listOf(BOUND, ACCEPTED)
-            server.loggingFailures shouldBe 1L
+            closedByItsLoggerOnAccept()
         }
     }
 
