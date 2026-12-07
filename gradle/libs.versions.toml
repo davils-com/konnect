@@ -17,41 +17,41 @@ kotlinx-io = "0.9.3"
 # ktor
 ktor = "3.6.2"
 
-# classpath patches to fix vulnerabilities, read by konnect.tool-classpaths through findVersion
+# classpath patches to fix vulnerabilities
 #noinspection UnusedVersionCatalogEntry
 tooling-jackson = "2.23.0"
 #noinspection UnusedVersionCatalogEntry
 tooling-bouncycastle = "1.87"
 
 [libraries]
-# kore: the foundation and the logging API of the IPC modules; kore-testing is added to every test suite by konnect.testing through findLibrary
+# kore
 kore-core = { module = "com.davils:kore-core", version.ref = "kore" }
 kore-kheck = { module = "com.davils:kore-kheck", version.ref = "kore" }
 #noinspection UnusedVersionCatalogEntry
 kore-testing = { module = "com.davils:kore-testing", version.ref = "kore" }
 
-# konfetti: the events of the IPC client and server
+# konfetti
 konfetti-core = { module = "com.davils:konfetti-core", version.ref = "konfetti" }
 konfetti-testing = { module = "com.davils:konfetti-testing", version.ref = "konfetti" }
 
-# kollect: the meters and spans of the IPC client and server
+# kollect
 kollect-core = { module = "com.davils:kollect-core", version.ref = "kollect" }
 
-# kontinuity: the retry of the IPC client, a direct dependency and never a module of its own
+# kontinuity
 kontinuity-retry = { module = "com.davils:kontinuity-retry", version.ref = "kontinuity" }
 
-# knot: the shutdown tasks of the IPC server
+# knot
 knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
 
-# coroutines: the suspending connections, sessions and servers
+# coroutines
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
-# io: the bytes of the IPC connections
+# io
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinx-io" }
 
-# ktor: the HTTP engines of the IPC client and server
+# ktor
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
