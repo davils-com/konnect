@@ -68,7 +68,6 @@ public fun LogEventBuilder.failure(cause: Throwable, settings: IpcLogging) {
 public fun LogEventBuilder.peer(peer: IpcPeer) {
     val user = peer.user?.toString()
     field(name = PEER_USER_KEY, value = user?.let(::bounded))
-    val process = peer.processId
-    if (process == null) return field(name = PEER_PROCESS_KEY, value = null)
+    val process = peer.processId ?: return field(name = PEER_PROCESS_KEY, value = null)
     field(name = PEER_PROCESS_KEY, value = process)
 }
