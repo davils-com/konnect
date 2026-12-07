@@ -19,7 +19,7 @@ processes over Unix domain sockets and Windows named pipes on the JVM, safe to f
 `wasmJs` whose only runtime dependency is `kore-core`. The IPC modules are JVM libraries; they build on Kore, report
 through [Kollect](https://github.com/davils-com/kollect) and [Konfetti](https://github.com/davils-com/konfetti), log
 through `kore-kheck`, and the client and the server bring Ktor; the server also brings `knot-shutdown` of
-[Knot](https://github.com/davils-com/knot) for its shutdown tasks. Konnect is written for Kotlin 2.4 or newer and requires JDK 25 on the JVM.
+[Knot](https://github.com/davils-com/knot) for its shutdown tasks. Konnect is written for Kotlin 2.5 or newer and requires JDK 25 on the JVM.
 
 ## Installation
 
