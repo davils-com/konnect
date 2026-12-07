@@ -67,11 +67,11 @@ class ExchangeTest : FunSpec({
     context("a request") {
         test("is routed through the application and answered with a body of known length") {
             served(routes = { sample() }) { running ->
-                val response = running.connect().exchange(get(HELLO, "Host: konnect"))
+                (val status, val headers, val body) = running.connect().exchange(get(HELLO, "Host: konnect"))
 
-                response.status shouldBe HttpStatusCode.OK.value
-                response.headers shouldContain ("content-length" to "5")
-                response.body shouldBe GREETING
+                status shouldBe HttpStatusCode.OK.value
+                headers shouldContain ("content-length" to "5")
+                body shouldBe GREETING
             }
         }
 
@@ -99,10 +99,10 @@ class ExchangeTest : FunSpec({
 
         test("is answered in chunks when the application streams") {
             served(routes = { sample() }) { running ->
-                val response = running.connect().exchange(get(LINES))
+                (val headers, val body) = running.connect().exchange(get(LINES))
 
-                response.headers shouldContain ("transfer-encoding" to "chunked")
-                response.body shouldBe "first\nsecond\n"
+                headers shouldContain ("transfer-encoding" to "chunked")
+                body shouldBe "first\nsecond\n"
             }
         }
 
@@ -110,12 +110,12 @@ class ExchangeTest : FunSpec({
             served(routes = { sample() }) { running ->
                 val client = running.connect()
 
-                val head = client.exchange(request("HEAD $HELLO HTTP/1.1"), isHead = true)
+                (val headers, val body) = client.exchange(request("HEAD $HELLO HTTP/1.1"), isHead = true)
                 val streamed = client.exchange(request("HEAD $LINES HTTP/1.1"), isHead = true)
                 val next = client.exchange(get(HELLO))
 
-                head.headers shouldContain ("content-length" to "5")
-                head.body shouldBe ""
+                headers shouldContain ("content-length" to "5")
+                body shouldBe ""
                 streamed.headers shouldContain ("transfer-encoding" to "chunked")
                 next.body shouldBe GREETING
             }

@@ -97,10 +97,10 @@ class IpcHttpEdgesTest : FunSpec({
                     val lengths = bodies.map { content ->
                         val response = async { client.post(PING) { setBody(content) } }
                         val peer = wire.accept()
-                        val request = peer.request()
+                        (val headers, val body) = peer.request()
                         peer.answer(answer(STATUS_OK, "Content-Length: 0", CLOSING))
                         response.await()
-                        request.headers["content-length"] to request.body
+                        headers["content-length"] to body
                     }
 
                     lengths shouldBe listOf("4" to "read", "7" to "wrapped", "0" to "")

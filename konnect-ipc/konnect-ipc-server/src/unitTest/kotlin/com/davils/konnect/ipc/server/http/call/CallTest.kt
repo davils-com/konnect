@@ -118,11 +118,11 @@ class CallTest : FunSpec({
 
         test("with a query that cannot be decoded is refused with constant text") {
             served(routes = { described() }) { running ->
-                val response = running.connect().exchange(get("/query?name=%zzsecret-of-the-peer%"))
+                (val status, val body) = running.connect().exchange(get("/query?name=%zzsecret-of-the-peer%"))
 
-                response.status shouldBe HttpStatusCode.BadRequest.value
-                response.body shouldBe "The query of the request is malformed"
-                response.body shouldNotContain "secret"
+                status shouldBe HttpStatusCode.BadRequest.value
+                body shouldBe "The query of the request is malformed"
+                body shouldNotContain "secret"
             }
         }
     }

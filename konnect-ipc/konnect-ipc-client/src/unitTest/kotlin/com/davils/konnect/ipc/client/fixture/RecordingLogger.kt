@@ -33,8 +33,6 @@ class RecordingLogger private constructor(
 ) : Logger {
     val records: List<LoggedRecord> get() = journal.value
 
-    val messages: List<String> get() = records.map { record -> record.message }
-
     constructor(threshold: LogLevel = LogLevel.Trace, reaction: (LoggedRecord) -> Unit = {}) : this(
         name = LoggerName(ROOT_LOGGER),
         threshold = threshold,

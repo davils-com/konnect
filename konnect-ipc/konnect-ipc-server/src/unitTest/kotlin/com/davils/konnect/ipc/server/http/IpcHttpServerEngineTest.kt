@@ -184,10 +184,10 @@ class IpcHttpServerEngineTest : FunSpec({
                     }
                     idle.rest() shouldBe ""
                     release.complete(Unit)
-                    val response = client.response()
+                    (val headers, val body) = client.response()
 
-                    response.body shouldBe "late"
-                    response.headers shouldContain ("connection" to "close")
+                    body shouldBe "late"
+                    headers shouldContain ("connection" to "close")
                     client.rest() shouldBe ""
                     stopping.join()
                 }

@@ -76,12 +76,12 @@ class IpcHttpEngineTest : FunSpec({
             wired { wire ->
                 val response = async { wire.client().use { client -> client.get(PING) } }
                 val peer = wire.accept()
-                val request = peer.request()
+                (val line, val headers) = peer.request()
                 peer.answer(versioned)
 
-                request.line shouldBe "GET /v1.56/_ping"
-                request.headers["host"] shouldBe "docker"
-                request.headers.containsKey("content-length") shouldBe false
+                line shouldBe "GET /v1.56/_ping"
+                headers["host"] shouldBe "docker"
+                headers.containsKey("content-length") shouldBe false
                 response.await().bodyAsText() shouldBe PONG
                 response.await().headers[API_VERSION] shouldBe "1.56"
             }
@@ -92,12 +92,12 @@ class IpcHttpEngineTest : FunSpec({
                 val json = TextContent("{}", ContentType.Application.Json)
                 val response = async { wire.client().use { client -> client.post(PING) { setBody(json) } } }
                 val peer = wire.accept()
-                val request = peer.request()
+                (val headers, val body) = peer.request()
                 peer.answer(versioned)
 
-                request.headers["content-length"] shouldBe "2"
-                request.headers["content-type"].orEmpty() shouldContain "application/json"
-                request.body shouldBe "{}"
+                headers["content-length"] shouldBe "2"
+                headers["content-type"].orEmpty() shouldContain "application/json"
+                body shouldBe "{}"
                 response.await().status shouldBe HttpStatusCode.OK
             }
         }
@@ -106,11 +106,11 @@ class IpcHttpEngineTest : FunSpec({
             wired { wire ->
                 val response = async { wire.client().use { client -> client.post(PING) { setBody(streamed) } } }
                 val peer = wire.accept()
-                val request = peer.request()
+                (val headers, val body) = peer.request()
                 peer.answer(versioned)
 
-                request.headers["transfer-encoding"] shouldBe "chunked"
-                request.body shouldBe "context"
+                headers["transfer-encoding"] shouldBe "chunked"
+                body shouldBe "context"
                 response.await().bodyAsText() shouldBe PONG
             }
         }

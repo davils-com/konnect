@@ -108,12 +108,12 @@ class ExchangeEdgesTest : FunSpec({
             served(routes = { edges() }) { running ->
                 val client = running.connect()
 
-                val response = client.exchange(
+                (val status, val headers) = client.exchange(
                     request(POST_ECHO, FOUR_BYTES, "Expect: something-else", body = BODY),
                 )
 
-                response.status shouldBe HttpStatusCode.ExpectationFailed.value
-                response.headers shouldContain ("connection" to CLOSE)
+                status shouldBe HttpStatusCode.ExpectationFailed.value
+                headers shouldContain ("connection" to CLOSE)
                 client.rest() shouldBe ""
             }
         }
@@ -206,9 +206,9 @@ class ExchangeEdgesTest : FunSpec({
 
                 client.send(request(POST_ECHO, TEN_BYTES, body = "slow"))
 
-                val response = client.response()
-                response.status shouldBe HttpStatusCode.RequestTimeout.value
-                response.headers shouldContain ("connection" to CLOSE)
+                (val status, val headers) = client.response()
+                status shouldBe HttpStatusCode.RequestTimeout.value
+                headers shouldContain ("connection" to CLOSE)
                 client.rest() shouldBe ""
             }
         }
@@ -254,10 +254,10 @@ class ExchangeEdgesTest : FunSpec({
 
                 client.send(request(POST_ECHO, CHUNKED, body = lines("zz-secret", BODY, "")))
 
-                val response = client.response()
-                response.status shouldBe HttpStatusCode.BadRequest.value
-                response.body shouldBe "The body of the request is malformed or ended early"
-                response.body shouldNotContain "secret"
+                (val status, val body) = client.response()
+                status shouldBe HttpStatusCode.BadRequest.value
+                body shouldBe "The body of the request is malformed or ended early"
+                body shouldNotContain "secret"
                 client.rest() shouldBe ""
             }
         }
@@ -311,14 +311,14 @@ class ExchangeEdgesTest : FunSpec({
             served(routes = { edges(heard) }) { running ->
                 val client = running.connect()
 
-                val switched = client.exchange(
+                (val status, val headers) = client.exchange(
                     get("/switch", "Connection: Upgrade", "Upgrade: greeting"),
                     isHead = true,
                 )
                 client.send("hello\n")
 
-                switched.status shouldBe HttpStatusCode.SwitchingProtocols.value
-                switched.headers shouldContain ("upgrade" to "greeting")
+                status shouldBe HttpStatusCode.SwitchingProtocols.value
+                headers shouldContain ("upgrade" to "greeting")
                 client.rest() shouldBe "welcome\n"
                 heard.await() shouldBe "hello"
             }

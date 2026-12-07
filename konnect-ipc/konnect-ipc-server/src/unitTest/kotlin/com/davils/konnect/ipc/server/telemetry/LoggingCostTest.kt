@@ -55,8 +55,11 @@ private fun allocatedBy(run: (Int) -> Unit): Long {
     return bean.getThreadAllocatedBytes(thread) - before
 }
 
-private fun powersOfTwoAfter(start: Long, count: Long): Long =
-    (0 until Long.SIZE_BITS - 1).count { exponent -> 1L shl exponent in start + 1..start + count }.toLong()
+private fun powersOfTwoInCalls(): Long {
+    val first = WARM_UP + 1L
+    val last = WARM_UP.toLong() + CALLS
+    return (0 until Long.SIZE_BITS - 1).count { exponent -> 1L shl exponent in first..last }.toLong()
+}
 
 class LoggingCostTest : FunSpec({
     test("a disabled level costs one level check per record and allocates nothing, also for held records") {
@@ -98,7 +101,7 @@ class LoggingCostTest : FunSpec({
             run(calls)
         }
 
-        val bounded = BOUNDED_RECORDS * powersOfTwoAfter(start = WARM_UP.toLong(), count = CALLS.toLong())
+        val bounded = BOUNDED_RECORDS * powersOfTwoInCalls()
         logger.checks shouldBe CALLS * RECORDS_PER_CALL + bounded
         allocated shouldBeLessThan BUDGET_BYTES
         writer.failureCount shouldBe 0L
