@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 2.0.0 - 2026-12-06
+## 2.0.0 - 2026-12-07
 
 ### Added
 
@@ -39,12 +39,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Built with Kore 3.2.0, konfetti 2.0.0, kollect 2.0.0, knot 3.0.0 and kontinuity 2.0.0**, which log through
-  kore-kheck as well. Kore 3.0.0 removed `contained`; the IPC modules contain foreign code with `isolated` where it
-  does not suspend and with `attempted` where it does.
-- **Konnect takes part in local development with Kreate 5.7.1.** A build of Kore, konfetti, kollect, knot or
+- **Built with Kotlin 2.5.0 on Kore 3.2.0, konfetti 2.0.0, kollect 2.0.0, knot 3.0.0 and kontinuity 2.0.0**, which
+  log through kore-kheck as well, and on Ktor 3.6.2, kotlinx-coroutines 1.11.0 and kotlinx-io 0.9.3. Konnect is
+  compiled with language and API version 2.5, so it needs Kotlin 2.5 or newer; it is built with Kreate 5.7.2 and
+  Gradle 9.9.3, the pipeline runs kotlin-workflow 1.2.3, and the Wasm tests run on Node.js 24.22.1, the default of
+  Kotlin 2.5.0. Kore 3.0.0 removed `contained`; the IPC modules contain foreign code with `isolated` where it does not
+  suspend and with `attempted` where it does.
+- **Konnect takes part in local development with Kreate 5.7.2.** A build of Kore, konfetti, kollect, knot or
   kontinuity installed with `kreateLocalPublish` on the same machine replaces the release; the pipeline runs
-  kotlin-workflow 1.2.2, which removes the trust rule for local builds before every CI build.
+  kotlin-workflow 1.2.3, which removes the trust rule for local builds before every CI build.
 - **`IpcTelemetryBuilder` is a `ValidatingBuilder` and `IpcTelemetry` is `Validatable`.** Once a builder was built or
   validated, every change throws an `IllegalStateException`, and a second `logging { }` block is reported as a
   duplicate. `IpcTelemetry.toString` also tells whether a logger is set.
