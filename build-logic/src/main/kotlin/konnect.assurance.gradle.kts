@@ -24,6 +24,8 @@ plugins {
     id("konnect.base")
 }
 
+val isRoot: Boolean = path == ":"
+
 kreate {
     assurance {
         enabled = true
@@ -83,7 +85,7 @@ kreate {
         }
 
         aggregate {
-            enabled = true
+            enabled = isRoot
             members = setOf(
                 ":",
                 ":konnect-core",
