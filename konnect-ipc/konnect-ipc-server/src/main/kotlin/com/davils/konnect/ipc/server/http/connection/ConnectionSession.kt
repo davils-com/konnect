@@ -31,6 +31,7 @@ import kotlinx.io.bytestring.ByteString
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 internal class ConnectionSession(private val connection: IpcConnection, private val context: SessionContext) {
@@ -63,7 +64,7 @@ internal class ConnectionSession(private val connection: IpcConnection, private 
         var isOpen = true
         while (isOpen && state.compareAndSet(expectedValue = SessionState.Busy, newValue = SessionState.Idle)) {
             val head = nextHead(wire)
-            state.compareAndSet(expectedValue = SessionState.Idle, newValue = SessionState.Busy)
+            val _ = state.compareAndExchange(expectedValue = SessionState.Idle, newValue = SessionState.Busy)
             isOpen = exchanged(head, wire)
         }
         wire.finish()
@@ -88,7 +89,7 @@ internal class ConnectionSession(private val connection: IpcConnection, private 
         }
 
     private suspend fun admitted(admission: Admission.Admitted, wire: ConnectionWire): Boolean {
-        served.addAndFetch(1)
+        served += 1
         val exchange = Exchange(admission = admission, wire = wire, context = context, origin = origin)
         return exchange.served { isClosing }
     }

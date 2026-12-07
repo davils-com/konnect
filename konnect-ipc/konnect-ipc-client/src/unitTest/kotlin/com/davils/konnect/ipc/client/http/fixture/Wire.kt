@@ -28,6 +28,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeout
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -44,7 +45,7 @@ internal class Wire(scope: CoroutineScope) {
     val connects: Int get() = connectCount.load()
 
     val connector: IpcConnector = IpcConnector {
-        connectCount.addAndFetch(1)
+        connectCount += 1
         val pair = TestIpc.connections()
         accepted.send(Peer(pair.server, scope))
         IpcConnectResult.Connected(pair.client)

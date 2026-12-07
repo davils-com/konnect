@@ -25,6 +25,8 @@ import java.nio.file.Path
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 
 internal class HeldLog(private val log: ServerLog) : ListenLog {
     private val held: ConcurrentLinkedQueue<() -> Unit> = ConcurrentLinkedQueue()
@@ -42,11 +44,11 @@ internal class HeldLog(private val log: ServerLog) : ListenLog {
     }
 
     fun hold() {
-        holders.addAndFetch(1)
+        holders += 1
     }
 
     fun release() {
-        holders.addAndFetch(-1)
+        holders -= 1
         drained()
     }
 

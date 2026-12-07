@@ -20,6 +20,7 @@ import com.davils.kore.core.annotation.DavilsInternal
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 
 /**
  * An open pipe handle that is closed only once no call uses it any more.
@@ -78,7 +79,7 @@ public class PipeHandle(private val api: PipeIoApi, public val value: Long) {
     }
 
     private fun entered(): Boolean {
-        users.addAndFetch(1)
+        users += 1
         if (!closing.load()) return true
         left()
         return false

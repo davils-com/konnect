@@ -24,6 +24,8 @@ import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.server.http.exchange.Rejection
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 
 private const val ACTIVE: String = "konnect.ipc.http_server.connections.active"
 private const val CONNECTIONS: String = "konnect.ipc.http_server.connections"
@@ -59,13 +61,13 @@ internal class EngineTelemetry(registry: MeterRegistry?, address: IpcAddress) {
     val openConnections: Int get() = active.load()
 
     fun opened() {
-        active.addAndFetch(1)
+        active += 1
         activeMeter?.increment()
         connections?.increment()
     }
 
     fun closed() {
-        active.addAndFetch(-1)
+        active -= 1
         activeMeter?.decrement()
     }
 

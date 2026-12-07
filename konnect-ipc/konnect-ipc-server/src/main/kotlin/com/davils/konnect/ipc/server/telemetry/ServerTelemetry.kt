@@ -26,6 +26,8 @@ import com.davils.konnect.ipc.server.IpcServerEvent
 import com.davils.konnect.ipc.server.IpcServerTopics
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 
 private const val ACCEPT_OPERATION: String = "ipc.accept"
 private const val ADDRESS_ATTRIBUTE: String = "ipc.address"
@@ -53,13 +55,13 @@ internal class ServerTelemetry(private val address: IpcAddress, private val tele
     }
 
     fun opened(peer: IpcPeer) {
-        active.addAndFetch(1)
+        active += 1
         meters.opened()
         emit { IpcServerEvent.Accepted(address, peer) }
     }
 
     fun closed() {
-        active.addAndFetch(-1)
+        active -= 1
         meters.closed()
     }
 

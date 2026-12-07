@@ -71,7 +71,7 @@ internal class NamedPipeListener(
     }
 
     private fun connected(instance: PipeHandle): AcceptOutcome {
-        pending.compareAndSet(expectedValue = instance, newValue = null)
+        val _ = pending.compareAndExchange(expectedValue = instance, newValue = null)
         prepareNext()
         val channel = NamedPipeChannel(
             api = api,
