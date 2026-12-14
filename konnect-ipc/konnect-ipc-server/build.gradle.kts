@@ -45,6 +45,8 @@ configurations.matching { configuration -> configuration.name == "commonUnitTest
     dependencies.add(project.dependencies.project(mapOf("path" to ":konnect-testing")))
 }
 
-configurations.matching { configuration -> configuration.name == "commonIntegrationTestImplementation" }.configureEach {
+val clientConfigurations: Set<String> = setOf("commonIntegrationTestImplementation", "nativeTestImplementation")
+
+configurations.matching { configuration -> configuration.name in clientConfigurations }.configureEach {
     dependencies.add(project.dependencies.project(mapOf("path" to ":konnect-ipc:konnect-ipc-client")))
 }

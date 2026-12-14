@@ -20,6 +20,7 @@ package com.davils.konnect.ipc.server.transport.windows
 
 import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.konnect.ipc.core.access.IpcUser
+import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.konnect.ipc.core.transport.windows.PipeHandle
 import com.davils.konnect.ipc.core.transport.windows.PipeIdentity
 import com.davils.konnect.ipc.core.transport.windows.Win32Error
@@ -29,14 +30,12 @@ import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
 import com.davils.konnect.ipc.server.transport.AcceptOutcome
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.NativeResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.CountDownLatch
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val FIRST: Long = 1L
@@ -113,7 +112,7 @@ class NamedPipeListenerTest : FunSpec({
         }
 
         test("discards the instance when the caller gives up") {
-            val api = FakeNamedPipeApi(blocker = CountDownLatch(1))
+            val api = FakeNamedPipeApi(isBlocking = true)
 
             withThreads { dispatcher -> withTimeoutOrNull(WAIT.milliseconds) { listenerOf(api, dispatcher).accept() } }
 
@@ -146,7 +145,7 @@ class NamedPipeListenerTest : FunSpec({
         }
 
         test("while waiting reports that the listener stopped") {
-            val api = FakeNamedPipeApi(blocker = CountDownLatch(1))
+            val api = FakeNamedPipeApi(isBlocking = true)
 
             val outcome = withThreads { dispatcher ->
                 val listener = listenerOf(api, dispatcher)

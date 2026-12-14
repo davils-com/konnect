@@ -18,6 +18,8 @@
 
 package com.davils.konnect.ipc.server
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.PathStyle
 import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.konnect.ipc.core.access.IpcUser
@@ -57,7 +59,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
@@ -78,12 +79,13 @@ private const val ADDRESS: String = "user:helper"
 private const val BROKEN: String = "broken"
 private const val REJECTIONS: Int = 9
 private const val CUT: String = "[cut]"
+private const val NAME_LENGTH: Int = 100
 private const val NO_ROOM: String = "no room"
 private const val IO_FAILURE: String = "IOException"
 private const val ERROR_CODE: Long = 13L
 private const val FOURTH: Long = 4L
 private const val EIGHTH: Long = 8L
-private val stale: Path = Path.of("/run/konnect/helper.sock")
+private val stale: FilePath = FilePath.parse("/run/konnect/helper.sock", PathStyle.Posix)
 private val throwers: List<() -> Throwable> = listOf(
     { IllegalStateException(BROKEN) },
     { CancellationException(BROKEN) },
@@ -446,12 +448,14 @@ class IpcServerLoggingTest : FunSpec({
 
         test("is cut to the longest logged text") {
             val logger = RecordingLogger()
-            val path = Path.of("/" + "p".repeat(Limits.MAX_LOGGED_TEXT_LENGTH))
+            val names = List(Limits.MAX_LOGGED_TEXT_LENGTH / NAME_LENGTH + 1) { "p".repeat(NAME_LENGTH) }
+            val text = names.joinToString(separator = "/", prefix = "/")
+            val path = FilePath.parse(text, PathStyle.Posix)
 
             server(reporting { log -> log.staleSocketDeleted(path) }, logger).bind()
 
-            val kept = "p".repeat(Limits.MAX_LOGGED_TEXT_LENGTH - CUT.length - 1)
-            logger.single(STALE).text(PATH_KEY) shouldBe "/$kept$CUT"
+            val kept = text.take(Limits.MAX_LOGGED_TEXT_LENGTH - CUT.length)
+            logger.single(STALE).text(PATH_KEY) shouldBe "$kept$CUT"
         }
     }
 })

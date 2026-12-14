@@ -18,6 +18,8 @@
 
 package com.davils.konnect.ipc.core.transport.unix
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.PathStyle
 import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
@@ -25,21 +27,19 @@ import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.konnect.ipc.core.fixture.HELPER
 import com.davils.konnect.ipc.core.fixture.HELPER_NAME
 import com.davils.konnect.ipc.core.fixture.ROOT
-import com.davils.konnect.ipc.core.fixture.isUnix
 import com.davils.konnect.testing.ipc.FakeIpcEnvironment
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import java.nio.file.Path
 
 private const val RUNTIME_VARIABLE: String = "XDG_RUNTIME_DIR"
 private const val DIRECTORY: String = "konnect"
 private const val SOCKET: String = "helper.sock"
-private val runtime: Path = ROOT.resolve("run/user/1000")
-private val discord: Path = runtime.resolve("discord-ipc-0")
-private val macOsTemporary: Path = ROOT.resolve("var/folders/x")
+private val runtime: FilePath = ROOT.resolve("run/user/1000")
+private val discord: FilePath = runtime.resolve("discord-ipc-0")
+private val macOsTemporary: FilePath = ROOT.resolve("var/folders/x")
 private val linuxWithRuntime = SocketLocations(
     FakeIpcEnvironment(variables = mapOf(RUNTIME_VARIABLE to runtime.toString())),
     isMacOs = false,
@@ -83,6 +83,15 @@ class SocketLocationsTest : FunSpec({
             locations.of(HELPER).shouldBeNull()
         }
 
+        test("is unreachable when the runtime directory is not a path") {
+            val broken = SocketLocations(
+                FakeIpcEnvironment(variables = mapOf(RUNTIME_VARIABLE to "/run/a\u0000b")),
+                isMacOs = false,
+            )
+
+            broken.of(HELPER).shouldBeNull()
+        }
+
         test("is unreachable when the user name cannot name a directory") {
             listOf("..", ".", "a/b", "", "a\nb").forEach { user ->
                 val hostile = SocketLocations(FakeIpcEnvironment(userName = user), isMacOs = false)
@@ -93,9 +102,9 @@ class SocketLocationsTest : FunSpec({
     }
 
     context("a named address of the system") {
-        test("lives in the runtime directory of the system").config(enabledIf = { isUnix }) {
-            linuxWithRuntime.of(system)?.path shouldBe Path.of("/run/konnect/helper.sock")
-            macOs.of(system)?.path shouldBe Path.of("/var/run/konnect/helper.sock")
+        test("lives in the runtime directory of the system") {
+            linuxWithRuntime.of(system)?.path shouldBe FilePath.parse("/run/konnect/helper.sock", PathStyle.Posix)
+            macOs.of(system)?.path shouldBe FilePath.parse("/var/run/konnect/helper.sock", PathStyle.Posix)
         }
     }
 

@@ -18,6 +18,8 @@
 
 package com.davils.konnect.ipc.server.telemetry
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.PathStyle
 import com.davils.konnect.ipc.core.connection.IpcSystemError
 import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
@@ -36,7 +38,6 @@ import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import java.io.IOException
 import java.lang.management.ManagementFactory
-import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
 import com.sun.management.ThreadMXBean as AllocationBean
 
@@ -71,7 +72,7 @@ class LoggingCostTest : FunSpec({
         val accepted = IpcAcceptResult.Accepted(TestIpc.connections().server)
         val rejected = IpcAcceptResult.PeerRejected(malloryPeer)
         val refused = IpcBindResult.Failed(IpcSystemError(code = 1L, description = "IOException"))
-        val path = Path.of("/run/helper.sock")
+        val path = FilePath.parse("/run/helper.sock", PathStyle.Posix)
         val cause = IOException("failed")
         val grace = 1.milliseconds
         val run = { calls: Int ->

@@ -18,23 +18,24 @@
 
 package com.davils.konnect.testing.ipc
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.PathStyle
+import com.davils.katalog.files.permissions
+import com.davils.konnect.ipc.core.transport.unix.SocketClosedException
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.channels.ClosedChannelException
-import java.nio.file.Path
-import java.nio.file.attribute.PosixFilePermissions
 
 private const val SIZE: Int = 8
 private const val CHUNK: Int = 3
 private const val BROKEN: String = "broken"
-private val root: Path = Path.of("").toAbsolutePath().root
-private val directory: Path = root.resolve("tmp").resolve("konnect-alice")
-private val socket: Path = directory.resolve("s.sock")
+private val root: FilePath = FilePath.parse("/", PathStyle.Posix)
+private val temporary: FilePath = root.resolve("tmp")
+private val directory: FilePath = temporary.resolve("konnect-alice")
+private val socket: FilePath = directory.resolve("s.sock")
 private val failure = IOException(BROKEN)
 
 class FakeUnixTest : FunSpec({
@@ -43,17 +44,23 @@ class FakeUnixTest : FunSpec({
             val environment = FakeIpcEnvironment(variables = mapOf("HOME" to "/home/alice"))
 
             environment.userName shouldBe FakeIpcEnvironment.USER
-            environment.temporaryDirectory shouldBe root.resolve("tmp")
+            environment.temporaryDirectory shouldBe temporary
             environment.temporaryDirectory.isAbsolute shouldBe true
             environment.variable("HOME") shouldBe "/home/alice"
             environment.variable("PATH").shouldBeNull()
+        }
+
+        test("has no variables unless it is given some") {
+            val environment = FakeIpcEnvironment()
+
+            environment.variable("HOME").shouldBeNull()
         }
     }
 
     context("the fake unix socket api") {
         test("remembers paths, owners and permissions") {
             val api = FakeUnixSocketApi(existing = setOf(socket))
-            val private = PosixFilePermissions.fromString("rw-------")
+            val private = permissions("rw-------")
 
             api.createDirectories(directory)
             api.restrict(socket, private)
@@ -88,14 +95,17 @@ class FakeUnixTest : FunSpec({
                 restrictFailure = failure,
                 moveFailure = failure,
             )
+            val none = permissions("---------")
 
             shouldThrow<IOException> { api.createDirectories(directory) }
             shouldThrow<IOException> { api.bind(socket) }
-            shouldThrow<IOException> { api.restrict(socket, emptySet()) }
+            shouldThrow<IOException> { api.restrict(socket, none) }
             shouldThrow<IOException> { api.move(source = directory, target = socket) }
             api.moved shouldBe emptyList()
-            api.restrict(directory, emptySet())
-            api.permissions[directory] shouldBe emptySet()
+            api.restrict(directory, none)
+            api.permissions[directory] shouldBe none
+            api.restrict(root, none)
+            api.permissions[root] shouldBe none
         }
     }
 
@@ -126,22 +136,21 @@ class FakeUnixTest : FunSpec({
     context("the fake unix socket") {
         test("reads as it was told and then fails") {
             val socket = FakeUnixSocket(peerName = null, reads = listOf(CHUNK, 0, -1), readFailure = failure)
-            val buffer = ByteBuffer.allocate(SIZE)
+            val buffer = ByteArray(SIZE)
 
-            socket.read(buffer) shouldBe CHUNK
-            buffer.position() shouldBe CHUNK
-            socket.read(buffer) shouldBe 0
-            socket.read(buffer) shouldBe -1
-            shouldThrow<IOException> { socket.read(buffer) }
+            socket.read(target = buffer, offset = 0, length = SIZE) shouldBe CHUNK
+            socket.read(target = buffer, offset = CHUNK, length = SIZE - CHUNK) shouldBe 0
+            socket.read(target = buffer, offset = CHUNK, length = SIZE - CHUNK) shouldBe -1
+            shouldThrow<IOException> { socket.read(target = buffer, offset = 0, length = SIZE) }
             shouldThrow<IOException> { socket.peerUser() }
-            shouldThrow<ClosedChannelException> { FakeUnixSocket().read(buffer) }
+            shouldThrow<SocketClosedException> { FakeUnixSocket().read(target = buffer, offset = 0, length = SIZE) }
         }
 
         test("writes in chunks and shuts its output down") {
             val socket = FakeUnixSocket(writeChunk = CHUNK)
-            val buffer = ByteBuffer.allocate(SIZE)
+            val buffer = ByteArray(SIZE)
 
-            socket.write(buffer) shouldBe CHUNK
+            socket.write(source = buffer, offset = 0, length = SIZE) shouldBe CHUNK
             socket.written shouldBe CHUNK
             socket.shutdownOutput()
             socket.isOutputShut shouldBe true
@@ -152,7 +161,7 @@ class FakeUnixTest : FunSpec({
         test("fails to write, shut down and close as it was told") {
             val socket = FakeUnixSocket(writeFailure = failure, closeFailure = failure)
 
-            shouldThrow<IOException> { socket.write(ByteBuffer.allocate(SIZE)) }
+            shouldThrow<IOException> { socket.write(source = ByteArray(SIZE), offset = 0, length = SIZE) }
             shouldThrow<IOException> { socket.shutdownOutput() }
             shouldThrow<IOException> { socket.close() }
             socket.closes shouldBe 1

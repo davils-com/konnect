@@ -18,7 +18,9 @@
 
 package com.davils.konnect.ipc.server.transport.unix
 
+import com.davils.katalog.files.FilePath
 import com.davils.konnect.ipc.core.connection.IpcSystemError
+import com.davils.konnect.ipc.core.transport.unix.SocketClosedException
 import com.davils.konnect.ipc.core.transport.unix.UnixServerSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.fixture.HELPER_DIRECTORY
@@ -38,13 +40,10 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
-import java.nio.channels.ClosedChannelException
-import java.nio.channels.ClosedSelectorException
-import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val WAIT: Int = 50
-private val staging: Path = HELPER_DIRECTORY.resolve(".konnect-0badc0de")
+private val staging: FilePath = HELPER_DIRECTORY.resolve(".konnect-0badc0de")
 
 private fun listenerOf(
     server: UnixServerSocket,
@@ -68,17 +67,9 @@ class UnixListenerTest : FunSpec({
         }
 
         test("reports a closed listener") {
-            listOf(ClosedChannelException(), ClosedSelectorException()).forEach { failure ->
-                val server = object : UnixServerSocket {
-                    override fun accept() = throw failure
+            val server = FakeUnixServerSocket(failure = SocketClosedException("closed"))
 
-                    override fun wakeup() = Unit
-
-                    override fun close() = Unit
-                }
-                listenerOf(server).accept() shouldBe
-                    AcceptOutcome.Refused(IpcAcceptResult.NotListening)
-            }
+            listenerOf(server).accept() shouldBe AcceptOutcome.Refused(IpcAcceptResult.NotListening)
         }
 
         test("reports any other problem without its message") {
@@ -122,7 +113,7 @@ class UnixListenerTest : FunSpec({
         test("reports every part it could not release once it tried them all") {
             val fake = FakeUnixSocketApi(existing = setOf(HELPER_SOCKET))
             val api = object : UnixSocketApi by fake {
-                override fun delete(path: Path) {
+                override fun delete(path: FilePath) {
                     fake.delete(path)
                     throw IOException("busy")
                 }

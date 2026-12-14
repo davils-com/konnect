@@ -1,0 +1,158 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@file:OptIn(ExperimentalForeignApi::class, DavilsInternal::class)
+
+package com.davils.konnect.ipc.core.transport.unix
+
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.Permissions
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.annotation.DavilsPlatformBinding
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.convert
+import kotlinx.cinterop.get
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.io.IOException
+import platform.linux.SYS_pipe2
+import platform.posix.AF_UNIX
+import platform.posix.EADDRINUSE
+import platform.posix.ECONNREFUSED
+import platform.posix.EEXIST
+import platform.posix.ENOENT
+import platform.posix.ENOTDIR
+import platform.posix.F_GETFL
+import platform.posix.F_SETFL
+import platform.posix.O_CLOEXEC
+import platform.posix.O_NONBLOCK
+import platform.posix.SOCK_CLOEXEC
+import platform.posix.SOCK_NONBLOCK
+import platform.posix.SOCK_STREAM
+import platform.posix.SOMAXCONN
+import platform.posix.S_IFDIR
+import platform.posix.S_IFMT
+import platform.posix.W_OK
+import platform.posix.access
+import platform.posix.chmod
+import platform.posix.close
+import platform.posix.errno
+import platform.posix.fcntl
+import platform.posix.listen
+import platform.posix.mkdir
+import platform.posix.remove
+import platform.posix.rename
+import platform.posix.socket
+import platform.posix.stat
+import platform.posix.syscall
+
+private const val DIRECTORY_MODE: Int = 0x1FF
+private const val IN_USE: String = "another socket holds the path"
+private const val REFUSED: String = "no socket listens at the path"
+private const val NO_DIRECTORY: String = "the path is no directory"
+
+@DavilsPlatformBinding
+internal object LinuxSocketApi : UnixSocketApi {
+    override fun exists(path: FilePath): Boolean = modeOf(path) != null
+
+    override fun isWritable(path: FilePath): Boolean = access(path.toString(), W_OK) == 0
+
+    override fun createDirectories(path: FilePath) {
+        val ancestors = generateSequence(path) { directory -> directory.parent }
+        val missing = ancestors.takeWhile { directory -> !exists(directory) }.toList()
+        missing.asReversed().forEach(::created)
+        val mode = modeOf(path) ?: LinuxCalls.failed("stat")
+        if (mode and S_IFMT != S_IFDIR) throw SystemCallException(code = ENOTDIR.toLong(), message = NO_DIRECTORY)
+    }
+
+    override fun owner(path: FilePath): String = memScoped {
+        val status = alloc<stat>()
+        LinuxCalls.checked(stat(path.toString(), status.ptr), "stat")
+        LinuxCalls.userName(status.st_uid)
+    }
+
+    override fun restrict(path: FilePath, permissions: Permissions) {
+        LinuxCalls.checked(chmod(path.toString(), permissions.mode.convert()), "chmod")
+    }
+
+    override fun delete(path: FilePath) {
+        if (remove(path.toString()) != 0 && errno != ENOENT) LinuxCalls.failed("remove")
+    }
+
+    override fun move(source: FilePath, target: FilePath) {
+        LinuxCalls.checked(rename(source.toString(), target.toString()), "rename")
+    }
+
+    override fun bind(path: FilePath): UnixServerSocket {
+        val socket = opened()
+        try {
+            val bound = LinuxCalls.addressed(path) { address, length -> platform.posix.bind(socket, address, length) }
+            if (bound < 0 && errno == EADDRINUSE) throw AddressInUseException(IN_USE)
+            LinuxCalls.checked(bound, "bind")
+            LinuxCalls.checked(listen(socket, SOMAXCONN), "listen")
+            return LinuxServerSocket(socket, wakePipe())
+        } catch (failure: IOException) {
+            val _ = close(socket)
+            throw failure
+        }
+    }
+
+    override fun connect(path: FilePath): UnixSocket {
+        val socket = opened()
+        try {
+            val connected = LinuxCalls.addressed(path) { address, length ->
+                platform.posix.connect(socket, address, length)
+            }
+            if (connected < 0 && errno == ECONNREFUSED) throw ConnectionRefusedException(REFUSED)
+            LinuxCalls.checked(connected, "connect")
+            blocked(socket)
+            return LinuxSocket(socket)
+        } catch (failure: IOException) {
+            val _ = close(socket)
+            throw failure
+        }
+    }
+
+    private fun opened(): Int = LinuxCalls.checked(
+        socket(AF_UNIX, SOCK_STREAM or SOCK_CLOEXEC or SOCK_NONBLOCK, 0),
+        "socket",
+    )
+
+    private fun blocked(socket: Int) {
+        val flags = LinuxCalls.checked(fcntl(socket, F_GETFL), "fcntl")
+        LinuxCalls.checked(fcntl(socket, F_SETFL, flags and O_NONBLOCK.inv()), "fcntl")
+    }
+
+    private fun wakePipe(): WakePipe = memScoped {
+        val ends = allocArray<IntVar>(2)
+        val created = syscall(SYS_pipe2.toLong(), ends, (O_CLOEXEC or O_NONBLOCK).toLong())
+        LinuxCalls.checked(created.toInt(), "pipe2")
+        WakePipe(readEnd = ends[0], writeEnd = ends[1])
+    }
+
+    private fun created(directory: FilePath) {
+        if (mkdir(directory.toString(), DIRECTORY_MODE.convert()) != 0 && errno != EEXIST) LinuxCalls.failed("mkdir")
+    }
+
+    private fun modeOf(path: FilePath): Int? = memScoped {
+        val status = alloc<stat>()
+        val isFound = stat(path.toString(), status.ptr) == 0
+        status.st_mode.toInt().takeIf { isFound }
+    }
+}

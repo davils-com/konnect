@@ -18,12 +18,16 @@
 
 package com.davils.konnect.ipc.server.transport.unix
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.permissions
 import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.access.ipcAccess
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.connection.IpcSystemError
+import com.davils.konnect.ipc.core.transport.unix.AddressInUseException
+import com.davils.konnect.ipc.core.transport.unix.ConnectionRefusedException
 import com.davils.konnect.ipc.core.transport.unix.SocketLocation
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.fixture.HELPER_DIRECTORY
@@ -41,26 +45,23 @@ import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.IOException
-import java.net.BindException
-import java.net.ConnectException
-import java.nio.file.Path
-import java.nio.file.attribute.PosixFilePermissions
 
 private const val TOKEN: String = "0badc0de"
 private const val MALLORY: String = "mallory"
 private const val SHORT_SOCKET: String = "h.sock"
-private val directory: Path = HELPER_DIRECTORY
-private val socketPath: Path = HELPER_SOCKET
-private val stagingDirectory: Path = directory.resolve(".konnect-$TOKEN")
-private val stagingSocket: Path = stagingDirectory.resolve("s")
+private val directory: FilePath = HELPER_DIRECTORY
+private val socketPath: FilePath = HELPER_SOCKET
+private val stagingDirectory: FilePath = directory.resolve(".konnect-$TOKEN")
+private val stagingSocket: FilePath = stagingDirectory.resolve("s")
 private val managed = SocketLocation(socketPath, managedDirectory = directory)
 private val explicit = SocketLocation(socketPath, managedDirectory = null)
 private val shared: IpcAccess = ipcAccess { allow(IpcUser.UnixUser.ROOT) }
-private val private = PosixFilePermissions.fromString("rwx------")
+private val private = permissions("rwx------")
 
 private fun bind(
     api: UnixSocketApi,
@@ -84,7 +85,7 @@ class SocketBinderTest : FunSpec({
 
             api.permissions[directory] shouldBe private
             api.permissions[stagingDirectory] shouldBe private
-            api.permissions[stagingSocket] shouldBe PosixFilePermissions.fromString("rw-------")
+            api.permissions[stagingSocket] shouldBe permissions("rw-------")
         }
     }
 
@@ -94,9 +95,9 @@ class SocketBinderTest : FunSpec({
 
             bind(api, access = shared).shouldBeInstanceOf<ListenOutcome.Listening>()
 
-            api.permissions[directory] shouldBe PosixFilePermissions.fromString("rwx--x--x")
+            api.permissions[directory] shouldBe permissions("rwx--x--x")
             api.permissions[stagingDirectory] shouldBe private
-            api.permissions[stagingSocket] shouldBe PosixFilePermissions.fromString("rw-rw-rw-")
+            api.permissions[stagingSocket] shouldBe permissions("rw-rw-rw-")
         }
     }
 
@@ -139,7 +140,8 @@ class SocketBinderTest : FunSpec({
             binder.bind(managed, IpcAccess.CURRENT_USER)
 
             val staged = api.moved.single().first
-            staged.parent.fileName.toString() shouldMatch Regex("\\.konnect-[0-9a-f]{8}")
+            val stagingName = staged.parent?.name
+            stagingName.shouldNotBeNull() shouldMatch Regex("\\.konnect-[0-9a-f]{8}")
         }
 
         test("that exists already is never taken over or removed") {
@@ -229,7 +231,7 @@ class SocketBinderTest : FunSpec({
         test("that nobody answers is replaced and reported") {
             val api = FakeUnixSocketApi(
                 existing = setOf(socketPath),
-                connecting = { throw ConnectException("refused") },
+                connecting = { throw ConnectionRefusedException("refused") },
             )
             val log = RecordingListenLog()
 
@@ -267,7 +269,7 @@ class SocketBinderTest : FunSpec({
         test("is reported for the socket and the directory after both were tried") {
             val fake = FakeUnixSocketApi()
             val api = object : UnixSocketApi by fake {
-                override fun delete(path: Path) {
+                override fun delete(path: FilePath) {
                     if (path.startsWith(stagingDirectory)) throw IOException("busy")
                     fake.delete(path)
                 }
@@ -282,7 +284,8 @@ class SocketBinderTest : FunSpec({
 
     context("a failing bind") {
         test("reports an address in use and any other problem without its message") {
-            bind(FakeUnixSocketApi(bindFailure = BindException("in use"))).refusal() shouldBe IpcBindResult.AddressInUse
+            val inUse = FakeUnixSocketApi(bindFailure = AddressInUseException("in use"))
+            bind(inUse).refusal() shouldBe IpcBindResult.AddressInUse
             bind(FakeUnixSocketApi(bindFailure = IOException("broken /etc/passwd"))).refusal() shouldBe
                 IpcBindResult.Failed(IpcSystemError(code = null, description = "IOException"))
         }

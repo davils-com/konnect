@@ -32,6 +32,9 @@ dependencies {
     commonMainApi(libs.konfetti.core)
     commonMainApi(libs.kotlinx.coroutines.core)
     commonMainApi(libs.kotlinx.io.bytestring)
+    commonMainApi(libs.kotlinx.io.core)
+    commonMainApi(libs.katalog.files)
+    commonMainApi(libs.knot.platform)
 
     constraints {
         commonMainApi(libs.kotlinx.atomicfu)

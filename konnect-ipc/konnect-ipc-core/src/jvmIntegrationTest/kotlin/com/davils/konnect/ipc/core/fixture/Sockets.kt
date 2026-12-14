@@ -16,10 +16,11 @@
 
 package com.davils.konnect.ipc.core.fixture
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.toFilePath
 import java.nio.file.Files
-import java.nio.file.Path
 
-internal fun socketPath(): Path {
+internal fun socketPath(): FilePath {
     val directory = Files.createTempDirectory("konnect")
-    return directory.resolve("s.sock")
+    return directory.resolve("s.sock").toFilePath()
 }

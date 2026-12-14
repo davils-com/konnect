@@ -14,19 +14,15 @@
  * limitations under the License.
  */
 
-@file:OptIn(DavilsInternal::class)
-
 package com.davils.konnect.ipc.server.fixture
 
-import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.HostPlatform
-import com.davils.kore.core.platform.OperatingSystem
+import com.davils.knot.platform.Host
+import com.davils.knot.platform.HostSystem
 
-private val unixSystems: Set<OperatingSystem> =
-    setOf(OperatingSystem.Linux, OperatingSystem.MacOs, OperatingSystem.FreeBsd)
+private val unixSystems: Set<HostSystem> = setOf(HostSystem.Linux, HostSystem.MacOs, HostSystem.FreeBsd)
 
-private val hostSystem: OperatingSystem? = HostPlatform.current()?.operatingSystem
+private val hostSystem: HostSystem = Host.current.system
 
-internal val isWindows: Boolean = hostSystem == OperatingSystem.Windows
+internal val isWindows: Boolean = hostSystem == HostSystem.Windows
 
 internal val isUnix: Boolean = hostSystem in unixSystems

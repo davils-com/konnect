@@ -18,6 +18,7 @@
 
 package com.davils.konnect.ipc.core
 
+import com.davils.katalog.files.FilePath
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.connection.IpcConnection
 import com.davils.konnect.ipc.core.connection.IpcReadResult
@@ -51,7 +52,7 @@ class PlatformPrimitivesTest : FunSpec({
     context("unix domain sockets of the jdk").config(enabledIf = { isUnix }) {
         test("carry bytes and name the user on the other side") {
             val path = socketPath()
-            val sockets = IpcPlatform.unixSockets
+            val sockets = IpcPlatform.unixSockets.shouldNotBeNull()
             val server = sockets.bind(path)
             val client = sockets.connect(path)
             val accepted = acceptedBy(server)
@@ -73,7 +74,7 @@ class PlatformPrimitivesTest : FunSpec({
 
         test("carry a frame between two connections and end with the output of the sender") {
             val path = socketPath()
-            val sockets = IpcPlatform.unixSockets
+            val sockets = IpcPlatform.unixSockets.shouldNotBeNull()
             val server = sockets.bind(path)
             val client = sockets.connect(path)
             val accepted = acceptedBy(server)
@@ -98,8 +99,8 @@ class PlatformPrimitivesTest : FunSpec({
     context("moving a bound socket of the jdk").config(enabledIf = { isUnix }) {
         test("keeps it listening at its new path and leaves nothing at the old one") {
             val staged = socketPath()
-            val path = staged.resolveSibling("moved.sock")
-            val sockets = IpcPlatform.unixSockets
+            val path = staged.resolveSibling(FilePath.parse("moved.sock", staged.style))
+            val sockets = IpcPlatform.unixSockets.shouldNotBeNull()
             val server = sockets.bind(staged)
 
             sockets.move(source = staged, target = path)
@@ -118,7 +119,7 @@ class PlatformPrimitivesTest : FunSpec({
 
     context("the native named pipe library").config(enabledIf = { isWindows }) {
         test("is loaded from the packaged artifact") {
-            IpcPlatform.namedPipes.api.shouldNotBeNull()
+            IpcPlatform.namedPipes.shouldNotBeNull()
         }
     }
 })

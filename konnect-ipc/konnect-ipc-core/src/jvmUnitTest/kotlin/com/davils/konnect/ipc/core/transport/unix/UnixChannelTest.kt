@@ -29,7 +29,6 @@ import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.io.IOException
-import java.nio.channels.ClosedChannelException
 
 private const val BROKEN: String = "broken"
 private const val SIZE: Int = 8
@@ -84,7 +83,7 @@ class UnixChannelTest : FunSpec({
         }
 
         test("reports a closed socket and any other problem") {
-            val closed = channelOf(FakeUnixSocket(writeFailure = ClosedChannelException()))
+            val closed = channelOf(FakeUnixSocket(writeFailure = SocketClosedException("closed")))
             val failing = channelOf(FakeUnixSocket(writeFailure = IOException(BROKEN)))
 
             closed.write(ByteArray(SIZE), offset = 0, length = SIZE) shouldBe IpcWriteResult.Closed
@@ -113,7 +112,7 @@ class UnixChannelTest : FunSpec({
         }
 
         test("reports a closed socket and any other failure") {
-            channelOf(FakeUnixSocket(writeFailure = ClosedChannelException())).closeOutput() shouldBe
+            channelOf(FakeUnixSocket(writeFailure = SocketClosedException("closed"))).closeOutput() shouldBe
                 IpcWriteResult.Closed
             channelOf(FakeUnixSocket(writeFailure = IOException(BROKEN))).closeOutput() shouldBe
                 IpcWriteResult.Failed(broken)

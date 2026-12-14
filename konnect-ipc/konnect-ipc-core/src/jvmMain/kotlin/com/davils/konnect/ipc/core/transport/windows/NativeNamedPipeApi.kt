@@ -18,13 +18,21 @@
 
 package com.davils.konnect.ipc.core.transport.windows
 
+import com.davils.konnect.ipc.core.Limits
+import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
-import com.davils.kore.core.platform.NativeResult
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
+
+private const val BYTES_PER_CHARACTER: Int = 2
+private const val MINIMUM_LENGTH: Int = 1
 
 @DavilsPlatformBinding
 internal object NativeNamedPipeApi : NamedPipeApi {
+    private val buffers: ConcurrentHashMap<Long, PipeBuffers> = ConcurrentHashMap()
+
     override fun createServer(
         path: String,
         securityDescriptor: String,
@@ -46,15 +54,28 @@ internal object NativeNamedPipeApi : NamedPipeApi {
     override fun waitAvailable(path: String, timeoutMillis: Int): NativeResult =
         NativeResult.fromEncoded(NamedPipeNative.waitAvailable(path, timeoutMillis))
 
-    override fun read(handle: Long, buffer: ByteBuffer, length: Int): NativeResult =
-        NativeResult.fromEncoded(NamedPipeNative.read(handle, buffer, length))
+    override fun read(handle: Long, target: ByteArray, offset: Int, length: Int): NativeResult {
+        val lent = buffersOf(handle)
+        return lent.forReading(maxOf(a = length, b = MINIMUM_LENGTH)) { buffer ->
+            val result = NativeResult.fromEncoded(NamedPipeNative.read(handle, buffer, length))
+            copied(result = result, buffer = buffer, target = target, offset = offset, length = length)
+        }
+    }
 
-    override fun write(handle: Long, buffer: ByteBuffer, length: Int): NativeResult =
-        NativeResult.fromEncoded(NamedPipeNative.write(handle, buffer, length))
+    override fun write(handle: Long, source: ByteArray, offset: Int, length: Int): NativeResult {
+        val lent = buffersOf(handle)
+        return lent.forWriting(maxOf(a = length, b = MINIMUM_LENGTH)) { buffer ->
+            buffer.put(0, source, offset, length)
+            NativeResult.fromEncoded(NamedPipeNative.write(handle, buffer, length))
+        }
+    }
 
     override fun cancel(handle: Long): NativeResult = NativeResult.fromEncoded(NamedPipeNative.cancel(handle))
 
-    override fun close(handle: Long): NativeResult = NativeResult.fromEncoded(NamedPipeNative.close(handle))
+    override fun close(handle: Long): NativeResult {
+        buffers.remove(handle)
+        return NativeResult.fromEncoded(NamedPipeNative.close(handle))
+    }
 
     override fun clientProcessId(handle: Long): NativeResult =
         NativeResult.fromEncoded(NamedPipeNative.clientProcessId(handle))
@@ -62,6 +83,27 @@ internal object NativeNamedPipeApi : NamedPipeApi {
     override fun serverProcessId(handle: Long): NativeResult =
         NativeResult.fromEncoded(NamedPipeNative.serverProcessId(handle))
 
-    override fun processUserSid(processId: Long, buffer: ByteBuffer): NativeResult =
-        NativeResult.fromEncoded(NamedPipeNative.processUserSid(processId, buffer))
+    override fun processUserSid(processId: Long, target: CharArray): NativeResult {
+        val buffer = ByteBuffer.allocateDirect(Limits.MAX_SID_LENGTH * BYTES_PER_CHARACTER)
+        val result = NativeResult.fromEncoded(NamedPipeNative.processUserSid(processId, buffer))
+        if (!result.isSuccess || result.value !in 1..minOf(a = target.size, b = Limits.MAX_SID_LENGTH)) return result
+        val characters = buffer.order(ByteOrder.LITTLE_ENDIAN).asCharBuffer()
+        characters.get(0, target, 0, result.value.toInt())
+        return result
+    }
+
+    private fun buffersOf(handle: Long): PipeBuffers = buffers.computeIfAbsent(handle) { PipeBuffers() }
+
+    private fun copied(
+        result: NativeResult,
+        buffer: ByteBuffer,
+        target: ByteArray,
+        offset: Int,
+        length: Int,
+    ): NativeResult {
+        if (!result.isSuccess) return result
+        val count = minOf(a = result.value, b = length.toLong()).toInt()
+        buffer.get(0, target, offset, count)
+        return result
+    }
 }

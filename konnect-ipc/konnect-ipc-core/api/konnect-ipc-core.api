@@ -5,9 +5,9 @@ public final class com/davils/konnect/ipc/core/ConfigurationRulesKt {
 
 public final class com/davils/konnect/ipc/core/IpcPlatform {
 	public static final field INSTANCE Lcom/davils/konnect/ipc/core/IpcPlatform;
-	public final fun getCurrentProcessId ()J
+	public final fun getCurrentProcessId ()Ljava/lang/Long;
 	public final fun getEnvironment ()Lcom/davils/konnect/ipc/core/transport/environment/IpcEnvironment;
-	public final fun getNamedPipes ()Lcom/davils/kore/core/platform/NativeLibrary;
+	public final fun getNamedPipes ()Lcom/davils/konnect/ipc/core/transport/windows/NamedPipeApi;
 	public final fun getUnixSockets ()Lcom/davils/konnect/ipc/core/transport/unix/UnixSocketApi;
 }
 
@@ -119,15 +119,15 @@ public final class com/davils/konnect/ipc/core/address/IpcAddress$Named : com/da
 
 public final class com/davils/konnect/ipc/core/address/IpcAddress$UnixSocket : com/davils/konnect/ipc/core/address/IpcAddress {
 	public static final field Companion Lcom/davils/konnect/ipc/core/address/IpcAddress$UnixSocket$Companion;
-	public fun <init> (Ljava/nio/file/Path;)V
+	public fun <init> (Lcom/davils/katalog/files/FilePath;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getPath ()Ljava/nio/file/Path;
+	public final fun getPath ()Lcom/davils/katalog/files/FilePath;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/davils/konnect/ipc/core/address/IpcAddress$UnixSocket$Companion {
-	public final fun isValid (Ljava/nio/file/Path;)Z
+	public final fun isValid (Lcom/davils/katalog/files/FilePath;)Z
 }
 
 public final class com/davils/konnect/ipc/core/address/IpcAddress$WindowsPipe : com/davils/konnect/ipc/core/address/IpcAddress {
@@ -394,6 +394,15 @@ public final class com/davils/konnect/ipc/core/telemetry/SpansKt {
 	public static final fun traced (Lcom/davils/kollect/core/trace/Span;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
+public final class com/davils/konnect/ipc/core/transport/BlockingKt {
+	public static final fun blocking (Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun blocking$default (Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/konnect/ipc/core/transport/Interruptible_jvmKt {
+	public static final fun interruptible (Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public abstract interface class com/davils/konnect/ipc/core/transport/IpcChannel {
 	public abstract fun close ()V
 	public abstract fun closeOutput (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -432,21 +441,55 @@ public final class com/davils/konnect/ipc/core/transport/MemoryChannelsKt {
 	public static final fun memoryChannels (Lcom/davils/konnect/ipc/core/access/IpcPeer;Lcom/davils/konnect/ipc/core/access/IpcPeer;)Lkotlin/Pair;
 }
 
+public final class com/davils/konnect/ipc/core/transport/NativeResult {
+	public static final field Companion Lcom/davils/konnect/ipc/core/transport/NativeResult$Companion;
+	public static final synthetic fun box-impl (J)Lcom/davils/konnect/ipc/core/transport/NativeResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getErrorCode-impl (J)J
+	public static final fun getValue-impl (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun isSuccess-impl (J)Z
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/davils/konnect/ipc/core/transport/NativeResult$Companion {
+	public final fun failure-zh0txNM (J)J
+	public final fun fromEncoded-zh0txNM (J)J
+	public final fun success-zh0txNM (J)J
+}
+
 public final class com/davils/konnect/ipc/core/transport/SystemErrorsKt {
 	public static final fun toSystemError (Ljava/io/IOException;)Lcom/davils/konnect/ipc/core/connection/IpcSystemError;
 }
 
 public abstract interface class com/davils/konnect/ipc/core/transport/environment/IpcEnvironment {
-	public abstract fun getTemporaryDirectory ()Ljava/nio/file/Path;
+	public abstract fun getTemporaryDirectory ()Lcom/davils/katalog/files/FilePath;
 	public abstract fun getUserName ()Ljava/lang/String;
 	public abstract fun variable (Ljava/lang/String;)Ljava/lang/String;
 }
 
+public final class com/davils/konnect/ipc/core/transport/unix/AddressInUseException : java/io/IOException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class com/davils/konnect/ipc/core/transport/unix/ConnectionRefusedException : java/io/IOException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class com/davils/konnect/ipc/core/transport/unix/SocketClosedException : java/io/IOException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
 public final class com/davils/konnect/ipc/core/transport/unix/SocketLocation {
-	public fun <init> (Ljava/nio/file/Path;Ljava/nio/file/Path;)V
+	public fun <init> (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/FilePath;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getManagedDirectory ()Ljava/nio/file/Path;
-	public final fun getPath ()Ljava/nio/file/Path;
+	public final fun getManagedDirectory ()Lcom/davils/katalog/files/FilePath;
+	public final fun getPath ()Lcom/davils/katalog/files/FilePath;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -454,6 +497,11 @@ public final class com/davils/konnect/ipc/core/transport/unix/SocketLocation {
 public final class com/davils/konnect/ipc/core/transport/unix/SocketLocations {
 	public fun <init> (Lcom/davils/konnect/ipc/core/transport/environment/IpcEnvironment;Z)V
 	public final fun of (Lcom/davils/konnect/ipc/core/address/IpcAddress;)Lcom/davils/konnect/ipc/core/transport/unix/SocketLocation;
+}
+
+public final class com/davils/konnect/ipc/core/transport/unix/SystemCallException : java/io/IOException {
+	public fun <init> (JLjava/lang/String;)V
+	public final fun getCode ()J
 }
 
 public final class com/davils/konnect/ipc/core/transport/unix/UnixChannel : com/davils/konnect/ipc/core/transport/IpcChannel {
@@ -474,28 +522,28 @@ public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixS
 public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixSocket {
 	public abstract fun close ()V
 	public abstract fun peerUser ()Ljava/lang/String;
-	public abstract fun read (Ljava/nio/ByteBuffer;)I
+	public abstract fun read ([BII)I
 	public abstract fun shutdownOutput ()V
-	public abstract fun write (Ljava/nio/ByteBuffer;)I
+	public abstract fun write ([BII)I
 }
 
 public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixSocketApi {
-	public abstract fun bind (Ljava/nio/file/Path;)Lcom/davils/konnect/ipc/core/transport/unix/UnixServerSocket;
-	public abstract fun connect (Ljava/nio/file/Path;)Lcom/davils/konnect/ipc/core/transport/unix/UnixSocket;
-	public abstract fun createDirectories (Ljava/nio/file/Path;)V
-	public abstract fun delete (Ljava/nio/file/Path;)V
-	public abstract fun exists (Ljava/nio/file/Path;)Z
-	public abstract fun isWritable (Ljava/nio/file/Path;)Z
-	public abstract fun move (Ljava/nio/file/Path;Ljava/nio/file/Path;)V
-	public abstract fun owner (Ljava/nio/file/Path;)Ljava/lang/String;
-	public abstract fun restrict (Ljava/nio/file/Path;Ljava/util/Set;)V
+	public abstract fun bind (Lcom/davils/katalog/files/FilePath;)Lcom/davils/konnect/ipc/core/transport/unix/UnixServerSocket;
+	public abstract fun connect (Lcom/davils/katalog/files/FilePath;)Lcom/davils/konnect/ipc/core/transport/unix/UnixSocket;
+	public abstract fun createDirectories (Lcom/davils/katalog/files/FilePath;)V
+	public abstract fun delete (Lcom/davils/katalog/files/FilePath;)V
+	public abstract fun exists (Lcom/davils/katalog/files/FilePath;)Z
+	public abstract fun isWritable (Lcom/davils/katalog/files/FilePath;)Z
+	public abstract fun move (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/FilePath;)V
+	public abstract fun owner (Lcom/davils/katalog/files/FilePath;)Ljava/lang/String;
+	public abstract fun restrict (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/Permissions;)V
 }
 
 public abstract interface class com/davils/konnect/ipc/core/transport/windows/NamedPipeApi : com/davils/konnect/ipc/core/transport/windows/PipeIdentityApi, com/davils/konnect/ipc/core/transport/windows/PipeIoApi {
-	public abstract fun awaitClient-w_atutw (J)J
-	public abstract fun createServer-wO_Lt_s (Ljava/lang/String;Ljava/lang/String;IZ)J
-	public abstract fun open-w_atutw (Ljava/lang/String;)J
-	public abstract fun waitAvailable-FQ2NHso (Ljava/lang/String;I)J
+	public abstract fun awaitClient-zh0txNM (J)J
+	public abstract fun createServer-wIw0T1M (Ljava/lang/String;Ljava/lang/String;IZ)J
+	public abstract fun open-zh0txNM (Ljava/lang/String;)J
+	public abstract fun waitAvailable-fEXSPJE (Ljava/lang/String;I)J
 }
 
 public final class com/davils/konnect/ipc/core/transport/windows/NamedPipeChannel : com/davils/konnect/ipc/core/transport/IpcChannel {
@@ -523,16 +571,16 @@ public final class com/davils/konnect/ipc/core/transport/windows/PipeIdentity {
 }
 
 public abstract interface class com/davils/konnect/ipc/core/transport/windows/PipeIdentityApi {
-	public abstract fun clientProcessId-w_atutw (J)J
-	public abstract fun processUserSid-FQ2NHso (JLjava/nio/ByteBuffer;)J
-	public abstract fun serverProcessId-w_atutw (J)J
+	public abstract fun clientProcessId-zh0txNM (J)J
+	public abstract fun processUserSid-fEXSPJE (J[C)J
+	public abstract fun serverProcessId-zh0txNM (J)J
 }
 
 public abstract interface class com/davils/konnect/ipc/core/transport/windows/PipeIoApi {
-	public abstract fun cancel-w_atutw (J)J
-	public abstract fun close-w_atutw (J)J
-	public abstract fun read-eVNaBR8 (JLjava/nio/ByteBuffer;I)J
-	public abstract fun write-eVNaBR8 (JLjava/nio/ByteBuffer;I)J
+	public abstract fun cancel-zh0txNM (J)J
+	public abstract fun close-zh0txNM (J)J
+	public abstract fun read-wIw0T1M (J[BII)J
+	public abstract fun write-wIw0T1M (J[BII)J
 }
 
 public final class com/davils/konnect/ipc/core/transport/windows/PipeNames {
@@ -550,7 +598,7 @@ public final class com/davils/konnect/ipc/core/transport/windows/PipeSession {
 }
 
 public final class com/davils/konnect/ipc/core/transport/windows/PipeSession$Companion {
-	public final fun open (Lcom/davils/kore/core/platform/NativeLibrary;J)Lcom/davils/konnect/ipc/core/transport/windows/PipeSession;
+	public final fun open (Lcom/davils/konnect/ipc/core/transport/windows/NamedPipeApi;Ljava/lang/Long;)Lcom/davils/konnect/ipc/core/transport/windows/PipeSession;
 }
 
 public final class com/davils/konnect/ipc/core/transport/windows/PipeTarget {

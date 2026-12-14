@@ -16,6 +16,8 @@
 
 package com.davils.konnect.ipc.client.http
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.toFilePath
 import com.davils.konnect.ipc.client.fixture.isUnix
 import com.davils.konnect.ipc.client.fixture.socketPath
 import com.davils.konnect.ipc.client.ipcClient
@@ -73,7 +75,7 @@ private fun Writer.writeLines() {
     write("second\n")
 }
 
-private fun clientOf(dispatcher: CoroutineDispatcher, path: Path, vararg trusted: IpcUser): HttpClient =
+private fun clientOf(dispatcher: CoroutineDispatcher, path: FilePath, vararg trusted: IpcUser): HttpClient =
     HttpClient(IpcHttp) {
         followRedirects = false
         engine {
@@ -133,7 +135,7 @@ class IpcHttpSocketTest : FunSpec({
 
     context("the Docker Engine of this machine").config(enabledIf = { hasDocker }) {
         test("answers a ping over its socket") {
-            clientOf(threads, dockerSocket, IpcUser.UnixUser.ROOT).use { client ->
+            clientOf(threads, dockerSocket.toFilePath(), IpcUser.UnixUser.ROOT).use { client ->
                 client.get("http://docker/_ping").bodyAsText() shouldBe PONG
             }
         }

@@ -18,6 +18,8 @@
 
 package com.davils.konnect.ipc.server.telemetry
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.PathStyle
 import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.ipcTelemetry
 import com.davils.konnect.ipc.server.fixture.DisabledLogger
@@ -28,11 +30,10 @@ import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.io.IOException
-import java.nio.file.Path
 
 private const val STALE: String = "An IPC server deleted a socket left behind by a server that is gone"
 private const val CLOSE_FAILED: String = "An IPC server could not release a part of its socket"
-private val path: Path = Path.of("/run/helper.sock")
+private val path: FilePath = FilePath.parse("/run/helper.sock", PathStyle.Posix)
 
 private fun heldBy(logger: RecordingLogger): HeldLog {
     val telemetry = ipcTelemetry { logging { this.logger = logger } }

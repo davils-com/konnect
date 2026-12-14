@@ -24,7 +24,6 @@ import com.davils.konnect.ipc.core.fixture.HELPER
 import com.davils.konnect.ipc.core.fixture.SOCKET_PATH
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.NativeLibrary
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -39,25 +38,22 @@ class PipeSessionTest : FunSpec({
         test("names the current user") {
             val api = FakeNamedPipeApi()
 
-            val session = PipeSession.open(NativeLibrary { api }, FakeNamedPipeApi.CURRENT_PROCESS)
+            val session = PipeSession.open(api, FakeNamedPipeApi.CURRENT_PROCESS)
 
             session.shouldNotBeNull().user shouldBe IpcUser.WindowsSid(FakeNamedPipeApi.CURRENT_SID)
             session.api shouldBe api
         }
 
-        test("fails without the library or the user") {
-            val missing = NativeLibrary<NamedPipeApi> { throw UnsatisfiedLinkError("missing") }
-            val stranger = NativeLibrary { FakeNamedPipeApi() }
-
-            PipeSession.open(missing, FakeNamedPipeApi.CURRENT_PROCESS).shouldBeNull()
-            PipeSession.open(stranger, STRANGER).shouldBeNull()
+        test("fails without the library, the process or the user") {
+            PipeSession.open(api = null, currentProcessId = FakeNamedPipeApi.CURRENT_PROCESS).shouldBeNull()
+            PipeSession.open(FakeNamedPipeApi(), currentProcessId = null).shouldBeNull()
+            PipeSession.open(FakeNamedPipeApi(), STRANGER).shouldBeNull()
         }
     }
 
     context("the target of an address") {
         test("is the pipe of the address or nothing") {
-            val library = NativeLibrary { FakeNamedPipeApi() }
-            val session = PipeSession.open(library, FakeNamedPipeApi.CURRENT_PROCESS).shouldNotBeNull()
+            val session = PipeSession.open(FakeNamedPipeApi(), FakeNamedPipeApi.CURRENT_PROCESS).shouldNotBeNull()
 
             val target = session.targetOf(HELPER).shouldNotBeNull()
 
@@ -68,7 +64,7 @@ class PipeSessionTest : FunSpec({
 
         test("is equal to a target of the same session and path") {
             val session = PipeSession
-                .open(NativeLibrary { FakeNamedPipeApi() }, FakeNamedPipeApi.CURRENT_PROCESS)
+                .open(FakeNamedPipeApi(), FakeNamedPipeApi.CURRENT_PROCESS)
                 .shouldNotBeNull()
             val target = session.targetOf(HELPER).shouldNotBeNull()
 

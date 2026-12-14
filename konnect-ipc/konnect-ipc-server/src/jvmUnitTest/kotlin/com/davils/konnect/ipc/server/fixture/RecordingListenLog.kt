@@ -16,18 +16,18 @@
 
 package com.davils.konnect.ipc.server.fixture
 
+import com.davils.katalog.files.FilePath
 import com.davils.konnect.ipc.server.transport.CloseStep
 import com.davils.konnect.ipc.server.transport.ListenLog
 import java.io.IOException
-import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
 
 internal class RecordingListenLog : ListenLog {
-    val staleSockets: MutableList<Path> = CopyOnWriteArrayList()
+    val staleSockets: MutableList<FilePath> = CopyOnWriteArrayList()
 
     val closeFailures: MutableList<CloseStep> = CopyOnWriteArrayList()
 
-    override fun staleSocketDeleted(path: Path) {
+    override fun staleSocketDeleted(path: FilePath) {
         staleSockets.add(path)
     }
 

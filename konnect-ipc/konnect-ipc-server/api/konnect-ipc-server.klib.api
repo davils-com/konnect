@@ -1,0 +1,338 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.davils:konnect-ipc-server>
+final enum class com.davils.konnect.ipc.server/IpcServerState : kotlin/Enum<com.davils.konnect.ipc.server/IpcServerState> { // com.davils.konnect.ipc.server/IpcServerState|null[0]
+    enum entry Closed // com.davils.konnect.ipc.server/IpcServerState.Closed|null[0]
+    enum entry Created // com.davils.konnect.ipc.server/IpcServerState.Created|null[0]
+    enum entry Listening // com.davils.konnect.ipc.server/IpcServerState.Listening|null[0]
+
+    final val entries // com.davils.konnect.ipc.server/IpcServerState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.davils.konnect.ipc.server/IpcServerState> // com.davils.konnect.ipc.server/IpcServerState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.davils.konnect.ipc.server/IpcServerState // com.davils.konnect.ipc.server/IpcServerState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.davils.konnect.ipc.server/IpcServerState> // com.davils.konnect.ipc.server/IpcServerState.values|values#static(){}[0]
+}
+
+sealed interface com.davils.konnect.ipc.server.outcome/IpcAcceptResult { // com.davils.konnect.ipc.server.outcome/IpcAcceptResult|null[0]
+    final class Accepted : com.davils.konnect.ipc.server.outcome/IpcAcceptResult { // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Accepted|null[0]
+        constructor <init>(com.davils.konnect.ipc.core.connection/IpcConnection) // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Accepted.<init>|<init>(com.davils.konnect.ipc.core.connection.IpcConnection){}[0]
+
+        final val connection // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Accepted.connection|{}connection[0]
+            final fun <get-connection>(): com.davils.konnect.ipc.core.connection/IpcConnection // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Accepted.connection.<get-connection>|<get-connection>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Accepted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Accepted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Accepted.toString|toString(){}[0]
+    }
+
+    final class Failed : com.davils.konnect.ipc.server.outcome/IpcAcceptResult { // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Failed|null[0]
+        constructor <init>(com.davils.konnect.ipc.core.connection/IpcSystemError) // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Failed.<init>|<init>(com.davils.konnect.ipc.core.connection.IpcSystemError){}[0]
+
+        final val error // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Failed.error|{}error[0]
+            final fun <get-error>(): com.davils.konnect.ipc.core.connection/IpcSystemError // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Failed.error.<get-error>|<get-error>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.Failed.toString|toString(){}[0]
+    }
+
+    final class PeerRejected : com.davils.konnect.ipc.server.outcome/IpcAcceptResult { // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.PeerRejected|null[0]
+        constructor <init>(com.davils.konnect.ipc.core.access/IpcPeer) // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.PeerRejected.<init>|<init>(com.davils.konnect.ipc.core.access.IpcPeer){}[0]
+
+        final val peer // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.PeerRejected.peer|{}peer[0]
+            final fun <get-peer>(): com.davils.konnect.ipc.core.access/IpcPeer // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.PeerRejected.peer.<get-peer>|<get-peer>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.PeerRejected.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.PeerRejected.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.PeerRejected.toString|toString(){}[0]
+    }
+
+    final object NotListening : com.davils.konnect.ipc.server.outcome/IpcAcceptResult { // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.NotListening|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.NotListening.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.NotListening.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcAcceptResult.NotListening.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.davils.konnect.ipc.server.outcome/IpcBindResult { // com.davils.konnect.ipc.server.outcome/IpcBindResult|null[0]
+    final class Failed : com.davils.konnect.ipc.server.outcome/IpcBindResult { // com.davils.konnect.ipc.server.outcome/IpcBindResult.Failed|null[0]
+        constructor <init>(com.davils.konnect.ipc.core.connection/IpcSystemError) // com.davils.konnect.ipc.server.outcome/IpcBindResult.Failed.<init>|<init>(com.davils.konnect.ipc.core.connection.IpcSystemError){}[0]
+
+        final val error // com.davils.konnect.ipc.server.outcome/IpcBindResult.Failed.error|{}error[0]
+            final fun <get-error>(): com.davils.konnect.ipc.core.connection/IpcSystemError // com.davils.konnect.ipc.server.outcome/IpcBindResult.Failed.error.<get-error>|<get-error>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcBindResult.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcBindResult.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcBindResult.Failed.toString|toString(){}[0]
+    }
+
+    final class Unavailable : com.davils.konnect.ipc.server.outcome/IpcBindResult { // com.davils.konnect.ipc.server.outcome/IpcBindResult.Unavailable|null[0]
+        constructor <init>(kotlin/String) // com.davils.konnect.ipc.server.outcome/IpcBindResult.Unavailable.<init>|<init>(kotlin.String){}[0]
+
+        final val reason // com.davils.konnect.ipc.server.outcome/IpcBindResult.Unavailable.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcBindResult.Unavailable.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcBindResult.Unavailable.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcBindResult.Unavailable.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcBindResult.Unavailable.toString|toString(){}[0]
+    }
+
+    final object AccessDenied : com.davils.konnect.ipc.server.outcome/IpcBindResult { // com.davils.konnect.ipc.server.outcome/IpcBindResult.AccessDenied|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcBindResult.AccessDenied.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcBindResult.AccessDenied.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcBindResult.AccessDenied.toString|toString(){}[0]
+    }
+
+    final object AddressInUse : com.davils.konnect.ipc.server.outcome/IpcBindResult { // com.davils.konnect.ipc.server.outcome/IpcBindResult.AddressInUse|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcBindResult.AddressInUse.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcBindResult.AddressInUse.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcBindResult.AddressInUse.toString|toString(){}[0]
+    }
+
+    final object AlreadyBound : com.davils.konnect.ipc.server.outcome/IpcBindResult { // com.davils.konnect.ipc.server.outcome/IpcBindResult.AlreadyBound|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcBindResult.AlreadyBound.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcBindResult.AlreadyBound.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcBindResult.AlreadyBound.toString|toString(){}[0]
+    }
+
+    final object Bound : com.davils.konnect.ipc.server.outcome/IpcBindResult { // com.davils.konnect.ipc.server.outcome/IpcBindResult.Bound|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcBindResult.Bound.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcBindResult.Bound.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcBindResult.Bound.toString|toString(){}[0]
+    }
+
+    final object Closed : com.davils.konnect.ipc.server.outcome/IpcBindResult { // com.davils.konnect.ipc.server.outcome/IpcBindResult.Closed|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server.outcome/IpcBindResult.Closed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server.outcome/IpcBindResult.Closed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server.outcome/IpcBindResult.Closed.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.davils.konnect.ipc.server/IpcServerEvent : com.davils.konfetti.core/Event { // com.davils.konnect.ipc.server/IpcServerEvent|null[0]
+    abstract val address // com.davils.konnect.ipc.server/IpcServerEvent.address|{}address[0]
+        abstract fun <get-address>(): com.davils.konnect.ipc.core.address/IpcAddress // com.davils.konnect.ipc.server/IpcServerEvent.address.<get-address>|<get-address>(){}[0]
+
+    final class Accepted : com.davils.konnect.ipc.server/IpcServerEvent { // com.davils.konnect.ipc.server/IpcServerEvent.Accepted|null[0]
+        constructor <init>(com.davils.konnect.ipc.core.address/IpcAddress, com.davils.konnect.ipc.core.access/IpcPeer) // com.davils.konnect.ipc.server/IpcServerEvent.Accepted.<init>|<init>(com.davils.konnect.ipc.core.address.IpcAddress;com.davils.konnect.ipc.core.access.IpcPeer){}[0]
+
+        final val address // com.davils.konnect.ipc.server/IpcServerEvent.Accepted.address|{}address[0]
+            final fun <get-address>(): com.davils.konnect.ipc.core.address/IpcAddress // com.davils.konnect.ipc.server/IpcServerEvent.Accepted.address.<get-address>|<get-address>(){}[0]
+        final val peer // com.davils.konnect.ipc.server/IpcServerEvent.Accepted.peer|{}peer[0]
+            final fun <get-peer>(): com.davils.konnect.ipc.core.access/IpcPeer // com.davils.konnect.ipc.server/IpcServerEvent.Accepted.peer.<get-peer>|<get-peer>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server/IpcServerEvent.Accepted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server/IpcServerEvent.Accepted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server/IpcServerEvent.Accepted.toString|toString(){}[0]
+    }
+
+    final class Bound : com.davils.konnect.ipc.server/IpcServerEvent { // com.davils.konnect.ipc.server/IpcServerEvent.Bound|null[0]
+        constructor <init>(com.davils.konnect.ipc.core.address/IpcAddress) // com.davils.konnect.ipc.server/IpcServerEvent.Bound.<init>|<init>(com.davils.konnect.ipc.core.address.IpcAddress){}[0]
+
+        final val address // com.davils.konnect.ipc.server/IpcServerEvent.Bound.address|{}address[0]
+            final fun <get-address>(): com.davils.konnect.ipc.core.address/IpcAddress // com.davils.konnect.ipc.server/IpcServerEvent.Bound.address.<get-address>|<get-address>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server/IpcServerEvent.Bound.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server/IpcServerEvent.Bound.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server/IpcServerEvent.Bound.toString|toString(){}[0]
+    }
+
+    final class Closed : com.davils.konnect.ipc.server/IpcServerEvent { // com.davils.konnect.ipc.server/IpcServerEvent.Closed|null[0]
+        constructor <init>(com.davils.konnect.ipc.core.address/IpcAddress) // com.davils.konnect.ipc.server/IpcServerEvent.Closed.<init>|<init>(com.davils.konnect.ipc.core.address.IpcAddress){}[0]
+
+        final val address // com.davils.konnect.ipc.server/IpcServerEvent.Closed.address|{}address[0]
+            final fun <get-address>(): com.davils.konnect.ipc.core.address/IpcAddress // com.davils.konnect.ipc.server/IpcServerEvent.Closed.address.<get-address>|<get-address>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server/IpcServerEvent.Closed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server/IpcServerEvent.Closed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server/IpcServerEvent.Closed.toString|toString(){}[0]
+    }
+
+    final class PeerRejected : com.davils.konnect.ipc.server/IpcServerEvent { // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected|null[0]
+        constructor <init>(com.davils.konnect.ipc.core.address/IpcAddress, com.davils.konnect.ipc.core.access/IpcPeer) // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected.<init>|<init>(com.davils.konnect.ipc.core.address.IpcAddress;com.davils.konnect.ipc.core.access.IpcPeer){}[0]
+
+        final val address // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected.address|{}address[0]
+            final fun <get-address>(): com.davils.konnect.ipc.core.address/IpcAddress // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected.address.<get-address>|<get-address>(){}[0]
+        final val peer // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected.peer|{}peer[0]
+            final fun <get-peer>(): com.davils.konnect.ipc.core.access/IpcPeer // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected.peer.<get-peer>|<get-peer>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.davils.konnect.ipc.server/IpcServerEvent.PeerRejected.toString|toString(){}[0]
+    }
+}
+
+final class com.davils.konnect.ipc.server.builder/IpcServerBuilder : com.davils.kore.core.dsl/ValidatingBuilder<com.davils.konnect.ipc.server.builder/IpcServerConfiguration> { // com.davils.konnect.ipc.server.builder/IpcServerBuilder|null[0]
+    final var access // com.davils.konnect.ipc.server.builder/IpcServerBuilder.access|{}access[0]
+        final fun <get-access>(): com.davils.konnect.ipc.core.access/IpcAccess // com.davils.konnect.ipc.server.builder/IpcServerBuilder.access.<get-access>|<get-access>(){}[0]
+        final fun <set-access>(com.davils.konnect.ipc.core.access/IpcAccess) // com.davils.konnect.ipc.server.builder/IpcServerBuilder.access.<set-access>|<set-access>(com.davils.konnect.ipc.core.access.IpcAccess){}[0]
+    final var address // com.davils.konnect.ipc.server.builder/IpcServerBuilder.address|{}address[0]
+        final fun <get-address>(): com.davils.konnect.ipc.core.address/IpcAddress? // com.davils.konnect.ipc.server.builder/IpcServerBuilder.address.<get-address>|<get-address>(){}[0]
+        final fun <set-address>(com.davils.konnect.ipc.core.address/IpcAddress?) // com.davils.konnect.ipc.server.builder/IpcServerBuilder.address.<set-address>|<set-address>(com.davils.konnect.ipc.core.address.IpcAddress?){}[0]
+    final var bufferSize // com.davils.konnect.ipc.server.builder/IpcServerBuilder.bufferSize|{}bufferSize[0]
+        final fun <get-bufferSize>(): kotlin/Int // com.davils.konnect.ipc.server.builder/IpcServerBuilder.bufferSize.<get-bufferSize>|<get-bufferSize>(){}[0]
+        final fun <set-bufferSize>(kotlin/Int) // com.davils.konnect.ipc.server.builder/IpcServerBuilder.bufferSize.<set-bufferSize>|<set-bufferSize>(kotlin.Int){}[0]
+    final var maxConnections // com.davils.konnect.ipc.server.builder/IpcServerBuilder.maxConnections|{}maxConnections[0]
+        final fun <get-maxConnections>(): kotlin/Int // com.davils.konnect.ipc.server.builder/IpcServerBuilder.maxConnections.<get-maxConnections>|<get-maxConnections>(){}[0]
+        final fun <set-maxConnections>(kotlin/Int) // com.davils.konnect.ipc.server.builder/IpcServerBuilder.maxConnections.<set-maxConnections>|<set-maxConnections>(kotlin.Int){}[0]
+    final var telemetry // com.davils.konnect.ipc.server.builder/IpcServerBuilder.telemetry|{}telemetry[0]
+        final fun <get-telemetry>(): com.davils.konnect.ipc.core.telemetry/IpcTelemetry // com.davils.konnect.ipc.server.builder/IpcServerBuilder.telemetry.<get-telemetry>|<get-telemetry>(){}[0]
+        final fun <set-telemetry>(com.davils.konnect.ipc.core.telemetry/IpcTelemetry) // com.davils.konnect.ipc.server.builder/IpcServerBuilder.telemetry.<set-telemetry>|<set-telemetry>(com.davils.konnect.ipc.core.telemetry.IpcTelemetry){}[0]
+
+    final fun access(kotlin/Function1<com.davils.konnect.ipc.core.access/IpcAccessBuilder, kotlin/Unit>) // com.davils.konnect.ipc.server.builder/IpcServerBuilder.access|access(kotlin.Function1<com.davils.konnect.ipc.core.access.IpcAccessBuilder,kotlin.Unit>){}[0]
+}
+
+final class com.davils.konnect.ipc.server.builder/IpcServerConfiguration : com.davils.kore.core.validation/Validatable { // com.davils.konnect.ipc.server.builder/IpcServerConfiguration|null[0]
+    final val access // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.access|{}access[0]
+        final fun <get-access>(): com.davils.konnect.ipc.core.access/IpcAccess // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.access.<get-access>|<get-access>(){}[0]
+    final val address // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.address|{}address[0]
+        final fun <get-address>(): com.davils.konnect.ipc.core.address/IpcAddress // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.address.<get-address>|<get-address>(){}[0]
+    final val bufferSize // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.bufferSize|{}bufferSize[0]
+        final fun <get-bufferSize>(): kotlin/Int // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.bufferSize.<get-bufferSize>|<get-bufferSize>(){}[0]
+    final val maxConnections // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.maxConnections|{}maxConnections[0]
+        final fun <get-maxConnections>(): kotlin/Int // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.maxConnections.<get-maxConnections>|<get-maxConnections>(){}[0]
+    final val telemetry // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.telemetry|{}telemetry[0]
+        final fun <get-telemetry>(): com.davils.konnect.ipc.core.telemetry/IpcTelemetry // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.telemetry.<get-telemetry>|<get-telemetry>(){}[0]
+
+    final fun (com.davils.kore.core.validation/ValidationScope).validate() // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.validate|validate@com.davils.kore.core.validation.ValidationScope(){}[0]
+    final fun toString(): kotlin/String // com.davils.konnect.ipc.server.builder/IpcServerConfiguration.toString|toString(){}[0]
+}
+
+final class com.davils.konnect.ipc.server.http/IpcHttpServerBindException : kotlinx.io/IOException { // com.davils.konnect.ipc.server.http/IpcHttpServerBindException|null[0]
+    constructor <init>(com.davils.konnect.ipc.server.outcome/IpcBindResult) // com.davils.konnect.ipc.server.http/IpcHttpServerBindException.<init>|<init>(com.davils.konnect.ipc.server.outcome.IpcBindResult){}[0]
+
+    final val result // com.davils.konnect.ipc.server.http/IpcHttpServerBindException.result|{}result[0]
+        final fun <get-result>(): com.davils.konnect.ipc.server.outcome/IpcBindResult // com.davils.konnect.ipc.server.http/IpcHttpServerBindException.result.<get-result>|<get-result>(){}[0]
+}
+
+final class com.davils.konnect.ipc.server.http/IpcHttpServerConfig : com.davils.kore.core.validation/Validatable, io.ktor.server.engine/BaseApplicationEngine.Configuration { // com.davils.konnect.ipc.server.http/IpcHttpServerConfig|null[0]
+    constructor <init>() // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.<init>|<init>(){}[0]
+
+    final var idleTimeout // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.idleTimeout|{}idleTimeout[0]
+        final fun <get-idleTimeout>(): kotlin.time/Duration // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.idleTimeout.<get-idleTimeout>|<get-idleTimeout>(){}[0]
+        final fun <set-idleTimeout>(kotlin.time/Duration) // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.idleTimeout.<set-idleTimeout>|<set-idleTimeout>(kotlin.time.Duration){}[0]
+    final var maxHeaderSize // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxHeaderSize|{}maxHeaderSize[0]
+        final fun <get-maxHeaderSize>(): kotlin/Int // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxHeaderSize.<get-maxHeaderSize>|<get-maxHeaderSize>(){}[0]
+        final fun <set-maxHeaderSize>(kotlin/Int) // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxHeaderSize.<set-maxHeaderSize>|<set-maxHeaderSize>(kotlin.Int){}[0]
+    final var maxRequestBodySize // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxRequestBodySize|{}maxRequestBodySize[0]
+        final fun <get-maxRequestBodySize>(): kotlin/Long // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxRequestBodySize.<get-maxRequestBodySize>|<get-maxRequestBodySize>(){}[0]
+        final fun <set-maxRequestBodySize>(kotlin/Long) // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxRequestBodySize.<set-maxRequestBodySize>|<set-maxRequestBodySize>(kotlin.Long){}[0]
+    final var maxRequestsPerConnection // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxRequestsPerConnection|{}maxRequestsPerConnection[0]
+        final fun <get-maxRequestsPerConnection>(): kotlin/Int // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxRequestsPerConnection.<get-maxRequestsPerConnection>|<get-maxRequestsPerConnection>(){}[0]
+        final fun <set-maxRequestsPerConnection>(kotlin/Int) // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.maxRequestsPerConnection.<set-maxRequestsPerConnection>|<set-maxRequestsPerConnection>(kotlin.Int){}[0]
+    final var requestBodyTimeout // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.requestBodyTimeout|{}requestBodyTimeout[0]
+        final fun <get-requestBodyTimeout>(): kotlin.time/Duration // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.requestBodyTimeout.<get-requestBodyTimeout>|<get-requestBodyTimeout>(){}[0]
+        final fun <set-requestBodyTimeout>(kotlin.time/Duration) // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.requestBodyTimeout.<set-requestBodyTimeout>|<set-requestBodyTimeout>(kotlin.time.Duration){}[0]
+    final var server // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.server|{}server[0]
+        final fun <get-server>(): com.davils.konnect.ipc.server/IpcServer? // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.server.<get-server>|<get-server>(){}[0]
+        final fun <set-server>(com.davils.konnect.ipc.server/IpcServer?) // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.server.<set-server>|<set-server>(com.davils.konnect.ipc.server.IpcServer?){}[0]
+
+    final fun (com.davils.kore.core.validation/ValidationScope).validate() // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.validate|validate@com.davils.kore.core.validation.ValidationScope(){}[0]
+    final fun toString(): kotlin/String // com.davils.konnect.ipc.server.http/IpcHttpServerConfig.toString|toString(){}[0]
+}
+
+final class com.davils.konnect.ipc.server.http/IpcHttpServerEngine : com.davils.kollect.core.health/HealthIndicator, io.ktor.server.engine/BaseApplicationEngine { // com.davils.konnect.ipc.server.http/IpcHttpServerEngine|null[0]
+    final val configuration // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.configuration|{}configuration[0]
+        final fun <get-configuration>(): com.davils.konnect.ipc.server.http/IpcHttpServerConfig // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.configuration.<get-configuration>|<get-configuration>(){}[0]
+    final val loggingFailures // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.loggingFailures|{}loggingFailures[0]
+        final fun <get-loggingFailures>(): kotlin/Long // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.loggingFailures.<get-loggingFailures>|<get-loggingFailures>(){}[0]
+    final val openConnections // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.openConnections|{}openConnections[0]
+        final fun <get-openConnections>(): kotlin/Int // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.openConnections.<get-openConnections>|<get-openConnections>(){}[0]
+
+    final fun start(kotlin/Boolean): io.ktor.server.engine/ApplicationEngine // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.start|start(kotlin.Boolean){}[0]
+    final fun stop(kotlin/Long, kotlin/Long) // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.stop|stop(kotlin.Long;kotlin.Long){}[0]
+    final fun toString(): kotlin/String // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.toString|toString(){}[0]
+    final suspend fun check(): com.davils.kollect.core.health/Health // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.check|check(){}[0]
+    final suspend fun startSuspend(kotlin/Boolean): io.ktor.server.engine/ApplicationEngine // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.startSuspend|startSuspend(kotlin.Boolean){}[0]
+    final suspend fun stopSuspend(kotlin/Long, kotlin/Long) // com.davils.konnect.ipc.server.http/IpcHttpServerEngine.stopSuspend|stopSuspend(kotlin.Long;kotlin.Long){}[0]
+}
+
+final class com.davils.konnect.ipc.server/IpcServer : com.davils.kollect.core.health/HealthIndicator { // com.davils.konnect.ipc.server/IpcServer|null[0]
+    final val configuration // com.davils.konnect.ipc.server/IpcServer.configuration|{}configuration[0]
+        final fun <get-configuration>(): com.davils.konnect.ipc.server.builder/IpcServerConfiguration // com.davils.konnect.ipc.server/IpcServer.configuration.<get-configuration>|<get-configuration>(){}[0]
+    final val loggingFailures // com.davils.konnect.ipc.server/IpcServer.loggingFailures|{}loggingFailures[0]
+        final fun <get-loggingFailures>(): kotlin/Long // com.davils.konnect.ipc.server/IpcServer.loggingFailures.<get-loggingFailures>|<get-loggingFailures>(){}[0]
+    final val openConnections // com.davils.konnect.ipc.server/IpcServer.openConnections|{}openConnections[0]
+        final fun <get-openConnections>(): kotlin/Int // com.davils.konnect.ipc.server/IpcServer.openConnections.<get-openConnections>|<get-openConnections>(){}[0]
+    final val state // com.davils.konnect.ipc.server/IpcServer.state|{}state[0]
+        final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<com.davils.konnect.ipc.server/IpcServerState> // com.davils.konnect.ipc.server/IpcServer.state.<get-state>|<get-state>(){}[0]
+
+    final fun close() // com.davils.konnect.ipc.server/IpcServer.close|close(){}[0]
+    final fun toString(): kotlin/String // com.davils.konnect.ipc.server/IpcServer.toString|toString(){}[0]
+    final suspend fun accept(): com.davils.konnect.ipc.server.outcome/IpcAcceptResult // com.davils.konnect.ipc.server/IpcServer.accept|accept(){}[0]
+    final suspend fun awaitIdle() // com.davils.konnect.ipc.server/IpcServer.awaitIdle|awaitIdle(){}[0]
+    final suspend fun bind(): com.davils.konnect.ipc.server.outcome/IpcBindResult // com.davils.konnect.ipc.server/IpcServer.bind|bind(){}[0]
+    final suspend fun check(): com.davils.kollect.core.health/Health // com.davils.konnect.ipc.server/IpcServer.check|check(){}[0]
+}
+
+final object com.davils.konnect.ipc.server.http/IpcHttpCallAttributes { // com.davils.konnect.ipc.server.http/IpcHttpCallAttributes|null[0]
+    final val address // com.davils.konnect.ipc.server.http/IpcHttpCallAttributes.address|{}address[0]
+        final fun <get-address>(): io.ktor.util/AttributeKey<com.davils.konnect.ipc.core.address/IpcAddress> // com.davils.konnect.ipc.server.http/IpcHttpCallAttributes.address.<get-address>|<get-address>(){}[0]
+    final val peer // com.davils.konnect.ipc.server.http/IpcHttpCallAttributes.peer|{}peer[0]
+        final fun <get-peer>(): io.ktor.util/AttributeKey<com.davils.konnect.ipc.core.access/IpcPeer> // com.davils.konnect.ipc.server.http/IpcHttpCallAttributes.peer.<get-peer>|<get-peer>(){}[0]
+}
+
+final object com.davils.konnect.ipc.server.http/IpcHttpServer : io.ktor.server.engine/ApplicationEngineFactory<com.davils.konnect.ipc.server.http/IpcHttpServerEngine, com.davils.konnect.ipc.server.http/IpcHttpServerConfig> { // com.davils.konnect.ipc.server.http/IpcHttpServer|null[0]
+    final fun configuration(kotlin/Function1<com.davils.konnect.ipc.server.http/IpcHttpServerConfig, kotlin/Unit>): com.davils.konnect.ipc.server.http/IpcHttpServerConfig // com.davils.konnect.ipc.server.http/IpcHttpServer.configuration|configuration(kotlin.Function1<com.davils.konnect.ipc.server.http.IpcHttpServerConfig,kotlin.Unit>){}[0]
+    final fun create(io.ktor.server.application/ApplicationEnvironment, io.ktor.events/Events, kotlin/Boolean, com.davils.konnect.ipc.server.http/IpcHttpServerConfig, kotlin/Function0<io.ktor.server.application/Application>): com.davils.konnect.ipc.server.http/IpcHttpServerEngine // com.davils.konnect.ipc.server.http/IpcHttpServer.create|create(io.ktor.server.application.ApplicationEnvironment;io.ktor.events.Events;kotlin.Boolean;com.davils.konnect.ipc.server.http.IpcHttpServerConfig;kotlin.Function0<io.ktor.server.application.Application>){}[0]
+}
+
+final object com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes { // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes|null[0]
+    final val INVALID_IDLE_TIMEOUT // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_IDLE_TIMEOUT|{}INVALID_IDLE_TIMEOUT[0]
+        final fun <get-INVALID_IDLE_TIMEOUT>(): com.davils.kore.core.validation.violation/ViolationCode // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_IDLE_TIMEOUT.<get-INVALID_IDLE_TIMEOUT>|<get-INVALID_IDLE_TIMEOUT>(){}[0]
+    final val INVALID_MAX_HEADER_SIZE // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_MAX_HEADER_SIZE|{}INVALID_MAX_HEADER_SIZE[0]
+        final fun <get-INVALID_MAX_HEADER_SIZE>(): com.davils.kore.core.validation.violation/ViolationCode // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_MAX_HEADER_SIZE.<get-INVALID_MAX_HEADER_SIZE>|<get-INVALID_MAX_HEADER_SIZE>(){}[0]
+    final val INVALID_MAX_REQUESTS_PER_CONNECTION // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_MAX_REQUESTS_PER_CONNECTION|{}INVALID_MAX_REQUESTS_PER_CONNECTION[0]
+        final fun <get-INVALID_MAX_REQUESTS_PER_CONNECTION>(): com.davils.kore.core.validation.violation/ViolationCode // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_MAX_REQUESTS_PER_CONNECTION.<get-INVALID_MAX_REQUESTS_PER_CONNECTION>|<get-INVALID_MAX_REQUESTS_PER_CONNECTION>(){}[0]
+    final val INVALID_MAX_REQUEST_BODY_SIZE // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_MAX_REQUEST_BODY_SIZE|{}INVALID_MAX_REQUEST_BODY_SIZE[0]
+        final fun <get-INVALID_MAX_REQUEST_BODY_SIZE>(): com.davils.kore.core.validation.violation/ViolationCode // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_MAX_REQUEST_BODY_SIZE.<get-INVALID_MAX_REQUEST_BODY_SIZE>|<get-INVALID_MAX_REQUEST_BODY_SIZE>(){}[0]
+    final val INVALID_REQUEST_BODY_TIMEOUT // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_REQUEST_BODY_TIMEOUT|{}INVALID_REQUEST_BODY_TIMEOUT[0]
+        final fun <get-INVALID_REQUEST_BODY_TIMEOUT>(): com.davils.kore.core.validation.violation/ViolationCode // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.INVALID_REQUEST_BODY_TIMEOUT.<get-INVALID_REQUEST_BODY_TIMEOUT>|<get-INVALID_REQUEST_BODY_TIMEOUT>(){}[0]
+    final val MISSING_SERVER // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.MISSING_SERVER|{}MISSING_SERVER[0]
+        final fun <get-MISSING_SERVER>(): com.davils.kore.core.validation.violation/ViolationCode // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.MISSING_SERVER.<get-MISSING_SERVER>|<get-MISSING_SERVER>(){}[0]
+    final val UNEXPECTED_CONNECTOR // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.UNEXPECTED_CONNECTOR|{}UNEXPECTED_CONNECTOR[0]
+        final fun <get-UNEXPECTED_CONNECTOR>(): com.davils.kore.core.validation.violation/ViolationCode // com.davils.konnect.ipc.server.http/IpcHttpServerViolationCodes.UNEXPECTED_CONNECTOR.<get-UNEXPECTED_CONNECTOR>|<get-UNEXPECTED_CONNECTOR>(){}[0]
+}
+
+final object com.davils.konnect.ipc.server/IpcServerTopics { // com.davils.konnect.ipc.server/IpcServerTopics|null[0]
+    final val EVENTS // com.davils.konnect.ipc.server/IpcServerTopics.EVENTS|{}EVENTS[0]
+        final fun <get-EVENTS>(): com.davils.konfetti.core/TopicKey<com.davils.konnect.ipc.server/IpcServerEvent> // com.davils.konnect.ipc.server/IpcServerTopics.EVENTS.<get-EVENTS>|<get-EVENTS>(){}[0]
+}
+
+final object com.davils.konnect.ipc.server/IpcServerViolationCodes { // com.davils.konnect.ipc.server/IpcServerViolationCodes|null[0]
+    final val INVALID_MAX_CONNECTIONS // com.davils.konnect.ipc.server/IpcServerViolationCodes.INVALID_MAX_CONNECTIONS|{}INVALID_MAX_CONNECTIONS[0]
+        final fun <get-INVALID_MAX_CONNECTIONS>(): com.davils.kore.core.validation.violation/ViolationCode // com.davils.konnect.ipc.server/IpcServerViolationCodes.INVALID_MAX_CONNECTIONS.<get-INVALID_MAX_CONNECTIONS>|<get-INVALID_MAX_CONNECTIONS>(){}[0]
+}
+
+final object com.davils.konnect.ipc.server/Limits { // com.davils.konnect.ipc.server/Limits|null[0]
+    final const val DEFAULT_IDLE_TIMEOUT_MILLIS // com.davils.konnect.ipc.server/Limits.DEFAULT_IDLE_TIMEOUT_MILLIS|{}DEFAULT_IDLE_TIMEOUT_MILLIS[0]
+        final fun <get-DEFAULT_IDLE_TIMEOUT_MILLIS>(): kotlin/Long // com.davils.konnect.ipc.server/Limits.DEFAULT_IDLE_TIMEOUT_MILLIS.<get-DEFAULT_IDLE_TIMEOUT_MILLIS>|<get-DEFAULT_IDLE_TIMEOUT_MILLIS>(){}[0]
+    final const val DEFAULT_MAX_CONNECTIONS // com.davils.konnect.ipc.server/Limits.DEFAULT_MAX_CONNECTIONS|{}DEFAULT_MAX_CONNECTIONS[0]
+        final fun <get-DEFAULT_MAX_CONNECTIONS>(): kotlin/Int // com.davils.konnect.ipc.server/Limits.DEFAULT_MAX_CONNECTIONS.<get-DEFAULT_MAX_CONNECTIONS>|<get-DEFAULT_MAX_CONNECTIONS>(){}[0]
+    final const val DEFAULT_MAX_HEADER_SIZE // com.davils.konnect.ipc.server/Limits.DEFAULT_MAX_HEADER_SIZE|{}DEFAULT_MAX_HEADER_SIZE[0]
+        final fun <get-DEFAULT_MAX_HEADER_SIZE>(): kotlin/Int // com.davils.konnect.ipc.server/Limits.DEFAULT_MAX_HEADER_SIZE.<get-DEFAULT_MAX_HEADER_SIZE>|<get-DEFAULT_MAX_HEADER_SIZE>(){}[0]
+    final const val DEFAULT_MAX_REQUESTS_PER_CONNECTION // com.davils.konnect.ipc.server/Limits.DEFAULT_MAX_REQUESTS_PER_CONNECTION|{}DEFAULT_MAX_REQUESTS_PER_CONNECTION[0]
+        final fun <get-DEFAULT_MAX_REQUESTS_PER_CONNECTION>(): kotlin/Int // com.davils.konnect.ipc.server/Limits.DEFAULT_MAX_REQUESTS_PER_CONNECTION.<get-DEFAULT_MAX_REQUESTS_PER_CONNECTION>|<get-DEFAULT_MAX_REQUESTS_PER_CONNECTION>(){}[0]
+    final const val DEFAULT_MAX_REQUEST_BODY_SIZE // com.davils.konnect.ipc.server/Limits.DEFAULT_MAX_REQUEST_BODY_SIZE|{}DEFAULT_MAX_REQUEST_BODY_SIZE[0]
+        final fun <get-DEFAULT_MAX_REQUEST_BODY_SIZE>(): kotlin/Long // com.davils.konnect.ipc.server/Limits.DEFAULT_MAX_REQUEST_BODY_SIZE.<get-DEFAULT_MAX_REQUEST_BODY_SIZE>|<get-DEFAULT_MAX_REQUEST_BODY_SIZE>(){}[0]
+    final const val DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS // com.davils.konnect.ipc.server/Limits.DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS|{}DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS[0]
+        final fun <get-DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS>(): kotlin/Long // com.davils.konnect.ipc.server/Limits.DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS.<get-DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS>|<get-DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS>(){}[0]
+    final const val MAX_CONNECTIONS // com.davils.konnect.ipc.server/Limits.MAX_CONNECTIONS|{}MAX_CONNECTIONS[0]
+        final fun <get-MAX_CONNECTIONS>(): kotlin/Int // com.davils.konnect.ipc.server/Limits.MAX_CONNECTIONS.<get-MAX_CONNECTIONS>|<get-MAX_CONNECTIONS>(){}[0]
+    final const val MAX_HEADER_SIZE // com.davils.konnect.ipc.server/Limits.MAX_HEADER_SIZE|{}MAX_HEADER_SIZE[0]
+        final fun <get-MAX_HEADER_SIZE>(): kotlin/Int // com.davils.konnect.ipc.server/Limits.MAX_HEADER_SIZE.<get-MAX_HEADER_SIZE>|<get-MAX_HEADER_SIZE>(){}[0]
+    final const val MAX_REQUESTS_PER_CONNECTION // com.davils.konnect.ipc.server/Limits.MAX_REQUESTS_PER_CONNECTION|{}MAX_REQUESTS_PER_CONNECTION[0]
+        final fun <get-MAX_REQUESTS_PER_CONNECTION>(): kotlin/Int // com.davils.konnect.ipc.server/Limits.MAX_REQUESTS_PER_CONNECTION.<get-MAX_REQUESTS_PER_CONNECTION>|<get-MAX_REQUESTS_PER_CONNECTION>(){}[0]
+    final const val MAX_REQUEST_BODY_SIZE // com.davils.konnect.ipc.server/Limits.MAX_REQUEST_BODY_SIZE|{}MAX_REQUEST_BODY_SIZE[0]
+        final fun <get-MAX_REQUEST_BODY_SIZE>(): kotlin/Long // com.davils.konnect.ipc.server/Limits.MAX_REQUEST_BODY_SIZE.<get-MAX_REQUEST_BODY_SIZE>|<get-MAX_REQUEST_BODY_SIZE>(){}[0]
+    final const val MAX_TIMEOUT_MILLIS // com.davils.konnect.ipc.server/Limits.MAX_TIMEOUT_MILLIS|{}MAX_TIMEOUT_MILLIS[0]
+        final fun <get-MAX_TIMEOUT_MILLIS>(): kotlin/Long // com.davils.konnect.ipc.server/Limits.MAX_TIMEOUT_MILLIS.<get-MAX_TIMEOUT_MILLIS>|<get-MAX_TIMEOUT_MILLIS>(){}[0]
+}
+
+final fun (com.davils.knot.shutdown/ShutdownPlanBuilder<*>).com.davils.konnect.ipc.server/ipcHttpServer(com.davils.konnect.ipc.server.http/IpcHttpServerEngine, kotlin.time/Duration = ..., kotlin/String = ...) // com.davils.konnect.ipc.server/ipcHttpServer|ipcHttpServer@com.davils.knot.shutdown.ShutdownPlanBuilder<*>(com.davils.konnect.ipc.server.http.IpcHttpServerEngine;kotlin.time.Duration;kotlin.String){}[0]
+final fun (com.davils.knot.shutdown/ShutdownPlanBuilder<*>).com.davils.konnect.ipc.server/ipcServer(com.davils.konnect.ipc.server/IpcServer, kotlin/String = ...) // com.davils.konnect.ipc.server/ipcServer|ipcServer@com.davils.knot.shutdown.ShutdownPlanBuilder<*>(com.davils.konnect.ipc.server.IpcServer;kotlin.String){}[0]
+final fun com.davils.konnect.ipc.server/ipcServer(kotlinx.coroutines/CoroutineDispatcher, kotlin/Function1<com.davils.konnect.ipc.server.builder/IpcServerBuilder, kotlin/Unit>): com.davils.konnect.ipc.server/IpcServer // com.davils.konnect.ipc.server/ipcServer|ipcServer(kotlinx.coroutines.CoroutineDispatcher;kotlin.Function1<com.davils.konnect.ipc.server.builder.IpcServerBuilder,kotlin.Unit>){}[0]

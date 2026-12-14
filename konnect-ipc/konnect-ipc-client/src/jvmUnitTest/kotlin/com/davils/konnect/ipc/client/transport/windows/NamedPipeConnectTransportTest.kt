@@ -28,7 +28,6 @@ import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.transport.windows.NamedPipeApi
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.NativeLibrary
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -39,7 +38,7 @@ private const val BUFFER: Int = 1024
 private val unreachable: String = "$SOCKET cannot be reached through a Windows named pipe"
 private const val MISSING: String = "the native named pipe library or the identity of the current user is missing"
 
-private fun transportOf(library: NativeLibrary<NamedPipeApi>): NamedPipeConnectTransport = NamedPipeConnectTransport(
+private fun transportOf(library: () -> NamedPipeApi?): NamedPipeConnectTransport = NamedPipeConnectTransport(
     library = library,
     dispatcher = immediate(),
     currentProcessId = FakeNamedPipeApi.CURRENT_PROCESS,
@@ -48,7 +47,7 @@ private fun transportOf(library: NativeLibrary<NamedPipeApi>): NamedPipeConnectT
 class NamedPipeConnectTransportTest : FunSpec({
     context("with the native library") {
         test("knows the current user and connects to a pipe that names the server") {
-            val transport = transportOf(NativeLibrary { FakeNamedPipeApi() })
+            val transport = transportOf { FakeNamedPipeApi() }
 
             val connected = transport.connect(HELPER, 1.seconds, BUFFER)
 
@@ -58,7 +57,7 @@ class NamedPipeConnectTransportTest : FunSpec({
         }
 
         test("cannot reach a unix socket") {
-            val connected = transportOf(NativeLibrary { FakeNamedPipeApi() }).connect(SOCKET, 1.seconds, BUFFER)
+            val connected = transportOf { FakeNamedPipeApi() }.connect(SOCKET, 1.seconds, BUFFER)
 
             connected.refusal() shouldBe IpcConnectResult.Unavailable(unreachable)
         }
@@ -66,7 +65,7 @@ class NamedPipeConnectTransportTest : FunSpec({
 
     context("without the native library") {
         test("is unavailable") {
-            val transport = transportOf(NativeLibrary { throw UnsatisfiedLinkError("missing") })
+            val transport = transportOf { null }
 
             val connected = transport.connect(HELPER, 1.seconds, BUFFER)
 

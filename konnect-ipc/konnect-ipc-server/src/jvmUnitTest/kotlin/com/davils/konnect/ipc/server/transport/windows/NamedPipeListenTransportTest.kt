@@ -30,8 +30,6 @@ import com.davils.konnect.ipc.server.outcome.IpcBindResult
 import com.davils.konnect.ipc.server.transport.ListenOutcome
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.NativeLibrary
-import com.davils.kore.core.platform.NativeLoader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -40,8 +38,8 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 
 private const val BUFFER: Int = 1024
 
-private fun transportOf(loader: NativeLoader<NamedPipeApi>): NamedPipeListenTransport = NamedPipeListenTransport(
-    library = NativeLibrary(loader),
+private fun transportOf(library: () -> NamedPipeApi?): NamedPipeListenTransport = NamedPipeListenTransport(
+    library = library,
     dispatcher = immediate(),
     currentProcessId = FakeNamedPipeApi.CURRENT_PROCESS,
 )
@@ -83,7 +81,7 @@ class NamedPipeListenTransportTest : FunSpec({
 
     context("without the native library") {
         test("is unavailable") {
-            val transport = transportOf { throw UnsatisfiedLinkError("missing") }
+            val transport = transportOf { null }
 
             val listened = transport.listen(
                 address = HELPER,

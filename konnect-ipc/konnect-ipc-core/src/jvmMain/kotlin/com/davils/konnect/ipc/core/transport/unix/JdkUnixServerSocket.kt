@@ -20,9 +20,12 @@ package com.davils.konnect.ipc.core.transport.unix
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
+import java.nio.channels.ClosedSelectorException
 import java.nio.channels.SelectionKey
 import java.nio.channels.Selector
 import java.nio.channels.ServerSocketChannel
+
+private const val NOT_LISTENING: String = "the server socket is closed"
 
 @DavilsPlatformBinding
 internal class JdkUnixServerSocket(private val channel: ServerSocketChannel) : UnixServerSocket {
@@ -33,12 +36,10 @@ internal class JdkUnixServerSocket(private val channel: ServerSocketChannel) : U
         channel.register(selector, SelectionKey.OP_ACCEPT)
     }
 
-    override fun accept(): UnixSocket? {
-        selector.select()
-        val selected = selector.selectedKeys()
-        selected.clear()
-        val accepted = channel.accept() ?: return null
-        return JdkUnixSocket(accepted)
+    override fun accept(): UnixSocket? = try {
+        whileOpen { selected() }
+    } catch (_: ClosedSelectorException) {
+        throw SocketClosedException(NOT_LISTENING)
     }
 
     override fun wakeup() {
@@ -48,5 +49,13 @@ internal class JdkUnixServerSocket(private val channel: ServerSocketChannel) : U
     override fun close() {
         selector.close()
         channel.close()
+    }
+
+    private fun selected(): UnixSocket? {
+        selector.select()
+        val keys = selector.selectedKeys()
+        keys.clear()
+        val accepted = channel.accept() ?: return null
+        return JdkUnixSocket(accepted)
     }
 }

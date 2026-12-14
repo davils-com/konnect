@@ -18,15 +18,13 @@
 
 package com.davils.konnect.testing.ipc
 
+import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.konnect.ipc.core.transport.windows.Win32Error
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.NativeResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import java.nio.ByteBuffer
-import java.util.concurrent.CountDownLatch
 
 private const val HANDLE: Long = 3L
 private const val SIZE: Int = 8
@@ -51,13 +49,15 @@ class FakeNamedPipeApiTest : FunSpec({
 
             opened.value shouldBe created.value + 1
             api.waitAvailable(PATH, timeoutMillis = 1) shouldBe NativeResult.success(0L)
-            api.write(HANDLE, ByteBuffer.allocateDirect(SIZE), SIZE) shouldBe NativeResult.success(SIZE.toLong())
+            api.write(handle = HANDLE, source = ByteArray(SIZE), offset = 0, length = SIZE) shouldBe
+                NativeResult.success(SIZE.toLong())
             api.written.single().size shouldBe SIZE
             api.awaitClient(HANDLE) shouldBe NativeResult.failure(Win32Error.OPERATION_ABORTED)
             api.read(
-                HANDLE,
-                ByteBuffer.allocateDirect(SIZE),
-                SIZE,
+                handle = HANDLE,
+                target = ByteArray(SIZE),
+                offset = 0,
+                length = SIZE,
             ) shouldBe NativeResult.failure(Win32Error.BROKEN_PIPE)
             api.created.single() shouldBe FakeCreatedPipe(PATH, securityDescriptor = SDDL, isFirstInstance = true)
             api.clientProcessId(HANDLE) shouldBe NativeResult.success(FakeNamedPipeApi.PEER_PROCESS)
@@ -87,10 +87,24 @@ class FakeNamedPipeApiTest : FunSpec({
             api.awaitClient(HANDLE) shouldBe NativeResult.success(0L)
             api.open(PATH) shouldBe NativeResult.fromEncoded(QUEUED)
             api.waitAvailable(PATH, timeoutMillis = 1) shouldBe NativeResult.failure(Win32Error.SEM_TIMEOUT)
-            api.write(HANDLE, ByteBuffer.allocateDirect(SIZE), 0) shouldBe NativeResult.success(0L)
-            api.write(HANDLE, ByteBuffer.allocateDirect(SIZE), SIZE) shouldBe NativeResult.failure(Win32Error.NO_DATA)
+            val target = ByteArray(SIZE)
+            api.write(handle = HANDLE, source = ByteArray(SIZE), offset = 0, length = 0) shouldBe
+                NativeResult.success(0L)
+            api.write(handle = HANDLE, source = ByteArray(SIZE), offset = 0, length = SIZE) shouldBe
+                NativeResult.failure(Win32Error.NO_DATA)
             api.emptyWrites shouldBe 1
-            api.read(HANDLE, ByteBuffer.allocateDirect(SIZE), SIZE) shouldBe NativeResult.success(2L)
+            api.read(handle = HANDLE, target = target, offset = 1, length = SIZE - 1) shouldBe
+                NativeResult.success(2L)
+            target.copyOfRange(fromIndex = 0, toIndex = 3).toList() shouldBe listOf<Byte>(0, 1, 2)
+        }
+
+        test("reads no more than the length it is asked for") {
+            val api = FakeNamedPipeApi()
+            api.queueInbound(ByteArray(SIZE) { index -> index.toByte() })
+            val target = ByteArray(SIZE)
+
+            api.read(handle = HANDLE, target = target, offset = SIZE - 2, length = 2) shouldBe NativeResult.success(2L)
+            target.copyOfRange(fromIndex = SIZE - 2, toIndex = SIZE).toList() shouldBe listOf<Byte>(0, 1)
         }
 
         test("reads the failure and the peer it was told") {
@@ -98,7 +112,8 @@ class FakeNamedPipeApiTest : FunSpec({
             api.readFailure = 0L
             api.peerProcessId = -Win32Error.ACCESS_DENIED
 
-            api.read(HANDLE, ByteBuffer.allocateDirect(SIZE), SIZE) shouldBe NativeResult.success(0L)
+            api.read(handle = HANDLE, target = ByteArray(SIZE), offset = 0, length = SIZE) shouldBe
+                NativeResult.success(0L)
             api.clientProcessId(HANDLE) shouldBe NativeResult.failure(Win32Error.ACCESS_DENIED)
         }
 
@@ -109,22 +124,23 @@ class FakeNamedPipeApiTest : FunSpec({
                     LONG_SID_PROCESS to "S-1-" + "1".repeat(SIZE),
                 ),
             )
-            val buffer = ByteBuffer.allocateDirect(FakeNamedPipeApi.CURRENT_SID.length * 2)
+            val buffer = CharArray(FakeNamedPipeApi.CURRENT_SID.length)
 
             api.processUserSid(FakeNamedPipeApi.CURRENT_PROCESS, buffer) shouldBe
                 NativeResult.success(FakeNamedPipeApi.CURRENT_SID.length.toLong())
-            api.processUserSid(LONG_SID_PROCESS, ByteBuffer.allocateDirect(SIZE)) shouldBe
+            buffer.concatToString() shouldBe FakeNamedPipeApi.CURRENT_SID
+            api.processUserSid(LONG_SID_PROCESS, CharArray(SIZE)) shouldBe
                 NativeResult.failure(INSUFFICIENT_BUFFER)
             api.processUserSid(FakeNamedPipeApi.PEER_PROCESS, buffer) shouldBe
                 NativeResult.failure(Win32Error.ACCESS_DENIED)
         }
 
         test("blocks until it is cancelled") {
-            val api = FakeNamedPipeApi(blocker = CountDownLatch(1))
+            val api = FakeNamedPipeApi(isBlocking = true)
 
             api.cancel(HANDLE)
 
-            api.read(HANDLE, ByteBuffer.allocateDirect(SIZE), SIZE) shouldBe
+            api.read(handle = HANDLE, target = ByteArray(SIZE), offset = 0, length = SIZE) shouldBe
                 NativeResult.failure(Win32Error.OPERATION_ABORTED)
             api.awaitClient(HANDLE) shouldBe NativeResult.failure(Win32Error.OPERATION_ABORTED)
             api.cancelled shouldContain HANDLE

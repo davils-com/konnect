@@ -16,16 +16,17 @@
 
 package com.davils.konnect.ipc.server.http.fixture
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.toNioPath
 import java.io.ByteArrayOutputStream
 import java.net.UnixDomainSocketAddress
 import java.nio.ByteBuffer
 import java.nio.channels.SocketChannel
-import java.nio.file.Path
 
 private const val BUFFER: Int = 4096
 
-internal class RawSocket(path: Path) : AutoCloseable {
-    private val channel: SocketChannel = SocketChannel.open(UnixDomainSocketAddress.of(path))
+internal class RawSocket(path: FilePath) : AutoCloseable {
+    private val channel: SocketChannel = SocketChannel.open(UnixDomainSocketAddress.of(path.toNioPath()))
 
     fun send(text: String) {
         val buffer = ByteBuffer.wrap(text.encodeToByteArray())

@@ -16,6 +16,7 @@
 
 package com.davils.konnect.ipc.server
 
+import com.davils.katalog.files.toFilePath
 import com.davils.knot.shutdown.ShutdownPhase
 import com.davils.knot.shutdown.shutdown
 import com.davils.konnect.ipc.core.address.IpcAddress
@@ -57,7 +58,7 @@ private val threads: ExecutorCoroutineDispatcher = Executors.newSingleThreadExec
 
 private fun unboundServer(): IpcServer {
     val directory = Files.createTempDirectory("konnect-shutdown")
-    return ipcServer(threads) { address = IpcAddress.UnixSocket(directory.resolve("s.sock")) }
+    return ipcServer(threads) { address = IpcAddress.UnixSocket(directory.resolve("s.sock").toFilePath()) }
 }
 
 class IpcShutdownsTest : FunSpec({

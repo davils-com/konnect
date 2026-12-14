@@ -18,38 +18,38 @@
 
 package com.davils.konnect.ipc.server.transport.unix
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.Permissions
 import com.davils.konnect.ipc.core.transport.unix.UnixServerSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.testing.ipc.FakeUnixSocketApi
 import com.davils.kore.core.annotation.DavilsInternal
 import java.io.IOException
-import java.nio.file.Path
-import java.nio.file.attribute.PosixFilePermission
 
 internal class RecordingUnixSocketApi(
     val fake: FakeUnixSocketApi = FakeUnixSocketApi(),
-    private val owners: Map<Path, String> = emptyMap(),
-    private val restrictFailures: Set<Path> = emptySet(),
+    private val owners: Map<FilePath, String> = emptyMap(),
+    private val restrictFailures: Set<FilePath> = emptySet(),
     private val onBind: (FakeUnixSocketApi) -> Unit = {},
 ) : UnixSocketApi by fake {
     val operations: MutableList<String> = mutableListOf()
 
-    override fun owner(path: Path): String = owners[path] ?: fake.owner(path)
+    override fun owner(path: FilePath): String = owners[path] ?: fake.owner(path)
 
-    override fun restrict(path: Path, permissions: Set<PosixFilePermission>) {
+    override fun restrict(path: FilePath, permissions: Permissions) {
         operations += "restrict $path"
         if (path in restrictFailures) throw IOException("denied")
         fake.restrict(path, permissions)
     }
 
-    override fun bind(path: Path): UnixServerSocket {
+    override fun bind(path: FilePath): UnixServerSocket {
         operations += "bind $path"
         val server = fake.bind(path)
         onBind(fake)
         return server
     }
 
-    override fun move(source: Path, target: Path) {
+    override fun move(source: FilePath, target: FilePath) {
         operations += "move $source $target"
         fake.move(source, target)
     }

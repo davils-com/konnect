@@ -18,60 +18,69 @@
 
 package com.davils.konnect.ipc.client.transport
 
+import com.davils.knot.platform.Host
+import com.davils.knot.platform.HostSystem
 import com.davils.konnect.ipc.client.IpcConnectResult
 import com.davils.konnect.ipc.client.fixture.HELPER
 import com.davils.konnect.ipc.client.fixture.refusal
 import com.davils.konnect.ipc.client.transport.unix.UnixConnectTransport
 import com.davils.konnect.ipc.client.transport.windows.NamedPipeConnectTransport
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.HostPlatform
-import com.davils.kore.core.platform.OperatingSystem
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlin.time.Duration.Companion.seconds
 
 private const val BUFFER: Int = 1024
-private const val X64: String = "amd64"
 
 class ConnectTransportsTest : FunSpec({
     context("the transport of a platform") {
         test("is a named pipe on windows") {
-            val windows = HostPlatform.of(osName = "Windows 11", osArch = X64)
-
-            val transport = ConnectTransports.forPlatform(windows, StandardTestDispatcher())
+            val transport = ConnectTransports.forPlatform(HostSystem.Windows, StandardTestDispatcher())
 
             transport.shouldBeInstanceOf<NamedPipeConnectTransport>()
         }
 
         test("is a unix domain socket on linux, macos and freebsd") {
-            listOf("Linux" to X64, "Mac OS X" to "aarch64", "FreeBSD" to X64).forEach { (system, arch) ->
-                val platform = HostPlatform.of(osName = system, osArch = arch)
-
-                val transport = ConnectTransports.forPlatform(platform, StandardTestDispatcher())
+            listOf(HostSystem.Linux, HostSystem.MacOs, HostSystem.FreeBsd).forEach { system ->
+                val transport = ConnectTransports.forPlatform(system, StandardTestDispatcher())
 
                 transport.shouldBeInstanceOf<UnixConnectTransport>()
             }
         }
 
+        test("is unsupported where the platform offers no unix domain sockets") {
+            val transport = ConnectTransports.forPlatform(
+                system = HostSystem.Linux,
+                dispatcher = StandardTestDispatcher(),
+                unixSockets = null,
+            )
+
+            transport shouldBe UnsupportedConnectTransport
+        }
+
         test("of the running platform is known") {
             val transport = ConnectTransports.forCurrentPlatform(StandardTestDispatcher())
-            val isWindows = HostPlatform.current()?.operatingSystem == OperatingSystem.Windows
+            val isWindows = Host.current.system == HostSystem.Windows
 
             if (isWindows) transport.shouldBeInstanceOf<NamedPipeConnectTransport>()
             if (!isWindows) transport.shouldBeInstanceOf<UnixConnectTransport>()
         }
     }
 
-    context("an unknown platform") {
+    context("an unknown or unsupported platform") {
         test("offers no local connections") {
-            val transport = ConnectTransports.forPlatform(platform = null, dispatcher = StandardTestDispatcher())
+            listOf(HostSystem.Unknown, HostSystem.Android, HostSystem.Ios, HostSystem.ChromeOs).forEach { system ->
+                val transport = ConnectTransports.forPlatform(system = system, dispatcher = StandardTestDispatcher())
 
-            val connected = transport.connect(HELPER, 1.seconds, BUFFER)
+                val connected = transport.connect(HELPER, 1.seconds, BUFFER)
 
-            transport.currentUser.shouldBeNull()
-            connected.refusal().shouldBeInstanceOf<IpcConnectResult.Unavailable>()
+                transport shouldBe UnsupportedConnectTransport
+                transport.currentUser.shouldBeNull()
+                connected.refusal().shouldBeInstanceOf<IpcConnectResult.Unavailable>()
+            }
         }
     }
 })

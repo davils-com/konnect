@@ -18,16 +18,17 @@
 
 package com.davils.konnect.ipc.core.transport.environment
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.toFilePath
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
 import com.davils.kore.core.processVariable
-import java.nio.file.Path
 
 @DavilsPlatformBinding
 internal object SystemIpcEnvironment : IpcEnvironment {
     override val userName: String get() = System.getProperty("user.name").orEmpty()
 
-    override val temporaryDirectory: Path get() = Path.of(System.getProperty("java.io.tmpdir"))
+    override val temporaryDirectory: FilePath get() = System.getProperty("java.io.tmpdir").toFilePath()
 
     override fun variable(name: String): String? = processVariable(name)
 }

@@ -18,6 +18,8 @@
 
 package com.davils.konnect.ipc.server.transport
 
+import com.davils.knot.platform.Host
+import com.davils.knot.platform.HostSystem
 import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.server.fixture.HELPER
 import com.davils.konnect.ipc.server.fixture.RecordingListenLog
@@ -26,7 +28,6 @@ import com.davils.konnect.ipc.server.outcome.IpcBindResult
 import com.davils.konnect.ipc.server.transport.unix.UnixListenTransport
 import com.davils.konnect.ipc.server.transport.windows.NamedPipeListenTransport
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.HostPlatform
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -38,44 +39,53 @@ private const val BUFFER: Int = 1024
 class ListenTransportsTest : FunSpec({
     context("the transport of a platform") {
         test("is a named pipe on windows") {
-            val windows = HostPlatform.of(osName = "Windows 11", osArch = "amd64")
-
-            val transport = ListenTransports.forPlatform(windows, StandardTestDispatcher())
+            val transport = ListenTransports.forPlatform(HostSystem.Windows, StandardTestDispatcher())
 
             transport.shouldBeInstanceOf<NamedPipeListenTransport>()
         }
 
         test("is a unix domain socket on linux, macos and freebsd") {
-            listOf("Linux", "Mac OS X", "FreeBSD").forEach { system ->
-                val platform = HostPlatform.of(osName = system, osArch = "aarch64")
-
-                val transport = ListenTransports.forPlatform(platform, StandardTestDispatcher())
+            listOf(HostSystem.Linux, HostSystem.MacOs, HostSystem.FreeBsd).forEach { system ->
+                val transport = ListenTransports.forPlatform(system, StandardTestDispatcher())
 
                 transport.shouldBeInstanceOf<UnixListenTransport>()
             }
         }
 
+        test("is unsupported where the platform offers no unix domain sockets") {
+            val transport = ListenTransports.forPlatform(
+                system = HostSystem.Linux,
+                dispatcher = StandardTestDispatcher(),
+                unixSockets = null,
+            )
+
+            transport shouldBe UnsupportedListenTransport
+        }
+
         test("of the running platform is the one of its operating system") {
             val current = ListenTransports.forCurrentPlatform(StandardTestDispatcher())
-            val expected = ListenTransports.forPlatform(HostPlatform.current(), StandardTestDispatcher())
+            val expected = ListenTransports.forPlatform(Host.current.system, StandardTestDispatcher())
 
             current::class shouldBe expected::class
         }
     }
 
-    context("an unknown platform") {
+    context("an unknown or unsupported platform") {
         test("offers no local connections") {
-            val transport = ListenTransports.forPlatform(platform = null, dispatcher = StandardTestDispatcher())
+            listOf(HostSystem.Unknown, HostSystem.Android, HostSystem.Ios, HostSystem.ChromeOs).forEach { system ->
+                val transport = ListenTransports.forPlatform(system = system, dispatcher = StandardTestDispatcher())
 
-            val listened = transport.listen(
-                address = HELPER,
-                access = IpcAccess.CURRENT_USER,
-                bufferSize = BUFFER,
-                log = RecordingListenLog(),
-            )
+                val listened = transport.listen(
+                    address = HELPER,
+                    access = IpcAccess.CURRENT_USER,
+                    bufferSize = BUFFER,
+                    log = RecordingListenLog(),
+                )
 
-            transport.currentUser.shouldBeNull()
-            listened.refusal().shouldBeInstanceOf<IpcBindResult.Unavailable>()
+                transport shouldBe UnsupportedListenTransport
+                transport.currentUser.shouldBeNull()
+                listened.refusal().shouldBeInstanceOf<IpcBindResult.Unavailable>()
+            }
         }
     }
 })

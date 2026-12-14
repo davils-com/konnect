@@ -26,6 +26,9 @@ kreate {
 
 dependencies {
     commonMainApi(project(":konnect-internet-protocol"))
-    jvmMainApi(project(":konnect-ipc:konnect-ipc-core"))
-    jvmMainApi(project(":konnect-ipc:konnect-ipc-client"))
+}
+
+configurations.matching { configuration -> configuration.name == "jvmAndNativeMainApi" }.configureEach {
+    dependencies.add(project.dependencies.create(project(":konnect-ipc:konnect-ipc-core")))
+    dependencies.add(project.dependencies.create(project(":konnect-ipc:konnect-ipc-client")))
 }

@@ -21,6 +21,7 @@ package com.davils.konnect.ipc.server.transport.windows
 import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.access.ipcAccess
+import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.konnect.ipc.core.transport.windows.PipeIdentity
 import com.davils.konnect.ipc.core.transport.windows.Win32Error
 import com.davils.konnect.ipc.server.fixture.immediate
@@ -28,7 +29,6 @@ import com.davils.konnect.ipc.server.outcome.IpcBindResult
 import com.davils.konnect.ipc.server.transport.ListenOutcome
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.NativeResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

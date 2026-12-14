@@ -16,6 +16,7 @@
 
 package com.davils.konnect.ipc.server.fixture
 
+import com.davils.katalog.files.toFilePath
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
 import java.nio.file.Files
@@ -30,7 +31,7 @@ internal fun socketPath(): Path {
     return directory.resolve("s.sock")
 }
 
-internal fun socketAddress(): IpcAddress.UnixSocket = IpcAddress.UnixSocket(socketPath())
+internal fun socketAddress(): IpcAddress.UnixSocket = IpcAddress.UnixSocket(socketPath().toFilePath())
 
 internal fun uniqueAddress(): IpcAddress.Named {
     val bytes = ByteArray(SUFFIX_BYTES)

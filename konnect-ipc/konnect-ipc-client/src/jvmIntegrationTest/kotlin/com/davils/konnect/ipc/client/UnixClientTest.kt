@@ -18,6 +18,7 @@
 
 package com.davils.konnect.ipc.client
 
+import com.davils.katalog.files.toNioPath
 import com.davils.konnect.ipc.client.fixture.isUnix
 import com.davils.konnect.ipc.client.fixture.socketPath
 import com.davils.konnect.ipc.client.fixture.withThreads
@@ -43,7 +44,7 @@ private val message: ByteArray = byteArrayOf(1, 2, 3)
 
 private fun listeningAt(address: IpcAddress.UnixSocket): ServerSocketChannel {
     val server = ServerSocketChannel.open(StandardProtocolFamily.UNIX)
-    server.bind(UnixDomainSocketAddress.of(address.path))
+    server.bind(UnixDomainSocketAddress.of(address.path.toNioPath()))
     return server
 }
 

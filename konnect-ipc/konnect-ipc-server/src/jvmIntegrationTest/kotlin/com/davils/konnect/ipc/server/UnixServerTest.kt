@@ -18,6 +18,8 @@
 
 package com.davils.konnect.ipc.server
 
+import com.davils.katalog.files.FilePath
+import com.davils.katalog.files.toNioPath
 import com.davils.konnect.ipc.core.IpcPlatform
 import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.access.IpcUser
@@ -70,24 +72,30 @@ private fun serverAt(
     this.access = access
 }
 
-private fun Path.staged(): List<Path> = parent.listDirectoryEntries(".konnect-*")
+private fun FilePath.staged(): List<Path> {
+    val directory = toNioPath().parent
+    return directory.listDirectoryEntries(".konnect-*")
+}
 
-private fun permissionsOf(path: Path): Set<PosixFilePermission> = Files.getPosixFilePermissions(path)
+private fun permissionsOf(path: FilePath): Set<PosixFilePermission> = Files.getPosixFilePermissions(path.toNioPath())
 
-private fun connectedTo(path: Path): SocketChannel = SocketChannel.open(UnixDomainSocketAddress.of(path))
+private fun connectedTo(path: FilePath): SocketChannel {
+    val address = UnixDomainSocketAddress.of(path.toNioPath())
+    return SocketChannel.open(address)
+}
 
 private fun SocketChannel.send(bytes: ByteArray) {
     write(ByteBuffer.wrap(bytes))
 }
 
-private fun permissionsOrNull(path: Path): Set<PosixFilePermission>? = try {
+private fun permissionsOrNull(path: FilePath): Set<PosixFilePermission>? = try {
     permissionsOf(path)
 } catch (_: NoSuchFileException) {
     null
 }
 
 @OptIn(ExperimentalAtomicApi::class)
-private suspend fun watchedWhileBound(path: Path, dispatcher: CoroutineDispatcher): Set<Set<PosixFilePermission>> {
+private suspend fun watchedWhileBound(path: FilePath, dispatcher: CoroutineDispatcher): Set<Set<PosixFilePermission>> {
     val seen: MutableSet<Set<PosixFilePermission>> = ConcurrentHashMap.newKeySet()
     val watching = AtomicBoolean(true)
     val watcher = Thread {
@@ -118,7 +126,7 @@ class UnixServerTest : FunSpec({
                 server.close()
             }
 
-            Files.exists(address.path) shouldBe false
+            Files.exists(address.path.toNioPath()) shouldBe false
             address.path.staged().shouldBeEmpty()
         }
 
@@ -169,7 +177,7 @@ class UnixServerTest : FunSpec({
         test("refuses a second server and takes over a socket left behind") {
             val address = socketAddress()
             val stale = ServerSocketChannel.open(StandardProtocolFamily.UNIX)
-            stale.bind(UnixDomainSocketAddress.of(address.path))
+            stale.bind(UnixDomainSocketAddress.of(address.path.toNioPath()))
             stale.close()
 
             withThreads { dispatcher ->

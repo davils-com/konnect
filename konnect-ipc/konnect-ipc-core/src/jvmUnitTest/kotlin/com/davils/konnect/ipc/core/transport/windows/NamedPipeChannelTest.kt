@@ -24,6 +24,7 @@ import com.davils.konnect.ipc.core.fixture.alicePeer
 import com.davils.konnect.ipc.core.fixture.immediate
 import com.davils.konnect.ipc.core.fixture.withThreads
 import com.davils.konnect.ipc.core.transport.IpcChannelRead
+import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.assertions.throwables.shouldThrow
@@ -32,7 +33,6 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.CountDownLatch
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val HANDLE: Long = 5L
@@ -42,7 +42,7 @@ private const val MESSAGE: Int = BUFFER * 2 + 2
 private const val WAIT_MILLIS: Int = 50
 private const val UNEXPECTED: Long = 87L
 
-private fun channelOf(api: FakeNamedPipeApi, dispatcher: CoroutineDispatcher = immediate()) = NamedPipeChannel(
+private fun channelOf(api: NamedPipeApi, dispatcher: CoroutineDispatcher = immediate()) = NamedPipeChannel(
     api = api,
     handle = PipeHandle(api, HANDLE),
     peer = alicePeer,
@@ -80,9 +80,11 @@ class NamedPipeChannelTest : FunSpec({
             target.toList() shouldBe listOf<Byte>(0, 1, 2, 0)
         }
 
-        test("never copies more than was asked for") {
-            val api = FakeNamedPipeApi()
-            api.queueInbound(byteArrayOf(1, 2, TARGET.toByte()))
+        test("never reports more than was asked for, even when the library does") {
+            val api = object : NamedPipeApi by FakeNamedPipeApi() {
+                override fun read(handle: Long, target: ByteArray, offset: Int, length: Int): NativeResult =
+                    NativeResult.success(length + 1L)
+            }
             val target = ByteArray(2)
 
             channelOf(api).read(target, offset = 0, length = 2) shouldBe IpcChannelRead.Read(2)
@@ -108,7 +110,7 @@ class NamedPipeChannelTest : FunSpec({
         }
 
         test("cancels the pending read when the caller gives up") {
-            val api = FakeNamedPipeApi(blocker = CountDownLatch(1))
+            val api = FakeNamedPipeApi(isBlocking = true)
 
             withThreads { dispatcher ->
                 withTimeoutOrNull(WAIT_MILLIS.milliseconds) {

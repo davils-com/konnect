@@ -28,6 +28,7 @@ import com.davils.konnect.ipc.client.transport.ConnectOutcome
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.connection.IpcSystemError
+import com.davils.konnect.ipc.core.transport.unix.ConnectionRefusedException
 import com.davils.konnect.testing.ipc.FakeIpcEnvironment
 import com.davils.konnect.testing.ipc.FakeUnixSocket
 import com.davils.konnect.testing.ipc.FakeUnixSocketApi
@@ -38,7 +39,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import java.io.IOException
-import java.net.ConnectException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
@@ -88,7 +88,7 @@ class UnixConnectTransportTest : FunSpec({
         test("does not find a missing or silent socket") {
             val silent = FakeUnixSocketApi(
                 existing = setOf(HELPER_SOCKET),
-                connecting = { throw ConnectException("no") },
+                connecting = { throw ConnectionRefusedException("no") },
             )
 
             transportOf(FakeUnixSocketApi()).refusalOf() shouldBe IpcConnectResult.NotFound

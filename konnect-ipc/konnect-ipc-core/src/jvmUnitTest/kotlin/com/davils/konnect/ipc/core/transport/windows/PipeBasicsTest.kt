@@ -27,13 +27,12 @@ import com.davils.konnect.ipc.core.address.IpcScope
 import com.davils.konnect.ipc.core.fixture.HELPER
 import com.davils.konnect.ipc.core.fixture.HELPER_NAME
 import com.davils.konnect.ipc.core.fixture.SOCKET_PATH
+import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.NativeResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import java.nio.ByteBuffer
 
 private const val HANDLE: Long = 7L
 private const val UNKNOWN_PROCESS: Long = 300L
@@ -113,7 +112,7 @@ class PipeBasicsTest : FunSpec({
 
         test("are unknown when the library reports more characters than the limit") {
             val lying = object : PipeIdentityApi by FakeNamedPipeApi() {
-                override fun processUserSid(processId: Long, buffer: ByteBuffer): NativeResult =
+                override fun processUserSid(processId: Long, target: CharArray): NativeResult =
                     NativeResult.success(Limits.MAX_SID_LENGTH + 1L)
             }
 

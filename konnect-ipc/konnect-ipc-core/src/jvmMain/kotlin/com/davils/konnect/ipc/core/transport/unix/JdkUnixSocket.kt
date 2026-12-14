@@ -22,7 +22,10 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
 import jdk.net.ExtendedSocketOptions
 import java.nio.ByteBuffer
+import java.nio.channels.ClosedChannelException
 import java.nio.channels.SocketChannel
+
+private const val CLOSED: String = "the socket is closed"
 
 @DavilsPlatformBinding
 internal class JdkUnixSocket(private val channel: SocketChannel) : UnixSocket {
@@ -31,15 +34,25 @@ internal class JdkUnixSocket(private val channel: SocketChannel) : UnixSocket {
         return credentials.user().name
     }
 
-    override fun read(buffer: ByteBuffer): Int = channel.read(buffer)
+    override fun read(target: ByteArray, offset: Int, length: Int): Int = whileOpen {
+        channel.read(ByteBuffer.wrap(target, offset, length))
+    }
 
-    override fun write(buffer: ByteBuffer): Int = channel.write(buffer)
+    override fun write(source: ByteArray, offset: Int, length: Int): Int = whileOpen {
+        channel.write(ByteBuffer.wrap(source, offset, length))
+    }
 
     override fun shutdownOutput() {
-        channel.shutdownOutput()
+        whileOpen { channel.shutdownOutput() }
     }
 
     override fun close() {
         channel.close()
     }
+}
+
+internal inline fun <T> whileOpen(call: () -> T): T = try {
+    call()
+} catch (_: ClosedChannelException) {
+    throw SocketClosedException(CLOSED)
 }

@@ -36,9 +36,9 @@ public final class com/davils/konnect/testing/ipc/FakeIpcEnvironment : com/davil
 	public static final field Companion Lcom/davils/konnect/testing/ipc/FakeIpcEnvironment$Companion;
 	public static final field USER Ljava/lang/String;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun getTemporaryDirectory ()Ljava/nio/file/Path;
+	public fun <init> (Ljava/lang/String;Lcom/davils/katalog/files/FilePath;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/katalog/files/FilePath;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getTemporaryDirectory ()Lcom/davils/katalog/files/FilePath;
 	public fun getUserName ()Ljava/lang/String;
 	public fun variable (Ljava/lang/String;)Ljava/lang/String;
 }
@@ -53,13 +53,13 @@ public final class com/davils/konnect/testing/ipc/FakeNamedPipeApi : com/davils/
 	public static final field PEER_PROCESS J
 	public static final field PEER_SID Ljava/lang/String;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/Map;Ljava/util/concurrent/CountDownLatch;)V
-	public synthetic fun <init> (Ljava/util/Map;Ljava/util/concurrent/CountDownLatch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun awaitClient-w_atutw (J)J
-	public fun cancel-w_atutw (J)J
-	public fun clientProcessId-w_atutw (J)J
-	public fun close-w_atutw (J)J
-	public fun createServer-wO_Lt_s (Ljava/lang/String;Ljava/lang/String;IZ)J
+	public fun <init> (Ljava/util/Map;Z)V
+	public synthetic fun <init> (Ljava/util/Map;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun awaitClient-zh0txNM (J)J
+	public fun cancel-zh0txNM (J)J
+	public fun clientProcessId-zh0txNM (J)J
+	public fun close-zh0txNM (J)J
+	public fun createServer-wIw0T1M (Ljava/lang/String;Ljava/lang/String;IZ)J
 	public final fun getCancelled ()Ljava/util/List;
 	public final fun getClosed ()Ljava/util/List;
 	public final fun getCreated ()Ljava/util/List;
@@ -67,20 +67,20 @@ public final class com/davils/konnect/testing/ipc/FakeNamedPipeApi : com/davils/
 	public final fun getPeerProcessId ()J
 	public final fun getReadFailure ()J
 	public final fun getWritten ()Ljava/util/List;
-	public fun open-w_atutw (Ljava/lang/String;)J
-	public fun processUserSid-FQ2NHso (JLjava/nio/ByteBuffer;)J
+	public fun open-zh0txNM (Ljava/lang/String;)J
+	public fun processUserSid-fEXSPJE (J[C)J
 	public final fun queueAwait (J)V
 	public final fun queueCreate (J)V
 	public final fun queueInbound ([B)V
 	public final fun queueOpen (J)V
 	public final fun queueWait (J)V
 	public final fun queueWrite (J)V
-	public fun read-eVNaBR8 (JLjava/nio/ByteBuffer;I)J
-	public fun serverProcessId-w_atutw (J)J
+	public fun read-wIw0T1M (J[BII)J
+	public fun serverProcessId-zh0txNM (J)J
 	public final fun setPeerProcessId (J)V
 	public final fun setReadFailure (J)V
-	public fun waitAvailable-FQ2NHso (Ljava/lang/String;I)J
-	public fun write-eVNaBR8 (JLjava/nio/ByteBuffer;I)J
+	public fun waitAvailable-fEXSPJE (Ljava/lang/String;I)J
+	public fun write-wIw0T1M (J[BII)J
 }
 
 public final class com/davils/konnect/testing/ipc/FakeNamedPipeApi$Companion {
@@ -106,28 +106,28 @@ public final class com/davils/konnect/testing/ipc/FakeUnixSocket : com/davils/ko
 	public final fun getWritten ()I
 	public final fun isOutputShut ()Z
 	public fun peerUser ()Ljava/lang/String;
-	public fun read (Ljava/nio/ByteBuffer;)I
+	public fun read ([BII)I
 	public fun shutdownOutput ()V
-	public fun write (Ljava/nio/ByteBuffer;)I
+	public fun write ([BII)I
 }
 
 public final class com/davils/konnect/testing/ipc/FakeUnixSocketApi : com/davils/konnect/ipc/core/transport/unix/UnixSocketApi {
 	public fun <init> ()V
 	public fun <init> (Ljava/util/Set;Ljava/lang/String;ZLjava/io/IOException;Ljava/io/IOException;Ljava/io/IOException;Ljava/io/IOException;Lkotlin/jvm/functions/Function1;Lcom/davils/konnect/testing/ipc/FakeUnixServerSocket;)V
 	public synthetic fun <init> (Ljava/util/Set;Ljava/lang/String;ZLjava/io/IOException;Ljava/io/IOException;Ljava/io/IOException;Ljava/io/IOException;Lkotlin/jvm/functions/Function1;Lcom/davils/konnect/testing/ipc/FakeUnixServerSocket;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun bind (Ljava/nio/file/Path;)Lcom/davils/konnect/ipc/core/transport/unix/UnixServerSocket;
-	public fun connect (Ljava/nio/file/Path;)Lcom/davils/konnect/ipc/core/transport/unix/UnixSocket;
-	public fun createDirectories (Ljava/nio/file/Path;)V
-	public fun delete (Ljava/nio/file/Path;)V
-	public fun exists (Ljava/nio/file/Path;)Z
+	public fun bind (Lcom/davils/katalog/files/FilePath;)Lcom/davils/konnect/ipc/core/transport/unix/UnixServerSocket;
+	public fun connect (Lcom/davils/katalog/files/FilePath;)Lcom/davils/konnect/ipc/core/transport/unix/UnixSocket;
+	public fun createDirectories (Lcom/davils/katalog/files/FilePath;)V
+	public fun delete (Lcom/davils/katalog/files/FilePath;)V
+	public fun exists (Lcom/davils/katalog/files/FilePath;)Z
 	public final fun getDeleted ()Ljava/util/List;
 	public final fun getMoved ()Ljava/util/List;
 	public final fun getPermissions ()Ljava/util/Map;
 	public final fun getServer ()Lcom/davils/konnect/testing/ipc/FakeUnixServerSocket;
-	public fun isWritable (Ljava/nio/file/Path;)Z
-	public fun move (Ljava/nio/file/Path;Ljava/nio/file/Path;)V
-	public fun owner (Ljava/nio/file/Path;)Ljava/lang/String;
-	public fun restrict (Ljava/nio/file/Path;Ljava/util/Set;)V
+	public fun isWritable (Lcom/davils/katalog/files/FilePath;)Z
+	public fun move (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/FilePath;)V
+	public fun owner (Lcom/davils/katalog/files/FilePath;)Ljava/lang/String;
+	public fun restrict (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/Permissions;)V
 }
 
 public final class com/davils/konnect/testing/ipc/ScriptedChannel : com/davils/konnect/ipc/core/transport/IpcChannel {

@@ -16,6 +16,7 @@
 
 package com.davils.konnect.ipc.core.address
 
+import com.davils.katalog.files.FilePath
 import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.fixture.ROOT
 import com.davils.konnect.ipc.core.fixture.hostileText
@@ -24,8 +25,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.property.checkAll
-import java.nio.file.InvalidPathException
-import java.nio.file.Path
 
 private const val CASES: Int = 1_000
 private val NAME_ALPHABET: Regex = Regex("[a-z0-9._-]+")
@@ -96,8 +95,7 @@ class IpcAddressPropertyTest : FunSpec({
     }
 })
 
-private fun pathOrNull(text: String): Path? = try {
-    ROOT.resolve(text)
-} catch (_: InvalidPathException) {
-    null
+private fun pathOrNull(text: String): FilePath? {
+    val relative = FilePath.parseOrNull(text, ROOT.style) ?: return null
+    return ROOT.resolve(relative)
 }

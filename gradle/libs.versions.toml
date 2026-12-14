@@ -45,6 +45,8 @@ kollect-core = { module = "com.davils:kollect-core", version.ref = "kollect" }
 kontinuity-retry = { module = "com.davils:kontinuity-retry", version.ref = "kontinuity" }
 
 # knot
+katalog-files = { module = "com.davils:katalog-files", version.ref = "katalog" }
+knot-platform = { module = "com.davils:knot-platform", version.ref = "knot" }
 knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
 
 # coroutines

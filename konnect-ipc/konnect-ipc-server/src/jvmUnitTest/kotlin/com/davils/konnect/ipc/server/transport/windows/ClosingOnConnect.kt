@@ -18,10 +18,10 @@
 
 package com.davils.konnect.ipc.server.transport.windows
 
+import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.konnect.ipc.core.transport.windows.NamedPipeApi
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.platform.NativeResult
 
 internal class ClosingOnConnect(private val fake: FakeNamedPipeApi, private val onConnect: () -> Unit) :
     NamedPipeApi by fake {
