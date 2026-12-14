@@ -36,7 +36,7 @@ internal enum class ResponseFraming(val hasBody: Boolean, val isDelimited: Boole
                 Chunked to isChunked,
                 Fixed to headers.contains(HttpHeaders.ContentLength),
             )
-            val choice = choices.firstOrNull { (_, applies) -> applies } ?: return UntilClose
+            val choice = choices.firstOrNull { [_, applies] -> applies } ?: return UntilClose
             return choice.first
         }
     }

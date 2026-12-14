@@ -55,7 +55,7 @@ private val parsers: Map<String, (String) -> Any> = mapOf(
 class IpHostileTextTest : FunSpec({
     context("every parser") {
         test("never carries the input into a message") {
-            parsers.forEach { (name, parse) ->
+            parsers.forEach { [name, parse] ->
                 withClue(name) {
                     checkAll(CASES, hostileText) { text ->
                         val failure = runCatching { parse(text) }.exceptionOrNull()
@@ -70,7 +70,7 @@ class IpHostileTextTest : FunSpec({
             val longIpv4 = "1." + "1".repeat(CoreLimits.MAX_TEXT_LENGTH)
             val longRange = "192.0.2.1" + " ".repeat(CoreLimits.MAX_TEXT_LENGTH) + "-192.0.2.9"
 
-            parsers.forEach { (name, parse) ->
+            parsers.forEach { [name, parse] ->
                 withClue(name) {
                     val failure = shouldThrow<IllegalArgumentException> { parse(longIpv4) }
 

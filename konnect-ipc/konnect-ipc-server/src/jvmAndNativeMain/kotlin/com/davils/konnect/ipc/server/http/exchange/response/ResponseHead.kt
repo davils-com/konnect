@@ -33,7 +33,7 @@ internal object ResponseHead {
         val builder = RequestResponseBuilder()
         try {
             builder.responseLine(VERSION, status.value, status.description)
-            headers.entries().forEach { (name, values) ->
+            headers.entries().forEach { [name, values] ->
                 lines(builder = builder, name = name, values = values, isClosing = closes)
             }
             if (closes) builder.headerLine(name = HttpHeaders.Connection, value = CLOSE)

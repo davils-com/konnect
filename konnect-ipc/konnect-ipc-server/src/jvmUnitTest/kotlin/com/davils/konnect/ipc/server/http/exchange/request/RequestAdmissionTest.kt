@@ -27,7 +27,7 @@ private const val LENGTH: String = "Content-Length"
 private const val FOUR: Long = 4
 
 private fun headOf(vararg headers: Pair<String, String>, version: String = "HTTP/1.1"): RequestHead {
-    val built = Headers.build { headers.forEach { (name, value) -> append(name, value) } }
+    val built = Headers.build { headers.forEach { [name, value] -> append(name, value) } }
     return RequestHead(method = HttpMethod.Post, uri = "/", version = version, headers = built)
 }
 

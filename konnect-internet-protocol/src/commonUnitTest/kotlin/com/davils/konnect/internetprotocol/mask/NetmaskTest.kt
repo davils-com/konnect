@@ -45,7 +45,7 @@ private val ipv4Masks: Map<String, Int> = mapOf(
 class NetmaskTest : FunSpec({
     context("IPv4") {
         test("reads every contiguous mask with its prefix length") {
-            ipv4Masks.forEach { (text, prefixLength) ->
+            ipv4Masks.forEach { [text, prefixLength] ->
                 withClue(text) {
                     val mask = text.toIpv4Netmask()
 

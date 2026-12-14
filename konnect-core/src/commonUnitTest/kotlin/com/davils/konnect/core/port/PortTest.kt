@@ -69,7 +69,7 @@ class PortTest : FunSpec({
 
     context("categories") {
         test("follow the ranges of RFC 6335") {
-            categories.forEach { (value, category) ->
+            categories.forEach { [value, category] ->
                 withClue(value) { Port(value).category shouldBe category }
             }
         }
@@ -84,7 +84,7 @@ class PortTest : FunSpec({
         }
 
         test("says why a text is no port") {
-            refused.forEach { (text, reason) ->
+            refused.forEach { [text, reason] ->
                 withClue(text.take(Limits.MAX_TEXT_LENGTH)) {
                     val failure = shouldThrow<IllegalArgumentException> { Port.parse(text) }
 

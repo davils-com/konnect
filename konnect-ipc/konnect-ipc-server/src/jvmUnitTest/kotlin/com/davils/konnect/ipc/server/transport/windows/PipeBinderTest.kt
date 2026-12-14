@@ -63,7 +63,7 @@ class PipeBinderTest : FunSpec({
                 -Win32Error.ACCESS_DENIED to IpcBindResult.AddressInUse,
                 -Win32Error.PIPE_BUSY to IpcBindResult.AddressInUse,
                 UNEXPECTED to IpcBindResult.Failed(Win32Error.errorOf(NativeResult.fromEncoded(UNEXPECTED).errorCode)),
-            ).forEach { (code, result) ->
+            ).forEach { [code, result] ->
                 val api = FakeNamedPipeApi()
                 api.queueCreate(code)
 

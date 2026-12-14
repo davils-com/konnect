@@ -31,14 +31,14 @@ private const val LAST: Byte = 3
 class MemoryChannelTest : FunSpec({
     context("a pair of channels") {
         test("sees the other side as its peer") {
-            val (first, second) = memoryChannels(first = alicePeer, second = malloryPeer)
+            val [first, second] = memoryChannels(first = alicePeer, second = malloryPeer)
 
             first.peer shouldBe malloryPeer
             second.peer shouldBe alicePeer
         }
 
         test("delivers a write in as many reads as the reader asks for") {
-            val (first, second) = memoryChannels(first = alicePeer, second = malloryPeer)
+            val [first, second] = memoryChannels(first = alicePeer, second = malloryPeer)
             val target = ByteArray(CHUNK)
 
             first.write(byteArrayOf(1, 2, LAST), offset = 0, length = CHUNK + 1) shouldBe IpcWriteResult.Written
@@ -49,7 +49,7 @@ class MemoryChannelTest : FunSpec({
         }
 
         test("ends for both sides once one side closes") {
-            val (first, second) = memoryChannels(first = alicePeer, second = malloryPeer)
+            val [first, second] = memoryChannels(first = alicePeer, second = malloryPeer)
 
             first.close()
 
@@ -58,7 +58,7 @@ class MemoryChannelTest : FunSpec({
         }
 
         test("ends what the other side reads once one side closes its output, and only once") {
-            val (first, second) = memoryChannels(first = alicePeer, second = malloryPeer)
+            val [first, second] = memoryChannels(first = alicePeer, second = malloryPeer)
 
             first.closeOutput() shouldBe IpcWriteResult.Written
             first.closeOutput() shouldBe IpcWriteResult.Closed

@@ -99,7 +99,7 @@ private val ipv6Samples: Map<String, Pair<AddressCategory, Boolean>> = mapOf(
 class AddressCategoryTest : FunSpec({
     context("the IANA special-purpose registries") {
         test("place every IPv4 sample in its block") {
-            ipv4Samples.forEach { (text, expected) ->
+            ipv4Samples.forEach { [text, expected] ->
                 val address = text.toIpv4Address()
 
                 withClue(text) { address.category to address.isPublic shouldBe expected }
@@ -107,7 +107,7 @@ class AddressCategoryTest : FunSpec({
         }
 
         test("place every IPv6 sample in its block") {
-            ipv6Samples.forEach { (text, expected) ->
+            ipv6Samples.forEach { [text, expected] ->
                 val address = text.toIpv6Address()
 
                 withClue(text) { address.category to address.isPublic shouldBe expected }

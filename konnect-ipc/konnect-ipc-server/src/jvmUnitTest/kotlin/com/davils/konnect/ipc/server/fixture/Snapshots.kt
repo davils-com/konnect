@@ -24,6 +24,6 @@ import com.davils.kollect.core.snapshot.SumPoint
 internal fun MeterRegistry.sumOf(name: String, vararg labels: Pair<String, String>): Double {
     val snapshot = snapshot()
     val family = checkNotNull(snapshot.family(MetricName.of(name))) { "$name was not declared" }
-    val point = family.points.single { point -> labels.all { (key, value) -> point.labels[LabelKey.of(key)] == value } }
+    val point = family.points.single { point -> labels.all { [key, value] -> point.labels[LabelKey.of(key)] == value } }
     return checkNotNull(point as? SumPoint) { "$name is no sum" }.value
 }

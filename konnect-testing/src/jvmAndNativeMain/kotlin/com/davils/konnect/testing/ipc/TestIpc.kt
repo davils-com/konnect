@@ -65,7 +65,7 @@ public object TestIpc {
         client: IpcPeer = CLIENT,
         bufferSize: Int = Limits.DEFAULT_BUFFER_SIZE,
     ): TestIpcConnections {
-        val (serverSide, clientSide) = memoryChannels(first = server, second = client)
+        val [serverSide, clientSide] = memoryChannels(first = server, second = client)
         return TestIpcConnections(
             server = IpcConnection(serverSide, bufferSize),
             client = IpcConnection(clientSide, bufferSize),

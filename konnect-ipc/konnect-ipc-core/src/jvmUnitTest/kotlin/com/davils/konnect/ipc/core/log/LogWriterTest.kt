@@ -173,7 +173,7 @@ class LogWriterTest : FunSpec({
                 }
             }
 
-            val (type, whole) = logger.of(MESSAGE)
+            val [type, whole] = logger.of(MESSAGE)
             type.text(TYPE_KEY) shouldBe "IllegalStateException"
             type.cause.shouldBeNull()
             whole.text(TYPE_KEY) shouldBe "IllegalStateException"
@@ -206,7 +206,7 @@ class LogWriterTest : FunSpec({
                 }
             }
 
-            val (known, unknown) = logger.of(MESSAGE)
+            val [known, unknown] = logger.of(MESSAGE)
             known.text(USER_KEY) shouldBe "alice"
             known.number(PROCESS_KEY) shouldBe ALICE_PROCESS
             unknown.fields[USER_KEY] shouldBe LogValue.Null

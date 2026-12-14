@@ -70,7 +70,7 @@ class Ipv4AddressTest : FunSpec({
         }
 
         test("says why a text is no IPv4 address") {
-            refused.forEach { (text, reason) ->
+            refused.forEach { [text, reason] ->
                 withClue(text) {
                     val failure = shouldThrow<IllegalArgumentException> { Ipv4Address.parse(text) }
 
@@ -122,7 +122,7 @@ class Ipv4AddressTest : FunSpec({
         }
 
         test("belongs to the class of its leading bits") {
-            classes.forEach { (text, expected) ->
+            classes.forEach { [text, expected] ->
                 withClue(text) { text.toIpv4Address().addressClass shouldBe expected }
             }
         }

@@ -26,7 +26,7 @@ import io.ktor.utils.io.toByteArray
 
 private fun headersOf(vararg headers: Pair<String, String>): HeadersBuilder {
     val builder = HeadersBuilder()
-    headers.forEach { (name, value) -> builder.append(name, value) }
+    headers.forEach { [name, value] -> builder.append(name, value) }
     return builder
 }
 

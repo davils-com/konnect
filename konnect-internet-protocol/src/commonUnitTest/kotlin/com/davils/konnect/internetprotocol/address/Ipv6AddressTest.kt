@@ -73,13 +73,13 @@ private val refused: Map<String, String> = mapOf(
 class Ipv6AddressTest : FunSpec({
     context("reading") {
         test("reads the forms of RFC 4291 and writes them as RFC 5952 recommends") {
-            canonical.forEach { (text, expected) ->
+            canonical.forEach { [text, expected] ->
                 withClue(text) { Ipv6Address.parse(text).toString() shouldBe expected }
             }
         }
 
         test("says why a text is no IPv6 address") {
-            refused.forEach { (text, reason) ->
+            refused.forEach { [text, reason] ->
                 withClue(text) {
                     val failure = shouldThrow<IllegalArgumentException> { Ipv6Address.parse(text) }
 

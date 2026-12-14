@@ -44,7 +44,7 @@ internal class RawClient(private val connection: IpcConnection, scope: Coroutine
 
     suspend fun response(isHead: Boolean = false): RawResponse {
         val response = checkNotNull(parseResponse(input)) { "The engine answered nothing" }
-        val (status, headers) = response.use(::headOf)
+        val [status, headers] = response.use(::headOf)
         return RawResponse(status, headers, bodyOf(headers, isHead || status < FINAL))
     }
 

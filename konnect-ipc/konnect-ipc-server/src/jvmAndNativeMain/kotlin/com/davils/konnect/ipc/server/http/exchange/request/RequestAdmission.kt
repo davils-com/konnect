@@ -73,7 +73,7 @@ internal object RequestAdmission {
         refusals: List<Pair<Rejection, Boolean>>,
         framing: () -> BodyFraming,
     ): Admission {
-        val refusal = refusals.firstOrNull { (_, applies) -> applies }?.first
+        val refusal = refusals.firstOrNull { [_, applies] -> applies }?.first
         if (refusal != null) return Admission.Rejected(refusal)
         return Admission.Admitted(head, framing())
     }

@@ -227,7 +227,7 @@ class IpcServerLoggingTest : FunSpec({
                 IpcBindResult.Unavailable(NO_ROOM) to "unavailable",
                 IpcBindResult.Failed(IpcSystemError(code = ERROR_CODE, description = IO_FAILURE)) to "failed",
             )
-            refusals.forEach { (result, label) ->
+            refusals.forEach { [result, label] ->
                 val logger = RecordingLogger()
 
                 server(refusing(result), logger).bind() shouldBe result
@@ -247,7 +247,7 @@ class IpcServerLoggingTest : FunSpec({
                 server(refusing(failed), logger).bind()
             }
 
-            val (unavailable, failed, uncoded) = logger.of(REFUSED)
+            val [unavailable, failed, uncoded] = logger.of(REFUSED)
             unavailable.text("konnect.ipc.reason") shouldBe NO_ROOM
             failed.text("error.type") shouldBe IO_FAILURE
             failed.number("konnect.ipc.error_code") shouldBe ERROR_CODE
@@ -297,7 +297,7 @@ class IpcServerLoggingTest : FunSpec({
             val typed = RecordingLogger()
             val full = RecordingLogger()
 
-            listOf(typed to FailureLogging.Type, full to FailureLogging.Full).forEach { (logger, failures) ->
+            listOf(typed to FailureLogging.Type, full to FailureLogging.Full).forEach { [logger, failures] ->
                 val server = server(reporting {}, logger, failures)
                 server.bind()
                 server.close()

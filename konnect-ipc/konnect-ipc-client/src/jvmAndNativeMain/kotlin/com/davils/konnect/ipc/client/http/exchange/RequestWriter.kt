@@ -77,7 +77,7 @@ internal class RequestWriter(private val connection: HttpConnection, private val
             require(value.none(lineBreaks::contains)) { LINE_BREAK_IN_HEADER }
             if (name.lowercase() !in framingHeaders) builder.headerLine(name = name, value = value)
         }
-        framingOf(data.method, body).forEach { (name, value) -> builder.headerLine(name = name, value = value) }
+        framingOf(data.method, body).forEach { [name, value] -> builder.headerLine(name = name, value = value) }
         upgrade?.let { switch ->
             builder.headerLine(name = HttpHeaders.Connection, value = UPGRADE)
             builder.headerLine(name = HttpHeaders.Upgrade, value = switch.protocol)

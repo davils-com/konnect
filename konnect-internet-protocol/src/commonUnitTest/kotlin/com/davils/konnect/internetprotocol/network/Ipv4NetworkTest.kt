@@ -103,7 +103,7 @@ class Ipv4NetworkTest : FunSpec({
         }
 
         test("says why a text is no IPv4 network") {
-            refused.forEach { (text, reason) ->
+            refused.forEach { [text, reason] ->
                 withClue(text) {
                     val failure = shouldThrow<IllegalArgumentException> { Ipv4Network.parse(text) }
 

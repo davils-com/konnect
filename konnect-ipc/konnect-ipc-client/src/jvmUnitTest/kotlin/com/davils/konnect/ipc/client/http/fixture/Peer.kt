@@ -35,7 +35,7 @@ internal class Peer(private val connection: IpcConnection, scope: CoroutineScope
 
     suspend fun request(): ReceivedRequest {
         val request = checkNotNull(parseRequest(wire.input)) { "The engine sent no request" }
-        val (line, headers) = request.use(::headOf)
+        val [line, headers] = request.use(::headOf)
         return ReceivedRequest(line, headers, bodyOf(headers).decodeToString())
     }
 

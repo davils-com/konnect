@@ -40,7 +40,7 @@ internal enum class Framing(val isDelimited: Boolean) {
                 UntilClose to (head.hasTransferEncoding || head.contentLength == null),
                 Length to true,
             )
-            return choices.first { (_, applies) -> applies }.first
+            return choices.first { [_, applies] -> applies }.first
         }
 
         fun isReusable(framing: Framing, head: ResponseHead): Boolean {

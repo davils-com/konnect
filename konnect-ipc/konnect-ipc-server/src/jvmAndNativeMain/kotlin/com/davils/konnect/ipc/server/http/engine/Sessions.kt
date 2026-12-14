@@ -47,7 +47,7 @@ internal class Sessions {
     fun drain() {
         draining.store(true)
         val current = lock.locked { active.toList() }
-        current.forEach { (job, session) -> drained(job, session) }
+        current.forEach { [job, session] -> drained(job, session) }
     }
 
     private fun drained(job: Job, session: ConnectionSession) {

@@ -73,7 +73,7 @@ class ExchangePropertyTest : FunSpec({
                 },
                 patience = PATIENCE_MINUTES.minutes,
             ) { running ->
-                checkAll(CASES, hostileRequests) { (hostile, request) ->
+                checkAll(CASES, hostileRequests) { [hostile, request] ->
                     val client = running.connect()
 
                     client.send(request)

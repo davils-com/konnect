@@ -64,7 +64,7 @@ class PortRangeTest : FunSpec({
         }
 
         test("says why a text is no port range") {
-            refused.forEach { (text, reason) ->
+            refused.forEach { [text, reason] ->
                 withClue(text.trim()) {
                     val failure = shouldThrow<IllegalArgumentException> { PortRange.parse(text) }
 

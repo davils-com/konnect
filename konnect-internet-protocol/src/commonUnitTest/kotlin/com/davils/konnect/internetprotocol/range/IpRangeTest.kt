@@ -76,7 +76,7 @@ class IpRangeTest : FunSpec({
         }
 
         test("says why a text is no IPv4 range") {
-            refused.forEach { (text, reason) ->
+            refused.forEach { [text, reason] ->
                 withClue(text) {
                     val failure = shouldThrow<IllegalArgumentException> { Ipv4Range.parse(text) }
 

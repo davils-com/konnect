@@ -56,7 +56,7 @@ class PipeConnectorTest : FunSpec({
                 -Win32Error.FILE_NOT_FOUND to IpcConnectResult.NotFound,
                 -Win32Error.ACCESS_DENIED to IpcConnectResult.AccessDenied,
                 -UNEXPECTED to IpcConnectResult.Failed(Win32Error.errorOf(UNEXPECTED)),
-            ).forEach { (code, result) ->
+            ).forEach { [code, result] ->
                 val api = FakeNamedPipeApi()
                 api.queueOpen(code)
 

@@ -102,7 +102,7 @@ class IpcClientTest : FunSpec({
         test("tries again while the server is not there yet") {
             val notFound = { ConnectOutcome.Refused(IpcConnectResult.NotFound) }
             val accepted = { ConnectOutcome.Connected(ScriptedChannel(peer = alicePeer)) }
-            val (transport, calls) = scripted(notFound, notFound, accepted)
+            val [transport, calls] = scripted(notFound, notFound, accepted)
 
             val result = retryingClient(transport).connect()
 
@@ -112,14 +112,14 @@ class IpcClientTest : FunSpec({
         }
 
         test("returns the last result once the attempts are used up") {
-            val (transport, calls) = scripted({ ConnectOutcome.Refused(IpcConnectResult.TimedOut) })
+            val [transport, calls] = scripted({ ConnectOutcome.Refused(IpcConnectResult.TimedOut) })
 
             retryingClient(transport).connect() shouldBe IpcConnectResult.TimedOut
             calls() shouldBe ATTEMPTS
         }
 
         test("never tries again a server it does not trust") {
-            val (transport, calls) = scripted({ ConnectOutcome.Connected(ScriptedChannel(peer = malloryPeer)) })
+            val [transport, calls] = scripted({ ConnectOutcome.Connected(ScriptedChannel(peer = malloryPeer)) })
 
             val result = retryingClient(transport).connect()
 
@@ -128,14 +128,14 @@ class IpcClientTest : FunSpec({
         }
 
         test("never tries again access that was denied") {
-            val (transport, calls) = scripted({ ConnectOutcome.Refused(IpcConnectResult.AccessDenied) })
+            val [transport, calls] = scripted({ ConnectOutcome.Refused(IpcConnectResult.AccessDenied) })
 
             retryingClient(transport).connect() shouldBe IpcConnectResult.AccessDenied
             calls() shouldBe 1
         }
 
         test("waits for a server that starts listening within the attempts of the default retry") {
-            val (transport, calls) = scripted(
+            val [transport, calls] = scripted(
                 { ConnectOutcome.Refused(IpcConnectResult.NotFound) },
                 { ConnectOutcome.Connected(ScriptedChannel(peer = alicePeer)) },
             )
@@ -150,7 +150,7 @@ class IpcClientTest : FunSpec({
         }
 
         test("tries once without a retry") {
-            val (transport, calls) = scripted({ ConnectOutcome.Refused(IpcConnectResult.NotFound) })
+            val [transport, calls] = scripted({ ConnectOutcome.Refused(IpcConnectResult.NotFound) })
 
             client(transport).connect() shouldBe IpcConnectResult.NotFound
             calls() shouldBe 1
