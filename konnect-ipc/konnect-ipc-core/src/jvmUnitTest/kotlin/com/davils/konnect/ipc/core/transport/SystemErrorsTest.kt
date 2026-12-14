@@ -21,6 +21,7 @@ package com.davils.konnect.ipc.core.transport
 import com.davils.konnect.ipc.core.connection.IpcSystemError
 import com.davils.konnect.ipc.core.fixture.hostileText
 import com.davils.konnect.ipc.core.fixture.shouldNotEcho
+import com.davils.konnect.ipc.core.transport.unix.SystemCallException
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
@@ -41,6 +42,11 @@ class SystemErrorsTest : FunSpec({
                 IpcSystemError(code = null, description = "AccessDeniedException")
             ClosedChannelException().toSystemError() shouldBe
                 IpcSystemError(code = null, description = "ClosedChannelException")
+        }
+
+        test("of a system call keeps its error number") {
+            SystemCallException(code = 13L, message = "/home/alice/secret.sock").toSystemError() shouldBe
+                IpcSystemError(code = 13L, description = "errno 13")
         }
 
         test("of an anonymous type is described as an i/o failure") {
