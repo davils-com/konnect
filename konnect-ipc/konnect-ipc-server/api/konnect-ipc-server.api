@@ -11,7 +11,7 @@ public final class com/davils/konnect/ipc/server/IpcServer : com/davils/kollect/
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/konnect/ipc/server/IpcServerEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/konnect/ipc/server/IpcServerEvent : com/davils/konfetti/core/Event {
 	public abstract fun getAddress ()Lcom/davils/konnect/ipc/core/address/IpcAddress;
 }
 
@@ -96,13 +96,11 @@ public final class com/davils/konnect/ipc/server/Limits {
 
 public final class com/davils/konnect/ipc/server/builder/IpcServerBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public final fun access (Lkotlin/jvm/functions/Function1;)V
-	protected fun assemble ()Lcom/davils/konnect/ipc/server/builder/IpcServerConfiguration;
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	public final fun getAccess ()Lcom/davils/konnect/ipc/core/access/IpcAccess;
 	public final fun getAddress ()Lcom/davils/konnect/ipc/core/address/IpcAddress;
 	public final fun getBufferSize ()I
 	public final fun getMaxConnections ()I
-	protected fun getSubject ()Ljava/lang/String;
 	public final fun getTelemetry ()Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;
 	public final fun setAccess (Lcom/davils/konnect/ipc/core/access/IpcAccess;)V
 	public final fun setAddress (Lcom/davils/konnect/ipc/core/address/IpcAddress;)V
@@ -181,7 +179,7 @@ public final class com/davils/konnect/ipc/server/http/IpcHttpServerViolationCode
 	public final fun getUNEXPECTED_CONNECTOR-J_S2PC0 ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/konnect/ipc/server/outcome/IpcAcceptResult {
+public abstract interface class com/davils/konnect/ipc/server/outcome/IpcAcceptResult {
 }
 
 public final class com/davils/konnect/ipc/server/outcome/IpcAcceptResult$Accepted : com/davils/konnect/ipc/server/outcome/IpcAcceptResult {
@@ -215,7 +213,7 @@ public final class com/davils/konnect/ipc/server/outcome/IpcAcceptResult$PeerRej
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/konnect/ipc/server/outcome/IpcBindResult {
+public abstract interface class com/davils/konnect/ipc/server/outcome/IpcBindResult {
 }
 
 public final class com/davils/konnect/ipc/server/outcome/IpcBindResult$AccessDenied : com/davils/konnect/ipc/server/outcome/IpcBindResult {

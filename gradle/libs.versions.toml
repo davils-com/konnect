@@ -12,6 +12,7 @@ knot = "4.0.0"
 katalog = "2.0.0"
 
 # kotlinx
+atomicfu = "0.33.0"
 coroutines = "1.11.0"
 kotlinx-io = "0.9.3"
 
@@ -47,6 +48,8 @@ kontinuity-retry = { module = "com.davils:kontinuity-retry", version.ref = "kont
 knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
 
 # coroutines
+# atomicfu: lifted by a constraint, so the coroutines and Ktor share one version on every target
+kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 

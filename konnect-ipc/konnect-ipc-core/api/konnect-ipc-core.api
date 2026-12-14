@@ -50,9 +50,7 @@ public final class com/davils/konnect/ipc/core/access/IpcAccess$Companion {
 public final class com/davils/konnect/ipc/core/access/IpcAccessBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public fun <init> ()V
 	public final fun allow (Lcom/davils/konnect/ipc/core/access/IpcUser;)V
-	protected fun assemble ()Lcom/davils/konnect/ipc/core/access/IpcAccess;
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
-	protected fun getSubject ()Ljava/lang/String;
 	public final fun isCurrentUserAllowed ()Z
 	public final fun setCurrentUserAllowed (Z)V
 }
@@ -75,7 +73,7 @@ public final class com/davils/konnect/ipc/core/access/IpcPeer$Companion {
 	public final fun getUNKNOWN ()Lcom/davils/konnect/ipc/core/access/IpcPeer;
 }
 
-public abstract interface com/davils/konnect/ipc/core/access/IpcUser {
+public abstract interface class com/davils/konnect/ipc/core/access/IpcUser {
 }
 
 public final class com/davils/konnect/ipc/core/access/IpcUser$UnixUser : com/davils/konnect/ipc/core/access/IpcUser {
@@ -106,7 +104,7 @@ public final class com/davils/konnect/ipc/core/access/IpcUser$WindowsSid$Compani
 	public final fun isValid (Ljava/lang/String;)Z
 }
 
-public abstract interface com/davils/konnect/ipc/core/address/IpcAddress {
+public abstract interface class com/davils/konnect/ipc/core/address/IpcAddress {
 }
 
 public final class com/davils/konnect/ipc/core/address/IpcAddress$Named : com/davils/konnect/ipc/core/address/IpcAddress {
@@ -190,7 +188,7 @@ public final class com/davils/konnect/ipc/core/connection/IpcConnection {
 	public final fun write (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public abstract interface com/davils/konnect/ipc/core/connection/IpcReadResult {
+public abstract interface class com/davils/konnect/ipc/core/connection/IpcReadResult {
 }
 
 public final class com/davils/konnect/ipc/core/connection/IpcReadResult$Closed : com/davils/konnect/ipc/core/connection/IpcReadResult {
@@ -225,7 +223,7 @@ public final class com/davils/konnect/ipc/core/connection/IpcSystemError {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/konnect/ipc/core/connection/IpcWriteResult {
+public abstract interface class com/davils/konnect/ipc/core/connection/IpcWriteResult {
 }
 
 public final class com/davils/konnect/ipc/core/connection/IpcWriteResult$Closed : com/davils/konnect/ipc/core/connection/IpcWriteResult {
@@ -250,7 +248,7 @@ public final class com/davils/konnect/ipc/core/connection/IpcWriteResult$Written
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/konnect/ipc/core/framing/IpcFrameResult {
+public abstract interface class com/davils/konnect/ipc/core/framing/IpcFrameResult {
 }
 
 public final class com/davils/konnect/ipc/core/framing/IpcFrameResult$Closed : com/davils/konnect/ipc/core/framing/IpcFrameResult {
@@ -296,7 +294,7 @@ public final class com/davils/konnect/ipc/core/framing/IpcFramedConnection {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/konnect/ipc/core/framing/IpcFraming {
+public abstract interface class com/davils/konnect/ipc/core/framing/IpcFraming {
 	public static final field Companion Lcom/davils/konnect/ipc/core/framing/IpcFraming$Companion;
 	public abstract fun encode (Ljava/lang/Object;)Lkotlinx/io/bytestring/ByteString;
 	public abstract fun receive (Lcom/davils/konnect/ipc/core/connection/IpcConnection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -330,11 +328,9 @@ public final class com/davils/konnect/ipc/core/log/IpcLogging$Companion {
 }
 
 public final class com/davils/konnect/ipc/core/log/IpcLoggingBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
-	protected fun assemble ()Lcom/davils/konnect/ipc/core/log/IpcLogging;
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	public final fun getFailures ()Lcom/davils/konnect/ipc/core/log/FailureLogging;
 	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
-	protected fun getSubject ()Ljava/lang/String;
 	public final fun setFailures (Lcom/davils/konnect/ipc/core/log/FailureLogging;)V
 	public final fun setLogger (Lcom/davils/kore/kheck/Logger;)V
 }
@@ -383,10 +379,8 @@ public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetry$Companion 
 }
 
 public final class com/davils/konnect/ipc/core/telemetry/IpcTelemetryBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
-	protected fun assemble ()Lcom/davils/konnect/ipc/core/telemetry/IpcTelemetry;
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	public final fun events (Lcom/davils/konfetti/core/EventBus;)V
-	protected fun getSubject ()Ljava/lang/String;
 	public final fun getTracer ()Lcom/davils/kollect/core/trace/Tracer;
 	public final fun logging (Lkotlin/jvm/functions/Function1;)V
 	public final fun meters (Lcom/davils/kollect/core/MeterRegistry;)V
@@ -400,7 +394,7 @@ public final class com/davils/konnect/ipc/core/telemetry/SpansKt {
 	public static final fun traced (Lcom/davils/kollect/core/trace/Span;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/IpcChannel {
+public abstract interface class com/davils/konnect/ipc/core/transport/IpcChannel {
 	public abstract fun close ()V
 	public abstract fun closeOutput (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getPeer ()Lcom/davils/konnect/ipc/core/access/IpcPeer;
@@ -408,7 +402,7 @@ public abstract interface com/davils/konnect/ipc/core/transport/IpcChannel {
 	public abstract fun write ([BIILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/IpcChannelRead {
+public abstract interface class com/davils/konnect/ipc/core/transport/IpcChannelRead {
 }
 
 public final class com/davils/konnect/ipc/core/transport/IpcChannelRead$Ended : com/davils/konnect/ipc/core/transport/IpcChannelRead {
@@ -442,7 +436,7 @@ public final class com/davils/konnect/ipc/core/transport/SystemErrorsKt {
 	public static final fun toSystemError (Ljava/io/IOException;)Lcom/davils/konnect/ipc/core/connection/IpcSystemError;
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/environment/IpcEnvironment {
+public abstract interface class com/davils/konnect/ipc/core/transport/environment/IpcEnvironment {
 	public abstract fun getTemporaryDirectory ()Ljava/nio/file/Path;
 	public abstract fun getUserName ()Ljava/lang/String;
 	public abstract fun variable (Ljava/lang/String;)Ljava/lang/String;
@@ -471,13 +465,13 @@ public final class com/davils/konnect/ipc/core/transport/unix/UnixChannel : com/
 	public fun write ([BIILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/unix/UnixServerSocket {
+public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixServerSocket {
 	public abstract fun accept ()Lcom/davils/konnect/ipc/core/transport/unix/UnixSocket;
 	public abstract fun close ()V
 	public abstract fun wakeup ()V
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/unix/UnixSocket {
+public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixSocket {
 	public abstract fun close ()V
 	public abstract fun peerUser ()Ljava/lang/String;
 	public abstract fun read (Ljava/nio/ByteBuffer;)I
@@ -485,7 +479,7 @@ public abstract interface com/davils/konnect/ipc/core/transport/unix/UnixSocket 
 	public abstract fun write (Ljava/nio/ByteBuffer;)I
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/unix/UnixSocketApi {
+public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixSocketApi {
 	public abstract fun bind (Ljava/nio/file/Path;)Lcom/davils/konnect/ipc/core/transport/unix/UnixServerSocket;
 	public abstract fun connect (Ljava/nio/file/Path;)Lcom/davils/konnect/ipc/core/transport/unix/UnixSocket;
 	public abstract fun createDirectories (Ljava/nio/file/Path;)V
@@ -497,7 +491,7 @@ public abstract interface com/davils/konnect/ipc/core/transport/unix/UnixSocketA
 	public abstract fun restrict (Ljava/nio/file/Path;Ljava/util/Set;)V
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/windows/NamedPipeApi : com/davils/konnect/ipc/core/transport/windows/PipeIoApi, com/davils/konnect/ipc/core/transport/windows/PipeIdentityApi {
+public abstract interface class com/davils/konnect/ipc/core/transport/windows/NamedPipeApi : com/davils/konnect/ipc/core/transport/windows/PipeIdentityApi, com/davils/konnect/ipc/core/transport/windows/PipeIoApi {
 	public abstract fun awaitClient-w_atutw (J)J
 	public abstract fun createServer-wO_Lt_s (Ljava/lang/String;Ljava/lang/String;IZ)J
 	public abstract fun open-w_atutw (Ljava/lang/String;)J
@@ -528,13 +522,13 @@ public final class com/davils/konnect/ipc/core/transport/windows/PipeIdentity {
 	public final fun server (J)Lcom/davils/konnect/ipc/core/access/IpcPeer;
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/windows/PipeIdentityApi {
+public abstract interface class com/davils/konnect/ipc/core/transport/windows/PipeIdentityApi {
 	public abstract fun clientProcessId-w_atutw (J)J
 	public abstract fun processUserSid-FQ2NHso (JLjava/nio/ByteBuffer;)J
 	public abstract fun serverProcessId-w_atutw (J)J
 }
 
-public abstract interface com/davils/konnect/ipc/core/transport/windows/PipeIoApi {
+public abstract interface class com/davils/konnect/ipc/core/transport/windows/PipeIoApi {
 	public abstract fun cancel-w_atutw (J)J
 	public abstract fun close-w_atutw (J)J
 	public abstract fun read-eVNaBR8 (JLjava/nio/ByteBuffer;I)J

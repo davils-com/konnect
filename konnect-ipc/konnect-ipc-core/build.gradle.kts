@@ -15,7 +15,7 @@
  */
 
 plugins {
-    id("konnect.jvm-native-library")
+    id("konnect.host-jni-library")
 }
 
 kreate {
@@ -26,21 +26,45 @@ kreate {
 }
 
 dependencies {
-    api(libs.kore.core)
-    api(libs.kore.kheck)
-    api(libs.kollect.core)
-    api(libs.konfetti.core)
-    api(libs.kotlinx.coroutines.core)
-    api(libs.kotlinx.io.bytestring)
+    commonMainApi(libs.kore.core)
+    commonMainApi(libs.kore.kheck)
+    commonMainApi(libs.kollect.core)
+    commonMainApi(libs.konfetti.core)
+    commonMainApi(libs.kotlinx.coroutines.core)
+    commonMainApi(libs.kotlinx.io.bytestring)
+
+    constraints {
+        commonMainApi(libs.kotlinx.atomicfu)
+    }
 }
 
-val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
+val nativePlatforms: List<String> = listOf("windows-x86_64", "windows-aarch64")
+
+val nativeLibraries: NamedDomainObjectProvider<Configuration> = configurations.register("nativeLibraries") {
+    description = "The native library of every platform, which the consumers of konnect-ipc-core receive at runtime " +
+        "on the JVM."
+    isCanBeConsumed = false
+    isCanBeResolved = false
+}
+
+nativePlatforms.forEach { platform ->
+    val coordinates = provider { "${project.group}:${project.name}-$platform:${project.version}" }
+    dependencies.addProvider(nativeLibraries.name, coordinates)
+}
+
+val publishedRuntime: String = "jvmRuntimeElements-published"
+
+configurations.matching { configuration -> configuration.name == publishedRuntime }.configureEach {
+    extendsFrom(nativeLibraries.get())
+}
+
+val testConfigurations: Set<String> = setOf("commonUnitTestImplementation", "commonIntegrationTestImplementation")
 
 configurations.matching { configuration -> configuration.name in testConfigurations }.configureEach {
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
     dependencies.add(project.dependencies.create(libs.konfetti.testing.get()))
 }
 
-configurations.matching { configuration -> configuration.name == "unitTestImplementation" }.configureEach {
+configurations.matching { configuration -> configuration.name == "commonUnitTestImplementation" }.configureEach {
     dependencies.add(project.dependencies.project(mapOf("path" to ":konnect-testing")))
 }
