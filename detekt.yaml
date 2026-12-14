@@ -22,8 +22,9 @@ config:
 # records deliberate deviations from the defaults, each with its reason.
 
 comments:
-  # Kreate's test suites live in src/<suite> and, in a multiplatform project, in src/common<Suite> and
-  # src/jvm<Suite>, which the default test exclusions of Detekt do not know.
+  # Kreate's test suites live in src/<suite> and, in a multiplatform project, in src/common<Suite>,
+  # src/jvm<Suite>, src/jvmAndNative<Suite>, src/wasmJsTest and the native test source sets, which the default test
+  # exclusions of Detekt do not know.
   UndocumentedPublicClass:
     active: true
     excludes: &testSources
@@ -32,6 +33,15 @@ comments:
       - '**/integrationTest/**'
       - '**/commonUnitTest/**'
       - '**/jvmUnitTest/**'
+      - '**/wasmJsTest/**'
+      - '**/jvmAndNativeUnitTest/**'
+      - '**/nativeTest/**'
+      - '**/linuxTest/**'
+      - '**/appleTest/**'
+      - '**/mingwTest/**'
+      - '**/linuxX64Test/**'
+      - '**/macosArm64Test/**'
+      - '**/mingwX64Test/**'
       - '**/commonIntegrationTest/**'
       - '**/jvmIntegrationTest/**'
     searchInNestedClass: true
@@ -101,6 +111,13 @@ ktlint:
   FunctionName:
     active: false
   MultilineExpressionWrapping:
+    active: false
+  # Kotlin 2.5 writes a positional destructuring in square brackets, such as `val [low, high] = pair`, which
+  # IntelliJ asks for. These rules of ktlint do not know the syntax yet: the first fails on such a declaration with an
+  # exception, the second takes the brackets of `{ [key, value] -> }` for an index.
+  TrailingCommaOnDeclarationSite:
+    active: false
+  SpacingAroundSquareBrackets:
     active: false
 
 potential-bugs:

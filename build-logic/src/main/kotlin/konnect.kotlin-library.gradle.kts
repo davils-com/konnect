@@ -22,6 +22,7 @@ plugins {
     id("konnect.trivy")
     id("konnect.assurance")
     id("konnect.platform")
+    id("konnect.web-platform")
     id("konnect.web-tools")
     id("konnect.testing")
     id("konnect.detekt")
@@ -41,6 +42,12 @@ kreate {
                 "jvmRuntimeClasspath",
                 "jvmUnitTestCompileClasspath",
                 "jvmUnitTestRuntimeClasspath",
+                "linuxX64CompileKlibraries",
+                "linuxX64TestCompileKlibraries",
+                "macosArm64CompileKlibraries",
+                "macosArm64TestCompileKlibraries",
+                "mingwX64CompileKlibraries",
+                "mingwX64TestCompileKlibraries",
                 "wasmJsCompileClasspath",
                 "wasmJsRuntimeClasspath",
                 "wasmJsTestCompileClasspath",
