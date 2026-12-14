@@ -1,8 +1,9 @@
 # Konnect
 
 Konnect is the network library of Davils: strict building blocks for ports, IPv4 and IPv6 addresses, netmasks,
-networks, interfaces and ranges in Kotlin on the JVM and on WebAssembly (`wasmJs`), and local connections between
-processes over Unix domain sockets and Windows named pipes on the JVM, safe to feed with untrusted input. It is built on [Kore](https://github.com/davils-com/kore) and published under the
+networks, interfaces and ranges in Kotlin on the JVM, on Kotlin/Native and on WebAssembly (`wasmJs`), and local
+connections between processes over Unix domain sockets and Windows named pipes on the JVM and on Kotlin/Native, safe to
+feed with untrusted input. It is built on [Kore](https://github.com/davils-com/kore) and published under the
 [Apache License 2.0](LICENSE).
 
 | Module | Artifact | What it holds |
@@ -12,11 +13,13 @@ processes over Unix domain sockets and Windows named pipes on the JVM, safe to f
 | `konnect-ipc-core` | `com.davils:konnect-ipc-core` | Local connections: addresses, access, peers, connections, length-prefixed framing and telemetry, over Unix domain sockets and Windows named pipes |
 | `konnect-ipc-client` | `com.davils:konnect-ipc-client` | Connecting to a local server and checking who it is, and `IpcHttp`, a Ktor client engine for HTTP/1.1 over the connection |
 | `konnect-ipc-server` | `com.davils:konnect-ipc-server` | Binding, accepting and checking peers, `IpcHttpServer`, a Ktor server engine for HTTP/1.1 over the connection, and the tasks that close an IPC server and drain an HTTP engine over IPC in their phases of a shutdown of [Knot](https://github.com/davils-com/knot) |
-| `konnect-testing` | `com.davils:konnect-testing` | Documentation addresses, networks and ports for tests, and on the JVM in-memory IPC connections and a scripted connector; keep it out of production class paths |
+| `konnect-testing` | `com.davils:konnect-testing` | Documentation addresses, networks and ports for tests, and on the JVM and Kotlin/Native in-memory IPC connections and a scripted connector; keep it out of production class paths |
 | `konnect-bom` | `com.davils:konnect-bom` | One version for every Konnect module |
 
-`konnect-core`, `konnect-internet-protocol` and `konnect-testing` are Kotlin Multiplatform libraries for `jvm` and
-`wasmJs` whose only runtime dependency is `kore-core`. The IPC modules are JVM libraries; they build on Kore, report
+Every module is a Kotlin Multiplatform library for `jvm`, `linuxX64`, `macosArm64` and `mingwX64`, and except the
+IPC modules for `wasmJs` as well; `konnect-core` and `konnect-internet-protocol` depend on nothing but `kore-core` at
+runtime. The IPC modules take their paths from `katalog-files` of [Katalog](https://github.com/davils-com/katalog)
+and the facts of the host from `knot-platform`; they build on Kore, report
 through [Kollect](https://github.com/davils-com/kollect) and [Konfetti](https://github.com/davils-com/konfetti), log
 through `kore-kheck`, and the client and the server bring Ktor; the server also brings `knot-shutdown` of
 [Knot](https://github.com/davils-com/knot) for its shutdown tasks. Konnect is written for Kotlin 2.5 or newer and requires JDK 25 on the JVM.
@@ -46,8 +49,8 @@ dependencies {
 }
 ```
 
-On Windows, `konnect-ipc-core` needs the native library of its platform on the runtime class path; its POM names
-none, so no build receives a binary it cannot use:
+On Windows, `konnect-ipc-core` needs the native library of its platform on the runtime class path of the JVM; its POM
+names none, so no build receives a binary it cannot use:
 
 ```kotlin
 dependencies {
@@ -56,7 +59,9 @@ dependencies {
 }
 ```
 
-Linux and macOS need nothing more; there the JDK reaches Unix domain sockets on its own.
+Linux and macOS need nothing more; there the JDK reaches Unix domain sockets on its own. On Kotlin/Native nothing
+more is needed on any platform: the Unix sockets and the named pipes are written in Kotlin against the system
+libraries Kotlin/Native ships.
 
 Snapshots of the `develop` branch are in `https://repo.davils.com/snapshots`. They are neither signed nor attested
 and not meant for production.

@@ -2,8 +2,9 @@
 
 Binding rules for every agent and every person working in this repository. Konnect is the network library of
 Davils: strict, attacker-proof building blocks for ports, IPv4 and IPv6 addresses, netmasks, networks, interfaces
-and ranges in Kotlin on the JVM and on WebAssembly (`wasmJs`), and local connections between processes over Unix
-domain sockets and Windows named pipes on the JVM. It is built on Kore, the foundation library of Davils, and follows
+and ranges in Kotlin on the JVM, on Kotlin/Native (`linuxX64`, `macosArm64`, `mingwX64`) and on WebAssembly
+(`wasmJs`), and local connections between processes over Unix domain sockets and Windows named pipes on the JVM and
+on Kotlin/Native. It is built on Kore, the foundation library of Davils, and follows
 its rules; the IPC modules report through Kollect and Konfetti and log through kore-kheck.
 It is published under the Apache License 2.0 and is built to the standard it is used for, with security first.
 
@@ -13,12 +14,12 @@ It is published under the Apache License 2.0 and is built to the standard it is 
 |---|---|---|
 | `konnect-core` | `com.davils:konnect-core` | What every network module shares: ports, port ranges and their categories, the limits of Konnect |
 | `konnect-internet-protocol` | `com.davils:konnect-internet-protocol` | IPv4 and IPv6 addresses, netmasks, networks, interfaces, ranges, address counts and the aggregation of networks |
-| `konnect-ipc/konnect-ipc-core` | `com.davils:konnect-ipc-core` | What every local connection is made of: addresses, access, peers, connections, framing, telemetry and the platform primitives of Unix domain sockets and Windows named pipes, with the C++ library for named pipes in `jni/` |
+| `konnect-ipc/konnect-ipc-core` | `com.davils:konnect-ipc-core` | What every local connection is made of: addresses, access, peers, connections, framing, telemetry and the platform primitives of Unix domain sockets and Windows named pipes, with the C++ library for the named pipes of the JVM in `jni/` |
 | `konnect-ipc/konnect-ipc-client` | `com.davils:konnect-ipc-client` | Connecting to a local server and checking it, and the Ktor client engine that speaks HTTP/1.1 over the connection |
 | `konnect-ipc/konnect-ipc-server` | `com.davils:konnect-ipc-server` | Binding, accepting and checking peers, the Ktor server engine that serves HTTP/1.1 over the connection, and the binding of the IPC server and the HTTP engine to the coordinated shutdown of Knot |
-| `konnect-testing` | `com.davils:konnect-testing` | Test support for code built on Konnect: documentation addresses, networks and ports, and on the JVM in-memory IPC connections and the fakes of the IPC transports; never on a production class path |
+| `konnect-testing` | `com.davils:konnect-testing` | Test support for code built on Konnect: documentation addresses, networks and ports, and on the JVM and Kotlin/Native in-memory IPC connections and the fakes of the IPC transports; never on a production class path |
 | `konnect-bom` | `com.davils:konnect-bom` | The bill of materials: one version for every Konnect module |
-| `build-logic` | - | One convention plugin per Kreate concern, composed by `konnect.kotlin-library` and `konnect.jvm-library` for the modules, `konnect.bom` for the BOM and `konnect.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
+| `build-logic` | - | One convention plugin per Kreate concern, composed by `konnect.kotlin-library` for a module with Wasm, `konnect.host-library` for a module without it and `konnect.host-jni-library` for one with C++, `konnect.bom` for the BOM and `konnect.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
 
 The root package of a module is `com.davils.konnect.<module without konnect- and without hyphens>`, such as
 `com.davils.konnect.core` or `com.davils.konnect.internetprotocol`. A module inside a group, such as
@@ -30,17 +31,31 @@ builds a second validation layer.
 
 ## Targets
 
-Every module is a Kotlin Multiplatform library with two targets: `jvm` and `wasmJs`. The Wasm tests run under Node.js;
-the published klib runs in the browser as well. The only exception are the IPC modules under `konnect-ipc/`: they
-are plain JVM libraries, built with `konnect.jvm-library`, because sockets, named pipes, peer credentials and native
-code exist only there. Their code lives in `src/main/kotlin`, their tests in `src/unitTest/kotlin` and, where they need
-a real socket or pipe, in `src/integrationTest/kotlin`, gated on the operating system it needs.
+Every module is a Kotlin Multiplatform library with the targets `jvm`, `linuxX64`, `macosArm64`, `mingwX64` and
+`wasmJs`. The Wasm tests run under Node.js; the published klib runs in the browser as well. The only exception are the
+IPC modules under `konnect-ipc/`: they have no `wasmJs` target, because a browser has no sockets and Node.js cannot
+read the user of a peer, which every connection needs. They apply `konnect.host-library`, and `konnect-ipc-core`
+`konnect.host-jni-library` for its C++.
 
-- Code lives in `src/commonMain/kotlin` unless it needs the JVM. What only the JVM can offer, such as files, paths,
-  URIs, threads, native libraries and the types of the JDK, lives in `src/jvmMain/kotlin`; a member of a common class
-  that needs a JDK type becomes an extension function there.
-- A platform difference hides behind an `internal expect fun` in `<Role>.kt` with its `actual` in `<Role>.jvm.kt` and
-  `<Role>.wasmJs.kt`. Konnect declares no `expect` or `actual` class: they are a Beta language feature.
+- Code lives in `src/commonMain/kotlin` unless it needs a platform. What only the JVM can offer, such as URIs, native
+  libraries and the types of the JDK, lives in `src/jvmMain/kotlin`; a member of a common class that needs a JDK type
+  becomes an extension function there. The IPC modules keep their logic in `src/jvmAndNativeMain/kotlin`, the source
+  set Kreate's `sharedSourceSets { jvmAndNative }` adds; `src/jvmMain/kotlin` holds only the adapters of the JDK and of
+  the C++ library.
+- What only Kotlin/Native offers lives in `src/nativeMain/kotlin`, what needs the full `platform.posix` of Linux and
+  macOS in `src/linuxMain/kotlin` and `src/macosMain/kotlin`, and what needs `platform.windows` in
+  `src/mingwMain/kotlin`. Linux and macOS share no source set yet, so their adapters, such as `LinuxSocketApi` and
+  `MacosSocketApi`, are kept alike by hand behind one internal interface. C interop uses only the platform libraries
+  Kotlin/Native ships; a function they don't bind is resolved once through `GetProcAddress` or a system call number,
+  never declared with a library of Konnect's own.
+- Paths of the IPC modules are `FilePath`s of katalog-files, so an address means the same on every target; only the
+  JDK adapters convert them to `java.nio.file.Path`.
+- `NativeResult`, `blocking` and `interruptible` in `com.davils.konnect.ipc.core.transport` are copies of what Kore
+  offers only on the JVM; they go away once Kore offers them on Kotlin/Native
+  ([davils-com/kore#7](https://github.com/davils-com/kore/issues/7)).
+- A platform difference hides behind an `internal expect fun` in `<Role>.kt` with its `actual` in `<Role>.jvm.kt`,
+  `<Role>.native.kt` or the files of the leaves, and `<Role>.wasmJs.kt`. Konnect declares no `expect` or `actual`
+  class: they are a Beta language feature.
 - JavaScript interop is written with `js("...")` in `src/wasmJsMain/kotlin` only, behind a file-level
   `@file:OptIn(ExperimentalWasmJsInterop::class)`.
 
@@ -52,7 +67,7 @@ a real socket or pipe, in `src/integrationTest/kotlin`, gated on the operating s
 
 Nothing is done until it is green. `check` compiles with warnings as errors (Kotlin with progressive mode and
 extra warnings, javac with `-Xlint:all -Werror`), runs Detekt with type resolution, the Kreate rule set and
-`allRules`, both test modules, Kover verification at 97 % of lines, branches and instructions, the API and semver
+`allRules`, the unit and integration tests on the JVM, on Node.js and on the native target of the host, Kover verification at 97 % of lines, branches and instructions, the API and semver
 check, the license header check, the changelog check, every Trivy scan and the Kreate assurance gate, which blocks
 on every finding. The gate reads OSV.dev and deps.dev and Trivy downloads its database, so `check` needs the
 network. The build runs on JDK 25; `gradle/gradle-daemon-jvm.properties` pins the daemon to it and toolchains are
@@ -157,17 +172,25 @@ Konnect is built so that a mistake of a caller fails closed.
   a protected DACL for the allowed users only, rejects remote clients, and its first instance is created as the first
   instance, so no other process can take its name; a client opens it for identification only.
 - **Native code is minimal and hardened.** C++ exists only where the JDK cannot reach the operating system, today the
-  named pipes of Windows. It is C++20, compiled with every warning as an error, control flow guard, Spectre
+  named pipes of Windows on the JVM. It is C++20, compiled with every warning as an error, control flow guard, Spectre
   mitigation and clang-tidy on Windows, and returns a result code for every call; it never throws across JNI, never
   keeps a reference to a Java object and checks the length of every buffer it is handed.
+- **Kotlin/Native makes the same calls as the C++.** The named pipes of `mingwX64` use the Win32 calls, flags and
+  security descriptors of the C++ library one for one and return the same result codes; the Unix sockets of
+  `linuxX64` and `macosArm64` close every descriptor on exec, never raise `SIGPIPE`, check every buffer range before a
+  call and release a descriptor only once no call uses it. A closed socket or server wakes every call blocked on it.
+  The memory safety of Kotlin/Native stands in for the compiler hardening of MSVC there.
 
 ## Tests
 
 - Kotest `FunSpec` only, Kotest assertions only, no mocking library; fakes come from `konnect-testing` or a `fixture`.
 - One `context` per behaviour or function; test names read as sentences.
-- Tests live in `src/commonUnitTest/kotlin`, which runs on the JVM and on Wasm, in the package of the code they test,
-  even when that package holds a single test. A test that needs the JVM, through reflection, threads, files, Java
-  serialization or a JDK type, lives in `src/jvmUnitTest/kotlin`; a test of common code stays common wherever it can. A fixture lives in the `fixture` folder of the only subpackage that uses it, or in the shared `fixture` folder
+- Tests live in `src/commonUnitTest/kotlin`, which runs on the JVM, on the native target of the host and on Wasm, in
+  the package of the code they test, even when that package holds a single test. A test that needs the JVM, through
+  reflection, threads, files, Java serialization or a JDK type, lives in `src/jvmUnitTest/kotlin` or, where it needs
+  a real socket or pipe of the JDK, in `src/jvmIntegrationTest/kotlin`, gated on the operating system it needs. A test
+  of a real socket or pipe on Kotlin/Native lives in `src/nativeTest/kotlin` or `src/mingwTest/kotlin`; the macOS and
+  Windows tests run in the pipeline. A test of common code stays common wherever it can. A fixture lives in the `fixture` folder of the only subpackage that uses it, or in the shared `fixture` folder
   of the area; a `fixture` folder holds at least two files, so a lone fixture lives next to the tests that use it.
   `src/test` is rejected by the build.
 - Property tests with adversarial generators for every parser and every security invariant.
@@ -175,8 +198,8 @@ Konnect is built so that a mistake of a caller fails closed.
 
 ## Build
 
-- Every module applies exactly one plugin, `id("konnect.kotlin-library")`, `id("konnect.jvm-library")`,
-  `id("konnect.jvm-native-library")` or `id("konnect.bom")`, and declares nothing but its description and its
+- Every module applies exactly one plugin, `id("konnect.kotlin-library")`, `id("konnect.host-library")`,
+  `id("konnect.host-jni-library")` or `id("konnect.bom")`, and declares nothing but its description and its
   dependencies, through the configurations of the source sets such as `commonMainApi`. Detekt, Kover, Kotest, Trivy, the compiler and publishing are configured only in
   `build-logic`, through Kreate.
 - `build-logic` holds no Kotlin classes, no tasks of its own and no Gradle API calls beyond reading the version
@@ -193,8 +216,9 @@ Konnect is built so that a mistake of a caller fails closed.
   | `konnect.platform` | The JDK, the Kotlin compiler, the targets and the Java module name |
   | `konnect.web-tools` | Node.js and Yarn for the Wasm target, from the repositories of the settings |
   | `konnect.testing` | Kotest and the test suites |
-  | `konnect.integration-testing` | The integration test suite of the JVM modules |
-  | `konnect.jni` | The C++ library of a JVM module: CMake, the generated loader, the native jars and their platforms |
+  | `konnect.web-platform` | The `wasmJs` target |
+  | `konnect.integration-testing` | The integration test suite of the IPC modules |
+  | `konnect.jni` | The C++ library of the JVM target of a module: CMake, the generated loader, the native jars and their platforms |
   | `konnect.detekt` | Detekt and its reports |
   | `konnect.coverage` | Kover and its verification |
   | `konnect.api-validation` | The API dump and the semver check |
@@ -205,9 +229,9 @@ Konnect is built so that a mistake of a caller fails closed.
   | `konnect.changelog` | The changelog check |
   | `konnect.license-header` | The license header check |
 
-  `konnect.kotlin-library` composes them for a multiplatform module and `konnect.jvm-library` for a JVM module, each
-  adding only the class paths the assurance gate reads; `konnect.jvm-native-library` adds `konnect.jni` to a JVM
-  module, `konnect.bom` composes the BOM and `konnect.root` composes them for the root project. A new concern gets a plugin of its own, never a block in a
+  `konnect.kotlin-library` composes them for a module with Wasm and `konnect.host-library` for a module without it,
+  each adding only the class paths the assurance gate reads; `konnect.host-jni-library` adds `konnect.jni` to a
+  `konnect.host-library` module, `konnect.bom` composes the BOM and `konnect.root` composes them for the root project. A new concern gets a plugin of its own, never a block in a
   composing plugin.
 - Dependencies are declared in `gradle/libs.versions.toml`. Libraries of JetBrains and of Davils (Kore, konfetti,
   kollect, kontinuity, Knot) may be added when they are needed, and `kore-kheck` is the one logging dependency; every

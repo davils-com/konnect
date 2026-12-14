@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Kotlin/Native.** Every module is built for `linuxX64`, `macosArm64` and `mingwX64` as well, besides the JVM and,
+  outside the IPC modules, `wasmJs`.
+- **Local connections on Kotlin/Native.** On Linux and macOS a server and a client meet on a Unix domain socket through
+  `platform.posix`, with every descriptor closed on exec, the user of a peer read from `SO_PEERCRED` on Linux and
+  `getpeereid` on macOS, an accept that a self-pipe wakes when the server closes, and the same private staging
+  directory, permissions and atomic move as on the JVM. On Windows the named pipes are written in Kotlin against
+  `platform.windows` with the same calls, flags and security descriptors as the C++ library of the JVM: a protected
+  DACL, remote clients rejected, the first instance created as the first instance, overlapped reads, writes and
+  connects that a cancel ends, and clients that open a pipe for identification only. The temporary directory is the
+  one the JDK uses, so a JVM and a native process find the same sockets.
 - **The IPC modules log to a `Logger` of kore-kheck.** `ipcTelemetry { logging { logger = ...; failures = ... } }`
   sets an `IpcLogging` with a `com.davils.kore.kheck.Logger`, the logging API of Kore that a kheck engine implements,
   and `FailureLogging.Type` or `FailureLogging.Full`; it defaults to `IpcLogging.None`, which writes nothing.
@@ -39,15 +49,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Built with Kotlin 2.5.0 on Kore 3.2.0, konfetti 2.0.0, kollect 2.0.0, knot 3.0.0 and kontinuity 2.0.0**, which
-  log through kore-kheck as well, and on Ktor 3.6.2, kotlinx-coroutines 1.11.0 and kotlinx-io 0.9.3. Konnect is
-  compiled with language and API version 2.5, so it needs Kotlin 2.5 or newer; it is built with Kreate 5.7.2 and
-  Gradle 9.9.3, the pipeline runs kotlin-workflow 1.2.3, and the Wasm tests run on Node.js 24.22.1, the default of
-  Kotlin 2.5.0. Kore 3.0.0 removed `contained`; the IPC modules contain foreign code with `isolated` where it does not
-  suspend and with `attempted` where it does.
-- **Konnect takes part in local development with Kreate 5.7.2.** A build of Kore, konfetti, kollect, knot or
-  kontinuity installed with `kreateLocalPublish` on the same machine replaces the release; the pipeline runs
-  kotlin-workflow 1.2.3, which removes the trust rule for local builds before every CI build.
+- **Built with Kotlin 2.5.0 on Kore 3.4.1, konfetti 2.1.1, kollect 3.0.0, knot 4.0.0, kontinuity 3.0.0 and katalog
+  2.0.0**, which log through kore-kheck as well, and on Ktor 3.6.2, kotlinx-coroutines 1.11.0, kotlinx-io 0.9.3 and
+  atomicfu 0.33.0. Konnect is compiled with language version 2.5 and API version 2.4, so it needs Kotlin 2.4 or newer;
+  it is built with Kreate 5.10.1 and Gradle 9.9.4, the pipeline runs kotlin-workflow 2.0.3, and the Wasm tests run on
+  Node.js 24.22.1, the default of Kotlin 2.5.0. Kore 3.0.0 removed `contained`; the IPC modules contain foreign code
+  with `isolated` where it does not suspend and with `attempted` where it does.
+- **Konnect takes part in local development with Kreate 5.10.1.** A build of Kore, konfetti, kollect, knot, kontinuity
+  or katalog installed with `kreateLocalPublish` on the same machine replaces the release; the pipeline runs
+  kotlin-workflow 2.0.3, which removes the trust rule for local builds before every CI build.
+- **The IPC modules are Kotlin Multiplatform libraries for the JVM and Kotlin/Native (breaking).**
+  `konnect-ipc-core`, `konnect-ipc-client` and `konnect-ipc-server` publish `jvm`, `linuxx64`, `macosarm64` and
+  `mingwx64` variants; Gradle and Maven pick the JVM variant as before. There is no Wasm variant: a browser has no
+  sockets and Node.js cannot read the user of a peer, which Konnect refuses to do without.
+- **A Unix socket address is a `FilePath` of katalog-files (breaking).** `IpcAddress.UnixSocket(path)` and
+  `IpcAddress.UnixSocket.isValid(path)` take a `com.davils.katalog.files.FilePath` instead of a `java.nio.file.Path`,
+  so the same address works on every target; `konnect-ipc-core` depends on `com.davils:katalog-files` through `api`.
+  To migrate on the JVM, convert with `toFilePath()` of katalog-files, or parse the text with
+  `FilePath.parse(text, PathStyle.Posix)`.
+- **The platform seams of the IPC modules changed (breaking for code that opts into `@DavilsInternal`).**
+  `IpcEnvironment.temporaryDirectory` is a `FilePath`; `UnixSocketApi` takes `FilePath`s and
+  `com.davils.katalog.files.Permissions`; `UnixSocket` reads into and writes from a `ByteArray` range instead of a
+  `ByteBuffer` and throws the new `SocketClosedException`, `AddressInUseException`, `ConnectionRefusedException` and
+  `SystemCallException`, all `kotlinx.io.IOException`s; `NamedPipeApi` reads and writes `ByteArray` ranges and writes
+  the security identifier of a process into a `CharArray`; `NativeResult`, `blocking` and the new `interruptible`
+  live in `com.davils.konnect.ipc.core.transport` until Kore offers them on Kotlin/Native
+  ([davils-com/kore#7](https://github.com/davils-com/kore/issues/7)). `IpcPlatform.unixSockets` is `null` where the
+  platform has none, `IpcPlatform.namedPipes` is a `NamedPipeApi?` instead of a `NativeLibrary`, and
+  `IpcPlatform.currentProcessId` is a `Long?` from knot-platform. The running system comes from `Host.current` of
+  knot-platform instead of `HostPlatform` of Kore.
+- **The IPC fakes of `konnect-testing` run on the JVM and on Kotlin/Native (breaking).** `FakeNamedPipeApi` takes
+  `isBlocking` instead of a `CountDownLatch`, `FakeUnixSocketApi` records `FilePath`s and `Permissions`, and
+  `FakeIpcEnvironment` takes a `FilePath` as its temporary directory.
 - **`IpcTelemetryBuilder` is a `ValidatingBuilder` and `IpcTelemetry` is `Validatable`.** Once a builder was built or
   validated, every change throws an `IllegalStateException`, and a second `logging { }` block is reported as a
   duplicate. `IpcTelemetry.toString` also tells whether a logger is set.
