@@ -35,8 +35,18 @@ native:
     - { platform: windows-x86_64, runs-on: windows-latest }
     - { platform: windows-aarch64, runs-on: windows-11-arm, jdk: { distribution: microsoft } }
 
+# The whole check, with its native tests, runs past the default timeout of a check leg on Windows and macOS.
+timeout:
+  check-os:
+    windows-latest: 75
+    macos-latest: 120
+
 check:
   tasks: [check]
+  # The Unix sockets and the named pipes of Kotlin/Native are tested only on the runner of their operating system, so
+  # every runner runs the whole check. It continues after a failed task, so that one run shows every failure of the
+  # operating systems that only the pipeline has.
+  secondary-tasks: [check, --continue]
   reproducible:
     clean-tasks:
       - ":konnect-core:clean"
@@ -48,23 +58,28 @@ check:
     tasks:
       - ":konnect-core:jvmJar"
       - ":konnect-internet-protocol:jvmJar"
-      - ":konnect-ipc:konnect-ipc-core:jar"
-      - ":konnect-ipc:konnect-ipc-client:jar"
-      - ":konnect-ipc:konnect-ipc-server:jar"
+      - ":konnect-ipc:konnect-ipc-core:jvmJar"
+      - ":konnect-ipc:konnect-ipc-client:jvmJar"
+      - ":konnect-ipc:konnect-ipc-server:jvmJar"
       - ":konnect-testing:jvmJar"
     artifacts:
       - "konnect-core/build/libs/*.jar"
       - "konnect-internet-protocol/build/libs/*.jar"
       - "konnect-ipc/konnect-ipc-core/build/libs/*.jar"
+      - "konnect-ipc/konnect-ipc-core/build/libs/*.klib"
       - "konnect-ipc/konnect-ipc-client/build/libs/*.jar"
+      - "konnect-ipc/konnect-ipc-client/build/libs/*.klib"
       - "konnect-ipc/konnect-ipc-server/build/libs/*.jar"
+      - "konnect-ipc/konnect-ipc-server/build/libs/*.klib"
       - "konnect-testing/build/libs/*.jar"
 
 policy:
-  # Konnect runs on Windows as well, so develop, main and a tag are checked there too.
+  # Konnect runs on Windows as well, so develop, main and a tag are checked there too. develop also runs on macOS, the
+  # only host whose tests reach the macosArm64 target and its Unix sockets. kotlin-workflow makes it an optional runner
+  # there, which holds nothing up.
   push-develop:
     stages: [check, snapshot]
-    os: [ubuntu-latest, windows-latest]
+    os: [ubuntu-latest, windows-latest, macos-latest]
     overrides:
       check:
         reproducible: { enabled: true }
@@ -100,8 +115,8 @@ snapshot:
 release:
   publications:
     discovery: explicit
-    # In upload order: the publication of every target before the multiplatform publication that names them, and
-    # the native jar of every platform before the JVM library it belongs to.
+    # In upload order: the native jar of every platform before the JVM publication it belongs to, and the publication
+    # of every target before the multiplatform publication that names them.
     list:
       - path: com/davils/konnect-core-jvm
         artifact: konnect-core-jvm
@@ -109,6 +124,15 @@ release:
       - path: com/davils/konnect-core-wasm-js
         artifact: konnect-core-wasm-js
         task: ":konnect-core:publishWasmJsPublicationToDavilsRepository"
+      - path: com/davils/konnect-core-linuxx64
+        artifact: konnect-core-linuxx64
+        task: ":konnect-core:publishLinuxX64PublicationToDavilsRepository"
+      - path: com/davils/konnect-core-macosarm64
+        artifact: konnect-core-macosarm64
+        task: ":konnect-core:publishMacosArm64PublicationToDavilsRepository"
+      - path: com/davils/konnect-core-mingwx64
+        artifact: konnect-core-mingwx64
+        task: ":konnect-core:publishMingwX64PublicationToDavilsRepository"
       - path: com/davils/konnect-core
         artifact: konnect-core
         task: ":konnect-core:publishKotlinMultiplatformPublicationToDavilsRepository"
@@ -118,6 +142,15 @@ release:
       - path: com/davils/konnect-internet-protocol-wasm-js
         artifact: konnect-internet-protocol-wasm-js
         task: ":konnect-internet-protocol:publishWasmJsPublicationToDavilsRepository"
+      - path: com/davils/konnect-internet-protocol-linuxx64
+        artifact: konnect-internet-protocol-linuxx64
+        task: ":konnect-internet-protocol:publishLinuxX64PublicationToDavilsRepository"
+      - path: com/davils/konnect-internet-protocol-macosarm64
+        artifact: konnect-internet-protocol-macosarm64
+        task: ":konnect-internet-protocol:publishMacosArm64PublicationToDavilsRepository"
+      - path: com/davils/konnect-internet-protocol-mingwx64
+        artifact: konnect-internet-protocol-mingwx64
+        task: ":konnect-internet-protocol:publishMingwX64PublicationToDavilsRepository"
       - path: com/davils/konnect-internet-protocol
         artifact: konnect-internet-protocol
         task: ":konnect-internet-protocol:publishKotlinMultiplatformPublicationToDavilsRepository"
@@ -127,21 +160,66 @@ release:
       - path: com/davils/konnect-ipc-core-windows-aarch64
         artifact: konnect-ipc-core-windows-aarch64
         task: ":konnect-ipc:konnect-ipc-core:publishKreateNativeWindowsAarch64PublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-core-jvm
+        artifact: konnect-ipc-core-jvm
+        task: ":konnect-ipc:konnect-ipc-core:publishJvmPublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-core-linuxx64
+        artifact: konnect-ipc-core-linuxx64
+        task: ":konnect-ipc:konnect-ipc-core:publishLinuxX64PublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-core-macosarm64
+        artifact: konnect-ipc-core-macosarm64
+        task: ":konnect-ipc:konnect-ipc-core:publishMacosArm64PublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-core-mingwx64
+        artifact: konnect-ipc-core-mingwx64
+        task: ":konnect-ipc:konnect-ipc-core:publishMingwX64PublicationToDavilsRepository"
       - path: com/davils/konnect-ipc-core
         artifact: konnect-ipc-core
-        task: ":konnect-ipc:konnect-ipc-core:publishMavenPublicationToDavilsRepository"
+        task: ":konnect-ipc:konnect-ipc-core:publishKotlinMultiplatformPublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-client-jvm
+        artifact: konnect-ipc-client-jvm
+        task: ":konnect-ipc:konnect-ipc-client:publishJvmPublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-client-linuxx64
+        artifact: konnect-ipc-client-linuxx64
+        task: ":konnect-ipc:konnect-ipc-client:publishLinuxX64PublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-client-macosarm64
+        artifact: konnect-ipc-client-macosarm64
+        task: ":konnect-ipc:konnect-ipc-client:publishMacosArm64PublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-client-mingwx64
+        artifact: konnect-ipc-client-mingwx64
+        task: ":konnect-ipc:konnect-ipc-client:publishMingwX64PublicationToDavilsRepository"
       - path: com/davils/konnect-ipc-client
         artifact: konnect-ipc-client
-        task: ":konnect-ipc:konnect-ipc-client:publishMavenPublicationToDavilsRepository"
+        task: ":konnect-ipc:konnect-ipc-client:publishKotlinMultiplatformPublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-server-jvm
+        artifact: konnect-ipc-server-jvm
+        task: ":konnect-ipc:konnect-ipc-server:publishJvmPublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-server-linuxx64
+        artifact: konnect-ipc-server-linuxx64
+        task: ":konnect-ipc:konnect-ipc-server:publishLinuxX64PublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-server-macosarm64
+        artifact: konnect-ipc-server-macosarm64
+        task: ":konnect-ipc:konnect-ipc-server:publishMacosArm64PublicationToDavilsRepository"
+      - path: com/davils/konnect-ipc-server-mingwx64
+        artifact: konnect-ipc-server-mingwx64
+        task: ":konnect-ipc:konnect-ipc-server:publishMingwX64PublicationToDavilsRepository"
       - path: com/davils/konnect-ipc-server
         artifact: konnect-ipc-server
-        task: ":konnect-ipc:konnect-ipc-server:publishMavenPublicationToDavilsRepository"
+        task: ":konnect-ipc:konnect-ipc-server:publishKotlinMultiplatformPublicationToDavilsRepository"
       - path: com/davils/konnect-testing-jvm
         artifact: konnect-testing-jvm
         task: ":konnect-testing:publishJvmPublicationToDavilsRepository"
       - path: com/davils/konnect-testing-wasm-js
         artifact: konnect-testing-wasm-js
         task: ":konnect-testing:publishWasmJsPublicationToDavilsRepository"
+      - path: com/davils/konnect-testing-linuxx64
+        artifact: konnect-testing-linuxx64
+        task: ":konnect-testing:publishLinuxX64PublicationToDavilsRepository"
+      - path: com/davils/konnect-testing-macosarm64
+        artifact: konnect-testing-macosarm64
+        task: ":konnect-testing:publishMacosArm64PublicationToDavilsRepository"
+      - path: com/davils/konnect-testing-mingwx64
+        artifact: konnect-testing-mingwx64
+        task: ":konnect-testing:publishMingwX64PublicationToDavilsRepository"
       - path: com/davils/konnect-testing
         artifact: konnect-testing
         task: ":konnect-testing:publishKotlinMultiplatformPublicationToDavilsRepository"
@@ -155,8 +233,11 @@ release:
       - "konnect-internet-protocol/build/libs/*.jar"
       - "konnect-internet-protocol/build/libs/*.klib"
       - "konnect-ipc/konnect-ipc-core/build/libs/*.jar"
+      - "konnect-ipc/konnect-ipc-core/build/libs/*.klib"
       - "konnect-ipc/konnect-ipc-client/build/libs/*.jar"
+      - "konnect-ipc/konnect-ipc-client/build/libs/*.klib"
       - "konnect-ipc/konnect-ipc-server/build/libs/*.jar"
+      - "konnect-ipc/konnect-ipc-server/build/libs/*.klib"
       - "konnect-testing/build/libs/*.jar"
       - "konnect-testing/build/libs/*.klib"
   github-release:
