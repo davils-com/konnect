@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-@file:OptIn(DavilsInternal::class, ExperimentalUuidApi::class)
+@file:OptIn(DavilsInternal::class)
 
 package com.davils.konnect.ipc.core.transport.unix
 
@@ -27,7 +27,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 private const val MESSAGE: String = "hello over a native socket"

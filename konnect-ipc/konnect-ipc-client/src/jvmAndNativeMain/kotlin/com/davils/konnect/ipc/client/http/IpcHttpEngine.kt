@@ -122,9 +122,9 @@ public class IpcHttpEngine internal constructor(
      * @throws IpcHttpConnectException if the connector made no connection.
      * @throws io.ktor.client.network.sockets.ConnectTimeoutException if no connection was free and open within the
      *   connect timeout of the request.
-     * @throws java.net.SocketTimeoutException if the server sent nothing for longer than the socket timeout of the
-     *   request.
-     * @throws java.io.IOException if the connection failed or the server sent no valid response; the message never
+     * @throws io.ktor.client.plugins.SocketTimeoutException if the server sent nothing for longer than the socket
+     *   timeout of the request.
+     * @throws kotlinx.io.IOException if the connection failed or the server sent no valid response; the message never
      *   quotes what the server sent.
      * @throws IllegalArgumentException if the request carries a protocol upgrade of Ktor or a header with a line break.
      * @since 1.0.0

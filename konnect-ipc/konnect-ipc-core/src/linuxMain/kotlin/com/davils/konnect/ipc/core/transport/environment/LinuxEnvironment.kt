@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalForeignApi::class, DavilsInternal::class)
+@file:OptIn(DavilsInternal::class)
 
 package com.davils.konnect.ipc.core.transport.environment
 
@@ -24,7 +24,6 @@ import com.davils.konnect.ipc.core.transport.unix.LinuxCalls
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
 import com.davils.kore.core.processVariable
-import kotlinx.cinterop.ExperimentalForeignApi
 import platform.posix.geteuid
 
 private const val TEMPORARY: String = "/tmp"

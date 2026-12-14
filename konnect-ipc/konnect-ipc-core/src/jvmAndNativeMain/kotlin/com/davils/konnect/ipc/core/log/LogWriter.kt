@@ -71,7 +71,8 @@ public class LogWriter(public val settings: IpcLogging) {
      * @param logger the logger, a child of the logger of [settings].
      * @param level the level of the record.
      * @return whether [logger] writes records of [level].
-     * @throws VirtualMachineError if the logger throws one; an `InterruptedException` passes on as well.
+     * @throws Error if the logger throws a `VirtualMachineError` of the JVM; an `InterruptedException` passes on as
+     *   well.
      * @since 2.0.0
      */
     public fun isEnabled(logger: Logger, level: LogLevel): Boolean {

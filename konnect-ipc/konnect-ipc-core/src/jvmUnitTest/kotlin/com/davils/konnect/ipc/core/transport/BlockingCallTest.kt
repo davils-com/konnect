@@ -14,12 +14,9 @@
  * limitations under the License.
  */
 
-@file:OptIn(DavilsInternal::class)
-
 package com.davils.konnect.ipc.core.transport
 
 import com.davils.konnect.ipc.core.transport.fixture.shouldOpen
-import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec

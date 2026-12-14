@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-@file:OptIn(DavilsInternal::class, ExperimentalUuidApi::class)
+@file:OptIn(DavilsInternal::class)
 
 package com.davils.konnect.ipc.core.transport.windows
 
@@ -26,7 +26,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import platform.windows.GetCurrentProcessId
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 private const val BUFFER: Int = 4096

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-@file:OptIn(DavilsInternal::class, ExperimentalUuidApi::class)
+@file:OptIn(DavilsInternal::class)
 
 package com.davils.konnect.ipc.server
 
@@ -35,7 +35,6 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.io.bytestring.ByteString
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 private val question: ByteString = ByteString(1, 2, 3)
