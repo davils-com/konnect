@@ -37,7 +37,7 @@ import kotlinx.io.IOException
 
 private const val HEX_RADIX: Int = 16
 private const val TOKEN_LENGTH: Int = 8
-private const val TAKEN: String = "the address was taken while the socket was staged"
+private const val LOCK_SUFFIX: String = ".lock"
 
 internal class SocketBinder(
     private val api: UnixSocketApi,
@@ -55,17 +55,38 @@ internal class SocketBinder(
     }
 
     private fun bound(location: SocketLocation, access: IpcAccess): ListenOutcome {
-        val refusal = prepared(location.managedDirectory, access) ?: claimed(location.path)
+        val refusal = prepared(location.managedDirectory, access) ?: occupied(location.path)
         if (refusal != null) return ListenOutcome.Refused(refusal)
-        return staged(location.path, access)
+        val lockPath = lockOf(location.path)
+        val lock = api.lock(lockPath)
+        val outcome = lock?.let { held ->
+            whileLocked(path = location.path, access = access, lockPath = lockPath, lock = held)
+        }
+        return outcome ?: ListenOutcome.Refused(IpcBindResult.AddressInUse)
     }
 
-    private fun staged(path: FilePath, access: IpcAccess): ListenOutcome {
+    private fun whileLocked(path: FilePath, access: IpcAccess, lockPath: FilePath, lock: AutoCloseable): ListenOutcome {
+        var outcome: ListenOutcome? = null
+        try {
+            outcome = locked(path = path, access = access, lockPath = lockPath, lock = lock)
+            return outcome
+        } finally {
+            if (outcome !is ListenOutcome.Listening) released(lock)
+        }
+    }
+
+    private fun locked(path: FilePath, access: IpcAccess, lockPath: FilePath, lock: AutoCloseable): ListenOutcome {
+        val refusal = IpcBindResult.AccessDenied.takeIf { api.owner(lockPath) != userName } ?: claimed(path)
+        if (refusal != null) return ListenOutcome.Refused(refusal)
+        return staged(path, access, lock)
+    }
+
+    private fun staged(path: FilePath, access: IpcAccess, lock: AutoCloseable): ListenOutcome {
         val staging = SocketStaging(api = api, path = path, token = tokens(), log = log)
         val refusal = staging.prepared(userName)
         if (refusal != null) return ListenOutcome.Refused(refusal)
         try {
-            return ListenOutcome.Listening(moved(path, staging, access))
+            return ListenOutcome.Listening(moved(path = path, staging = staging, access = access, lock = lock))
         } finally {
             staging.remove()
         }
@@ -87,6 +108,9 @@ internal class SocketBinder(
         return null
     }
 
+    private fun occupied(path: FilePath): IpcBindResult? =
+        IpcBindResult.AddressInUse.takeIf { api.exists(path) && isAlive(path) }
+
     private fun claimed(path: FilePath): IpcBindResult? {
         val isLeft = api.exists(path)
         if (isLeft && isAlive(path)) return IpcBindResult.AddressInUse
@@ -104,12 +128,11 @@ internal class SocketBinder(
         true
     }
 
-    private fun moved(path: FilePath, staging: SocketStaging, access: IpcAccess): UnixListener {
+    private fun moved(path: FilePath, staging: SocketStaging, access: IpcAccess, lock: AutoCloseable): UnixListener {
         val server = api.bind(staging.socket)
         var isMoved = false
         try {
             api.restrict(staging.socket, SocketPermissions.socket(access))
-            if (api.exists(path)) throw AddressInUseException(TAKEN)
             api.move(source = staging.socket, target = path)
             isMoved = true
         } finally {
@@ -119,6 +142,7 @@ internal class SocketBinder(
             server = server,
             path = path,
             staging = staging.directory,
+            lock = lock,
             api = api,
             dispatcher = dispatcher,
             log = log,
@@ -129,7 +153,13 @@ internal class SocketBinder(
         if (isMoved) return
         failureOf { server.close() }.reportedTo(log, CloseStep.ServerSocket)
     }
+
+    private fun released(lock: AutoCloseable) {
+        failureOf { lock.close() }.reportedTo(log, CloseStep.SocketLock)
+    }
 }
+
+private fun lockOf(path: FilePath): FilePath = FilePath.parse(path.toString() + LOCK_SUFFIX, path.style)
 
 private fun randomToken(): String {
     val value = SecureEntropy.nextLong().toInt()

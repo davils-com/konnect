@@ -53,4 +53,9 @@ internal class RecordingUnixSocketApi(
         operations += "move $source $target"
         fake.move(source, target)
     }
+
+    override fun lock(path: FilePath): AutoCloseable? {
+        operations += "lock $path"
+        return fake.lock(path)
+    }
 }

@@ -18,25 +18,37 @@
 
 package com.davils.konnect.ipc.server
 
+import com.davils.katalog.files.FilePath
 import com.davils.konnect.ipc.client.IpcConnectResult
 import com.davils.konnect.ipc.client.ipcClient
 import com.davils.konnect.ipc.core.IpcPlatform
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.konnect.ipc.core.connection.IpcReadResult
+import com.davils.konnect.ipc.core.transport.unix.UnixSocket
+import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
 import kotlin.uuid.Uuid
 
+private const val RACES: Int = 50
+private const val NAME_DIGITS: Int = 12
+private const val MAX_WAITING: Int = 4_096
 private val question: ByteString = ByteString(1, 2, 3)
 private val answer: ByteString = ByteString(4, 5)
 
@@ -46,6 +58,50 @@ private fun socketAddress(): IpcAddress.UnixSocket {
 }
 
 private fun serverAt(address: IpcAddress): IpcServer = ipcServer(Dispatchers.IO) { this.address = address }
+
+private fun uniqueName(): IpcAddress.Named {
+    val digits = Uuid.random().toHexString()
+    return IpcAddress.Named(IpcName("konnect-${digits.take(NAME_DIGITS)}"))
+}
+
+private suspend fun exchanged(server: IpcServer, address: IpcAddress) {
+    val client = ipcClient(Dispatchers.IO) { this.address = address }
+    coroutineScope {
+        val accepting = async { server.accept() }
+        val connected = client.connect().shouldBeInstanceOf<IpcConnectResult.Connected>().connection
+        val accepted = accepting.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>().connection
+        connected.write(question)
+        accepted.readExactly(question.size) shouldBe IpcReadResult.Received(question)
+        connected.close()
+        accepted.close()
+    }
+}
+
+private suspend fun boundAtOnce(servers: List<IpcServer>): List<IpcBindResult> = coroutineScope {
+    val start = CompletableDeferred<Unit>()
+    val binding = servers.map { server ->
+        async(Dispatchers.IO) {
+            start.await()
+            server.bind()
+        }
+    }
+    start.complete(Unit)
+    binding.awaitAll()
+}
+
+private fun filledBacklog(path: FilePath): List<UnixSocket> {
+    val sockets = IpcPlatform.unixSockets.shouldNotBeNull()
+    val connects = generateSequence { connectedOrNull(sockets, path) }
+    val waiting = connects.take(MAX_WAITING).toList()
+    waiting.size shouldBeLessThan MAX_WAITING
+    return waiting
+}
+
+private fun connectedOrNull(sockets: UnixSocketApi, path: FilePath): UnixSocket? = try {
+    sockets.connect(path)
+} catch (_: IOException) {
+    null
+}
 
 class NativeUnixServerTest : FunSpec({
     context("a server and a client on a unix domain socket").config(enabledIf = { IpcPlatform.unixSockets != null }) {
@@ -82,6 +138,48 @@ class NativeUnixServerTest : FunSpec({
             val second = serverAt(address)
             second.bind() shouldBe IpcBindResult.Bound
             second.close()
+        }
+
+        test("keeps serving under its name when a second server of the same process asks for that name") {
+            val address = uniqueName()
+            val first = serverAt(address)
+            first.bind() shouldBe IpcBindResult.Bound
+
+            coroutineScope {
+                val probe = async { first.accept() }
+                serverAt(address).bind() shouldBe IpcBindResult.AddressInUse
+                val probed = probe.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>()
+                probed.connection.close()
+            }
+
+            exchanged(first, address)
+            first.close()
+        }
+
+        test("lets only one of two servers that bind at the same moment take the path") {
+            repeat(RACES) {
+                val address = socketAddress()
+                val servers = List(2) { serverAt(address) }
+
+                val results = boundAtOnce(servers)
+
+                results.count { result -> result == IpcBindResult.Bound } shouldBe 1
+                results.count { result -> result == IpcBindResult.AddressInUse } shouldBe 1
+                servers.forEach(IpcServer::close)
+            }
+        }
+
+        test("keeps a server whose backlog is full when a second server asks for its path") {
+            val address = socketAddress()
+            val first = serverAt(address)
+            first.bind() shouldBe IpcBindResult.Bound
+            val waiting = filledBacklog(address.path)
+
+            serverAt(address).bind() shouldBe IpcBindResult.AddressInUse
+
+            waiting.forEach(UnixSocket::close)
+            IpcPlatform.unixSockets.shouldNotBeNull().exists(address.path) shouldBe true
+            first.close()
         }
 
         test("refuses a client when no server listens") {

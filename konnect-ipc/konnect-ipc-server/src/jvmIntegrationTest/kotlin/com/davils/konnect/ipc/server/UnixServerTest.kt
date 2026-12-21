@@ -20,14 +20,18 @@ package com.davils.konnect.ipc.server
 
 import com.davils.katalog.files.FilePath
 import com.davils.katalog.files.toNioPath
+import com.davils.konnect.ipc.client.IpcConnectResult
+import com.davils.konnect.ipc.client.ipcClient
 import com.davils.konnect.ipc.core.IpcPlatform
 import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.access.ipcAccess
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.connection.IpcReadResult
+import com.davils.konnect.ipc.server.fixture.isMacOs
 import com.davils.konnect.ipc.server.fixture.isUnix
 import com.davils.konnect.ipc.server.fixture.socketAddress
+import com.davils.konnect.ipc.server.fixture.uniqueAddress
 import com.davils.konnect.ipc.server.fixture.withThreads
 import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
@@ -39,9 +43,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.bytestring.ByteString
+import java.io.IOException
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
 import java.nio.ByteBuffer
@@ -53,6 +59,7 @@ import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.io.path.listDirectoryEntries
@@ -60,6 +67,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val WAIT: Int = 100
 private const val BINDS: Int = 20
+private const val RACES: Int = 50
+private const val MAX_WAITING: Int = 4_096
 private val message: ByteArray = byteArrayOf(1, 2, 3)
 private val owner: Set<PosixFilePermission> = PosixFilePermissions.fromString("rw-------")
 
@@ -110,6 +119,45 @@ private suspend fun watchedWhileBound(path: FilePath, dispatcher: CoroutineDispa
     watching.store(false)
     while (watcher.isAlive) Thread.onSpinWait()
     return seen
+}
+
+private suspend fun exchanged(server: IpcServer, address: IpcAddress, dispatcher: CoroutineDispatcher) {
+    val client = ipcClient(dispatcher) { this.address = address }
+    coroutineScope {
+        val accepting = async { server.accept() }
+        val connected = client.connect().shouldBeInstanceOf<IpcConnectResult.Connected>().connection
+        val accepted = accepting.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>().connection
+        connected.write(ByteString(message))
+        accepted.readExactly(message.size) shouldBe IpcReadResult.Received(ByteString(message))
+        connected.close()
+        accepted.close()
+    }
+}
+
+private suspend fun boundAtOnce(servers: List<IpcServer>, dispatcher: CoroutineDispatcher): List<IpcBindResult> {
+    val start = CountDownLatch(1)
+    return coroutineScope {
+        val binding = servers.map { server ->
+            async(dispatcher) {
+                start.await()
+                server.bind()
+            }
+        }
+        start.countDown()
+        binding.awaitAll()
+    }
+}
+
+private suspend fun <T : Any> whileBacklogFull(path: FilePath, held: Int = 0, block: suspend () -> T): T {
+    check(held < MAX_WAITING) { "the backlog never filled" }
+    val inner = connectedOrNull(path)?.use { whileBacklogFull(path, held + 1, block) }
+    return inner ?: block()
+}
+
+private fun connectedOrNull(path: FilePath): SocketChannel? = try {
+    connectedTo(path)
+} catch (_: IOException) {
+    null
 }
 
 class UnixServerTest : FunSpec({
@@ -189,6 +237,55 @@ class UnixServerTest : FunSpec({
                 first.close()
             }
         }
+
+        test("keeps serving under its name when a second server of the same process asks for that name") {
+            val address = uniqueAddress()
+
+            withThreads { dispatcher ->
+                val first = serverAt(address, dispatcher)
+                first.bind() shouldBe IpcBindResult.Bound
+
+                coroutineScope {
+                    val probe = async { first.accept() }
+                    serverAt(address, dispatcher).bind() shouldBe IpcBindResult.AddressInUse
+                    val probed = probe.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>()
+                    probed.connection.close()
+                }
+
+                exchanged(first, address, dispatcher)
+                first.close()
+            }
+        }
+
+        test("lets only one of two servers that bind at the same moment take the path") {
+            withThreads { dispatcher ->
+                repeat(RACES) {
+                    val address = socketAddress()
+                    val servers = List(2) { serverAt(address, dispatcher) }
+
+                    val results = boundAtOnce(servers, dispatcher)
+
+                    results.count { result -> result == IpcBindResult.Bound } shouldBe 1
+                    results.count { result -> result == IpcBindResult.AddressInUse } shouldBe 1
+                    servers.forEach(IpcServer::close)
+                }
+            }
+        }
+
+        test("keeps a server whose backlog is full when a second server asks for its path")
+            .config(enabledIf = { isMacOs }) {
+                val address = socketAddress()
+
+                withThreads { dispatcher ->
+                    val first = serverAt(address, dispatcher)
+                    first.bind() shouldBe IpcBindResult.Bound
+                    val second = whileBacklogFull(address.path) { serverAt(address, dispatcher).bind() }
+
+                    second shouldBe IpcBindResult.AddressInUse
+                    Files.exists(address.path.toNioPath()) shouldBe true
+                    first.close()
+                }
+            }
 
         test("keeps listening after a cancelled accept") {
             val address = socketAddress()

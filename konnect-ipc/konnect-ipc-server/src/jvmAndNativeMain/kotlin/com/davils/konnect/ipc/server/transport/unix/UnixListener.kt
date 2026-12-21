@@ -44,6 +44,7 @@ internal class UnixListener(
     private val server: UnixServerSocket,
     private val path: FilePath,
     private val staging: FilePath,
+    private val lock: AutoCloseable,
     private val api: UnixSocketApi,
     private val dispatcher: CoroutineDispatcher,
     private val log: ListenLog,
@@ -63,9 +64,11 @@ internal class UnixListener(
         val serverFailure = failureOf { server.close() }
         val pathFailure = failureOf { api.delete(path) }
         val stagingFailure = failureOf { api.delete(staging) }
+        val lockFailure = failureOf { lock.close() }
         serverFailure.reportedTo(log, CloseStep.ServerSocket)
         pathFailure.reportedTo(log, CloseStep.SocketPath)
         stagingFailure.reportedTo(log, CloseStep.StagingDirectory)
+        lockFailure.reportedTo(log, CloseStep.SocketLock)
     }
 
     private suspend fun nextSocket(): UnixSocket {

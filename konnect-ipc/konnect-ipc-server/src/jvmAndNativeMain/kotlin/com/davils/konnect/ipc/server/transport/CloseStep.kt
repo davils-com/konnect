@@ -22,4 +22,5 @@ internal enum class CloseStep(val label: String) {
     StagedSocket("staged_socket"),
     StagingDirectory("staging_directory"),
     AcceptedSocket("accepted_socket"),
+    SocketLock("socket_lock"),
 }

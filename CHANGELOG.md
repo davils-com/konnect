@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.1.0 - 2026-12-21
+
+### Fixed
+
+- **A server on a Unix domain socket never replaces a live server.** Two ways let a second `bind()` take the path of a
+  server that still listened, which then reached no client and reported nothing:
+  - Two servers that bound the same address at the same moment both saw the path free, and the later move of its
+    staged socket replaced the socket of the other, so both answered `IpcBindResult.Bound`. The staged socket now
+    reaches its path through a hard link, which the file system refuses when the name is taken, so the later server
+    gets `IpcBindResult.AddressInUse`.
+  - A live server whose backlog was full refuses a connect on macOS just like a socket left behind, so a second
+    server took it for gone, deleted it and bound in its place. A server now holds an exclusive lock on the file
+    `<socket>.lock` next to its socket while it listens, which the operating system releases when the process ends,
+    and a socket is only replaced when nobody answers it and nobody holds its lock. The lock file is created with
+    the permissions `rw-------`, never through a symbolic link, is refused when it belongs to another user and stays
+    on disk after the server is closed. Kotlin/Native uses locks of the open file description, which a second open in
+    the same process cannot release; the JDK offers only locks of the process, so the JVM asks for the lock only after
+    the socket did not answer.
+
+  This closes squatting and denial of service against the users of a name, such as a single instance election or
+  kortex. `UnixSocketApi.move` no longer replaces an existing target and throws `AddressInUseException` instead, and
+  `UnixSocketApi.lock` is new; both are `@DavilsInternal`, and `FakeUnixSocketApi` follows them and shows the locks it
+  holds in `locked`.
+
 ## 2.0.0 - 2026-12-14
 
 ### Added

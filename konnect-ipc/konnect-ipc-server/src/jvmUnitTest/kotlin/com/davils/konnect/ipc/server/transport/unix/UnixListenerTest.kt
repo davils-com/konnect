@@ -36,6 +36,7 @@ import com.davils.konnect.testing.ipc.FakeUnixSocket
 import com.davils.konnect.testing.ipc.FakeUnixSocketApi
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.withTimeoutOrNull
@@ -44,15 +45,18 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val WAIT: Int = 50
 private val staging: FilePath = HELPER_DIRECTORY.resolve(".konnect-0badc0de")
+private val lockFile: FilePath = HELPER_DIRECTORY.resolve("helper.sock.lock")
 
 private fun listenerOf(
     server: UnixServerSocket,
     api: FakeUnixSocketApi = FakeUnixSocketApi(),
     log: RecordingListenLog = RecordingListenLog(),
+    lock: AutoCloseable = AutoCloseable {},
 ): UnixListener = UnixListener(
     server = server,
     path = HELPER_SOCKET,
     staging = staging,
+    lock = lock,
     api = api,
     dispatcher = immediate(),
     log = log,
@@ -85,6 +89,7 @@ class UnixListenerTest : FunSpec({
                     server = server,
                     path = HELPER_SOCKET,
                     staging = staging,
+                    lock = AutoCloseable {},
                     api = FakeUnixSocketApi(),
                     dispatcher = dispatcher,
                     log = RecordingListenLog(),
@@ -97,16 +102,18 @@ class UnixListenerTest : FunSpec({
     }
 
     context("closing") {
-        test("closes the server once, removes the socket and its staging directory and refuses to accept") {
+        test("closes the server once, removes its socket and staging directory, releases its lock, refuses to accept") {
             val server = FakeUnixServerSocket(listOf(FakeUnixSocket()))
             val api = FakeUnixSocketApi(existing = setOf(HELPER_SOCKET))
-            val listener = listenerOf(server, api)
+            val lock = api.lock(lockFile).shouldNotBeNull()
+            val listener = listenerOf(server, api, lock = lock)
 
             listener.close()
             listener.close()
 
             server.closes shouldBe 1
             api.deleted shouldBe listOf(HELPER_SOCKET, staging)
+            api.locked shouldBe emptySet()
             listener.accept() shouldBe AcceptOutcome.Refused(IpcAcceptResult.NotListening)
         }
 
@@ -123,6 +130,7 @@ class UnixListenerTest : FunSpec({
                 server = FakeUnixServerSocket(),
                 path = HELPER_SOCKET,
                 staging = staging,
+                lock = AutoCloseable { throw IOException("busy") },
                 api = api,
                 dispatcher = immediate(),
                 log = log,
@@ -131,7 +139,12 @@ class UnixListenerTest : FunSpec({
             listener.close()
 
             fake.deleted shouldBe listOf(HELPER_SOCKET, staging)
-            log.closeFailures shouldBe listOf(CloseStep.ServerSocket, CloseStep.SocketPath, CloseStep.StagingDirectory)
+            log.closeFailures shouldBe listOf(
+                CloseStep.ServerSocket,
+                CloseStep.SocketPath,
+                CloseStep.StagingDirectory,
+                CloseStep.SocketLock,
+            )
         }
 
         test("reports nothing when every part was released") {

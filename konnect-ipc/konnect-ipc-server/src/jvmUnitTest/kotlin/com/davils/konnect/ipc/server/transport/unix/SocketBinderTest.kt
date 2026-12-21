@@ -58,10 +58,12 @@ private val directory: FilePath = HELPER_DIRECTORY
 private val socketPath: FilePath = HELPER_SOCKET
 private val stagingDirectory: FilePath = directory.resolve(".konnect-$TOKEN")
 private val stagingSocket: FilePath = stagingDirectory.resolve("s")
+private val lockFile: FilePath = directory.resolve("helper.sock.lock")
 private val managed = SocketLocation(socketPath, managedDirectory = directory)
 private val explicit = SocketLocation(socketPath, managedDirectory = null)
 private val shared: IpcAccess = ipcAccess { allow(IpcUser.UnixUser.ROOT) }
 private val private = permissions("rwx------")
+private val unexplained: IpcBindResult = IpcBindResult.Failed(IpcSystemError(code = null, description = "IOException"))
 
 private fun bind(
     api: UnixSocketApi,
@@ -109,6 +111,7 @@ class SocketBinderTest : FunSpec({
 
             api.operations shouldBe listOf(
                 "restrict $directory",
+                "lock $lockFile",
                 "restrict $stagingDirectory",
                 "bind $stagingSocket",
                 "restrict $stagingSocket",
@@ -177,7 +180,7 @@ class SocketBinderTest : FunSpec({
 
             val outcome = bind(api, log = log)
 
-            outcome shouldBe ListenOutcome.Refused(IpcBindResult.Failed(IpcSystemError(null, "IOException")))
+            outcome shouldBe ListenOutcome.Refused(unexplained)
 
             log.closeFailures shouldBe listOf(CloseStep.ServerSocket)
             api.fake.server.closes shouldBe 1
@@ -204,6 +207,86 @@ class SocketBinderTest : FunSpec({
 
             api.fake.server.closes shouldBe 1
             api.fake.moved shouldBe emptyList()
+        }
+    }
+
+    context("the lock of the address") {
+        test("is held while the server listens") {
+            val api = FakeUnixSocketApi()
+
+            bind(api).shouldBeInstanceOf<ListenOutcome.Listening>()
+
+            api.locked shouldBe setOf(lockFile)
+        }
+
+        test("that another server holds refuses the bind and keeps a socket that is too busy to answer") {
+            val api = FakeUnixSocketApi(
+                existing = setOf(socketPath),
+                connecting = { throw ConnectionRefusedException("backlog full") },
+            )
+            val held = api.lock(lockFile).shouldNotBeNull()
+            val log = RecordingListenLog()
+
+            bind(api, log = log).refusal() shouldBe IpcBindResult.AddressInUse
+
+            api.deleted shouldNotContain socketPath
+            log.staleSockets shouldBe emptyList()
+            held.close()
+        }
+
+        test("is not asked for when the socket answers") {
+            val api = RecordingUnixSocketApi(FakeUnixSocketApi(existing = setOf(socketPath)))
+
+            bind(api).refusal() shouldBe IpcBindResult.AddressInUse
+
+            api.operations shouldNotContain "lock $lockFile"
+        }
+
+        test("is released when the bind is refused after it was taken") {
+            val api = FakeUnixSocketApi(existing = setOf(stagingDirectory))
+
+            bind(api).refusal() shouldBe IpcBindResult.AccessDenied
+
+            api.locked shouldBe emptySet()
+        }
+
+        test("is released when the bind fails after it was taken") {
+            val api = FakeUnixSocketApi(moveFailure = IOException("cross device"))
+
+            val refusal = bind(api).refusal()
+
+            refusal.shouldBeInstanceOf<IpcBindResult.Failed>()
+            api.locked shouldBe emptySet()
+        }
+
+        test("whose file belongs to somebody else is refused and released") {
+            val api = RecordingUnixSocketApi(owners = mapOf(lockFile to MALLORY))
+
+            bind(api, location = explicit).refusal() shouldBe IpcBindResult.AccessDenied
+
+            api.fake.locked shouldBe emptySet()
+            api.operations shouldNotContain "restrict $stagingDirectory"
+        }
+
+        test("that cannot be opened fails the bind without its message") {
+            val fake = FakeUnixSocketApi()
+            val api = object : UnixSocketApi by fake {
+                override fun lock(path: FilePath): AutoCloseable = throw IOException("symbolic link /etc/passwd")
+            }
+
+            bind(api).refusal() shouldBe unexplained
+        }
+
+        test("that cannot be released after a refusal is reported") {
+            val fake = FakeUnixSocketApi(existing = setOf(stagingDirectory))
+            val api = object : UnixSocketApi by fake {
+                override fun lock(path: FilePath): AutoCloseable = AutoCloseable { throw IOException("busy") }
+            }
+            val log = RecordingListenLog()
+
+            bind(api, log = log).refusal() shouldBe IpcBindResult.AccessDenied
+
+            log.closeFailures shouldBe listOf(CloseStep.SocketLock)
         }
     }
 
@@ -286,8 +369,7 @@ class SocketBinderTest : FunSpec({
         test("reports an address in use and any other problem without its message") {
             val inUse = FakeUnixSocketApi(bindFailure = AddressInUseException("in use"))
             bind(inUse).refusal() shouldBe IpcBindResult.AddressInUse
-            bind(FakeUnixSocketApi(bindFailure = IOException("broken /etc/passwd"))).refusal() shouldBe
-                IpcBindResult.Failed(IpcSystemError(code = null, description = "IOException"))
+            bind(FakeUnixSocketApi(bindFailure = IOException("broken /etc/passwd"))).refusal() shouldBe unexplained
         }
     }
 })

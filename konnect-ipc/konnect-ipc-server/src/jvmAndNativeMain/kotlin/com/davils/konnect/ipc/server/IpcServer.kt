@@ -63,8 +63,12 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * On Unix, the socket is bound in a private staging directory next to its path, restricted there and only then moved
  * to its path in one atomic step, so its path never exists with more rights than configured. The directory of a named
  * address is created, must belong to the current user and is restricted; a socket left behind by a server that is
- * gone is replaced, a socket that answers is not. On Windows, the first instance of the pipe is created as the first
- * instance of its name, with a protected DACL for the allowed users only.
+ * gone is replaced, a socket that answers is not. Since 2.1.0 a live server is never replaced, neither by a server
+ * that binds at the same moment nor while it is too busy to answer: the socket reaches its path through a hard link
+ * that fails when the name is taken, and a listening server holds an exclusive lock on the file `<socket>.lock` next
+ * to its socket, created with the permissions `rw-------`, released by the operating system when the process ends and
+ * left on disk by [close]. On Windows, the first instance of the pipe is created as the first instance of its name,
+ * with a protected DACL for the allowed users only.
  *
  * The server reports through [IpcServerConfiguration.telemetry]: the families `konnect.ipc.connections.active`,
  * `konnect.ipc.connections` with the label `outcome` and `konnect.ipc.events.rejected`, each labelled with the

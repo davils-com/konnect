@@ -26,3 +26,5 @@ private val hostSystem: HostSystem = Host.current.system
 internal val isWindows: Boolean = hostSystem == HostSystem.Windows
 
 internal val isUnix: Boolean = hostSystem in unixSystems
+
+internal val isMacOs: Boolean = hostSystem == HostSystem.MacOs
