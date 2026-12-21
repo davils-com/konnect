@@ -121,10 +121,12 @@ public final class com/davils/konnect/testing/ipc/FakeUnixSocketApi : com/davils
 	public fun delete (Lcom/davils/katalog/files/FilePath;)V
 	public fun exists (Lcom/davils/katalog/files/FilePath;)Z
 	public final fun getDeleted ()Ljava/util/List;
+	public final fun getLocked ()Ljava/util/Set;
 	public final fun getMoved ()Ljava/util/List;
 	public final fun getPermissions ()Ljava/util/Map;
 	public final fun getServer ()Lcom/davils/konnect/testing/ipc/FakeUnixServerSocket;
 	public fun isWritable (Lcom/davils/katalog/files/FilePath;)Z
+	public fun lock (Lcom/davils/katalog/files/FilePath;)Ljava/lang/AutoCloseable;
 	public fun move (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/FilePath;)V
 	public fun owner (Lcom/davils/katalog/files/FilePath;)Ljava/lang/String;
 	public fun restrict (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/Permissions;)V

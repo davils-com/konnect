@@ -21,11 +21,13 @@ package com.davils.konnect.testing.ipc
 import com.davils.katalog.files.FilePath
 import com.davils.katalog.files.PathStyle
 import com.davils.katalog.files.permissions
+import com.davils.konnect.ipc.core.transport.unix.AddressInUseException
 import com.davils.konnect.ipc.core.transport.unix.SocketClosedException
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import java.io.IOException
 
@@ -86,6 +88,31 @@ class FakeUnixTest : FunSpec({
             api.exists(staged) shouldBe false
             api.exists(socket) shouldBe true
             api.moved shouldBe listOf(staged to socket)
+        }
+
+        test("never moves a path onto one that exists") {
+            val staged = directory.resolve("staged")
+            val api = FakeUnixSocketApi(existing = setOf(staged, socket))
+
+            shouldThrow<AddressInUseException> { api.move(source = staged, target = socket) }
+
+            api.exists(staged) shouldBe true
+            api.moved shouldBe emptyList()
+        }
+
+        test("hands a lock to one holder at a time and frees it when the holder closes it") {
+            val lockFile = directory.resolve("s.sock.lock")
+            val api = FakeUnixSocketApi()
+
+            val held = api.lock(lockFile).shouldNotBeNull()
+
+            api.lock(lockFile) shouldBe null
+            api.locked shouldBe setOf(lockFile)
+            api.exists(lockFile) shouldBe true
+            held.close()
+            api.locked shouldBe emptySet()
+            val again = api.lock(lockFile)
+            again.shouldNotBeNull().close()
         }
 
         test("fails where it was told to") {

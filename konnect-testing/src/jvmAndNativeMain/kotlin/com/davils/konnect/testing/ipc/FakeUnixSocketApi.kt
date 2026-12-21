@@ -20,16 +20,19 @@ package com.davils.konnect.testing.ipc
 
 import com.davils.katalog.files.FilePath
 import com.davils.katalog.files.Permissions
+import com.davils.konnect.ipc.core.transport.unix.AddressInUseException
 import com.davils.konnect.ipc.core.transport.unix.UnixServerSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.collection.immutableMap
+import com.davils.kore.core.collection.immutableSet
 import com.davils.kore.core.concurrency.guard
 import kotlinx.io.IOException
 
 private const val SOCKET_SUFFIX: String = ".sock"
+private const val TAKEN: String = "the target exists"
 
 /**
  * A file system in memory with Unix sockets that fail where they were told to.
@@ -42,7 +45,8 @@ private const val SOCKET_SUFFIX: String = ".sock"
  * @param directoryFailure what creating a directory throws, or `null` for nothing.
  * @param bindFailure what binding throws, or `null` for nothing.
  * @param restrictFailure what restricting a socket, a path ending in `.sock`, throws, or `null` for nothing.
- * @param moveFailure what moving a path throws, or `null` for nothing.
+ * @param moveFailure what moving a path throws, or `null` for nothing; a move to a path that exists throws
+ *   [AddressInUseException] since 2.1.0.
  * @param connecting creates the socket a connect returns.
  * @property server the server socket every bind returns.
  * @since 1.0.0
@@ -67,6 +71,8 @@ public class FakeUnixSocketApi(
 
     private val movedPaths: MutableList<Pair<FilePath, FilePath>> = ArrayList()
 
+    private val lockedPaths: MutableSet<FilePath> = LinkedHashSet()
+
     private val lock = guard()
 
     /**
@@ -89,6 +95,13 @@ public class FakeUnixSocketApi(
      * @since 1.0.0
      */
     public val moved: List<Pair<FilePath, FilePath>> get() = lock.locked { movedPaths.immutableList() }
+
+    /**
+     * The lock files whose lock is held now.
+     *
+     * @since 2.1.0
+     */
+    public val locked: Set<FilePath> get() = lock.locked { lockedPaths.immutableSet() }
 
     override fun exists(path: FilePath): Boolean = lock.locked { path in paths }
 
@@ -118,10 +131,17 @@ public class FakeUnixSocketApi(
     override fun move(source: FilePath, target: FilePath) {
         if (moveFailure != null) throw moveFailure
         lock.locked {
+            if (target in paths) throw AddressInUseException(TAKEN)
             paths -= source
             paths += target
             movedPaths += source to target
         }
+    }
+
+    override fun lock(path: FilePath): AutoCloseable? = lock.locked {
+        val isFree = lockedPaths.add(path)
+        if (isFree) paths += path
+        AutoCloseable { lock.locked { lockedPaths -= path } }.takeIf { isFree }
     }
 
     override fun bind(path: FilePath): UnixServerSocket {

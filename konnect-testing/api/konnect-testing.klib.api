@@ -145,6 +145,8 @@ final class com.davils.konnect.testing.ipc/FakeUnixSocketApi : com.davils.konnec
 
     final val deleted // com.davils.konnect.testing.ipc/FakeUnixSocketApi.deleted|{}deleted[0]
         final fun <get-deleted>(): kotlin.collections/List<com.davils.katalog.files/FilePath> // com.davils.konnect.testing.ipc/FakeUnixSocketApi.deleted.<get-deleted>|<get-deleted>(){}[0]
+    final val locked // com.davils.konnect.testing.ipc/FakeUnixSocketApi.locked|{}locked[0]
+        final fun <get-locked>(): kotlin.collections/Set<com.davils.katalog.files/FilePath> // com.davils.konnect.testing.ipc/FakeUnixSocketApi.locked.<get-locked>|<get-locked>(){}[0]
     final val moved // com.davils.konnect.testing.ipc/FakeUnixSocketApi.moved|{}moved[0]
         final fun <get-moved>(): kotlin.collections/List<kotlin/Pair<com.davils.katalog.files/FilePath, com.davils.katalog.files/FilePath>> // com.davils.konnect.testing.ipc/FakeUnixSocketApi.moved.<get-moved>|<get-moved>(){}[0]
     final val permissions // com.davils.konnect.testing.ipc/FakeUnixSocketApi.permissions|{}permissions[0]
@@ -158,6 +160,7 @@ final class com.davils.konnect.testing.ipc/FakeUnixSocketApi : com.davils.konnec
     final fun delete(com.davils.katalog.files/FilePath) // com.davils.konnect.testing.ipc/FakeUnixSocketApi.delete|delete(com.davils.katalog.files.FilePath){}[0]
     final fun exists(com.davils.katalog.files/FilePath): kotlin/Boolean // com.davils.konnect.testing.ipc/FakeUnixSocketApi.exists|exists(com.davils.katalog.files.FilePath){}[0]
     final fun isWritable(com.davils.katalog.files/FilePath): kotlin/Boolean // com.davils.konnect.testing.ipc/FakeUnixSocketApi.isWritable|isWritable(com.davils.katalog.files.FilePath){}[0]
+    final fun lock(com.davils.katalog.files/FilePath): kotlin/AutoCloseable? // com.davils.konnect.testing.ipc/FakeUnixSocketApi.lock|lock(com.davils.katalog.files.FilePath){}[0]
     final fun move(com.davils.katalog.files/FilePath, com.davils.katalog.files/FilePath) // com.davils.konnect.testing.ipc/FakeUnixSocketApi.move|move(com.davils.katalog.files.FilePath;com.davils.katalog.files.FilePath){}[0]
     final fun owner(com.davils.katalog.files/FilePath): kotlin/String // com.davils.konnect.testing.ipc/FakeUnixSocketApi.owner|owner(com.davils.katalog.files.FilePath){}[0]
     final fun restrict(com.davils.katalog.files/FilePath, com.davils.katalog.files/Permissions) // com.davils.konnect.testing.ipc/FakeUnixSocketApi.restrict|restrict(com.davils.katalog.files.FilePath;com.davils.katalog.files.Permissions){}[0]
