@@ -27,15 +27,27 @@ import java.net.BindException
 import java.net.ConnectException
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
+import java.nio.channels.FileChannel
+import java.nio.channels.OverlappingFileLockException
 import java.nio.channels.ServerSocketChannel
 import java.nio.channels.SocketChannel
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import java.nio.file.LinkOption
+import java.nio.file.OpenOption
+import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermission
+import java.nio.file.attribute.PosixFilePermissions
 
 private const val IN_USE: String = "another socket holds the path"
 private const val REFUSED: String = "no socket listens at the path"
 private const val HIGHEST_BIT: Int = 8
+private val lockOptions: Set<OpenOption> = setOf(
+    StandardOpenOption.CREATE,
+    StandardOpenOption.WRITE,
+    LinkOption.NOFOLLOW_LINKS,
+)
+private val lockPermissions = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))
 
 @DavilsPlatformBinding
 internal object JdkUnixSocketApi : UnixSocketApi {
@@ -61,7 +73,24 @@ internal object JdkUnixSocketApi : UnixSocketApi {
     }
 
     override fun move(source: FilePath, target: FilePath) {
-        Files.move(source.toNioPath(), target.toNioPath(), StandardCopyOption.ATOMIC_MOVE)
+        val origin = source.toNioPath()
+        try {
+            Files.createLink(target.toNioPath(), origin)
+        } catch (_: FileAlreadyExistsException) {
+            throw AddressInUseException(IN_USE)
+        }
+        Files.delete(origin)
+    }
+
+    override fun lock(path: FilePath): AutoCloseable? {
+        val channel = FileChannel.open(path.toNioPath(), lockOptions, lockPermissions)
+        var isHeld = false
+        try {
+            isHeld = channel.isLocked()
+            return channel.takeIf { isHeld }
+        } finally {
+            if (!isHeld) channel.close()
+        }
     }
 
     override fun bind(path: FilePath): UnixServerSocket {
@@ -83,6 +112,12 @@ internal object JdkUnixSocketApi : UnixSocketApi {
             throw ConnectionRefusedException(REFUSED)
         }
         return JdkUnixSocket(channel)
+    }
+
+    private fun FileChannel.isLocked(): Boolean = try {
+        tryLock() != null
+    } catch (_: OverlappingFileLockException) {
+        false
     }
 
     private fun Permissions.toPosix(): Set<PosixFilePermission> {

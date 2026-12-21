@@ -70,6 +70,7 @@ abstract interface com.davils.konnect.ipc.core.transport.unix/UnixSocketApi { //
     abstract fun move(com.davils.katalog.files/FilePath, com.davils.katalog.files/FilePath) // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi.move|move(com.davils.katalog.files.FilePath;com.davils.katalog.files.FilePath){}[0]
     abstract fun owner(com.davils.katalog.files/FilePath): kotlin/String // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi.owner|owner(com.davils.katalog.files.FilePath){}[0]
     abstract fun restrict(com.davils.katalog.files/FilePath, com.davils.katalog.files/Permissions) // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi.restrict|restrict(com.davils.katalog.files.FilePath;com.davils.katalog.files.Permissions){}[0]
+    open fun lock(com.davils.katalog.files/FilePath): kotlin/AutoCloseable? // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi.lock|lock(com.davils.katalog.files.FilePath){}[0]
 }
 
 abstract interface com.davils.konnect.ipc.core.transport.windows/NamedPipeApi : com.davils.konnect.ipc.core.transport.windows/PipeIdentityApi, com.davils.konnect.ipc.core.transport.windows/PipeIoApi { // com.davils.konnect.ipc.core.transport.windows/NamedPipeApi|null[0]
