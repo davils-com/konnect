@@ -50,8 +50,8 @@ private fun statusOf(id: String): String = listOf(
 ).joinToString(separator = "\n") { fields -> fields.joinToString(separator = "\t") }
 
 class ProcessUserTest : FunSpec({
-    context("the name of the user of the process").config(enabledIf = { isPosix }) {
-        test("is the one the system knows for its effective id, whatever user.name says") {
+    context("the name of the user of the process") {
+        test("is the one the system knows for its id, whatever user.name says").config(enabledIf = { isPosix }) {
             val directory = createTempDirectory("konnect-owner")
             val id = Files.getAttribute(directory, "unix:uid").toString()
             val owner = Files.getOwner(directory).name

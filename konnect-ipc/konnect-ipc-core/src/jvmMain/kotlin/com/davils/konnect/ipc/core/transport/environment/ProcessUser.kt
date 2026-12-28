@@ -64,4 +64,6 @@ private inline fun <T> readOrNull(read: () -> T): T? = try {
     read()
 } catch (_: IOException) {
     null
+} catch (_: UnsupportedOperationException) {
+    null
 }
