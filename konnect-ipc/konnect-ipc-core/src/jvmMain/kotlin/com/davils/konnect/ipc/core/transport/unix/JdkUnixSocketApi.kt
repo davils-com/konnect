@@ -23,6 +23,7 @@ import com.davils.katalog.files.Permissions
 import com.davils.katalog.files.toNioPath
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
+import java.io.IOException
 import java.net.BindException
 import java.net.ConnectException
 import java.net.StandardProtocolFamily
@@ -34,13 +35,17 @@ import java.nio.channels.SocketChannel
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
 import java.nio.file.OpenOption
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.attribute.PosixFilePermissions
 
 private const val IN_USE: String = "another socket holds the path"
 private const val REFUSED: String = "no socket listens at the path"
+private const val LINKED: String = "the path is a symbolic link"
+private const val MODE: String = "unix:mode"
 private const val HIGHEST_BIT: Int = 8
 private val lockOptions: Set<OpenOption> = setOf(
     StandardOpenOption.CREATE,
@@ -53,6 +58,15 @@ private val lockPermissions = PosixFilePermissions.asFileAttribute(PosixFilePerm
 internal object JdkUnixSocketApi : UnixSocketApi {
     override fun exists(path: FilePath): Boolean = Files.exists(path.toNioPath())
 
+    override fun kindOf(path: FilePath): FileKind? {
+        val mode = try {
+            Files.getAttribute(path.toNioPath(), MODE, LinkOption.NOFOLLOW_LINKS)
+        } catch (_: NoSuchFileException) {
+            return null
+        }
+        return fileKindOf(mode as Int)
+    }
+
     override fun isWritable(path: FilePath): Boolean = Files.isWritable(path.toNioPath())
 
     override fun createDirectories(path: FilePath) {
@@ -60,12 +74,24 @@ internal object JdkUnixSocketApi : UnixSocketApi {
     }
 
     override fun owner(path: FilePath): String {
-        val owner = Files.getOwner(path.toNioPath())
+        val owner = Files.getOwner(path.toNioPath(), LinkOption.NOFOLLOW_LINKS)
         return owner.name
     }
 
     override fun restrict(path: FilePath, permissions: Permissions) {
-        Files.setPosixFilePermissions(path.toNioPath(), permissions.toPosix())
+        val file = path.toNioPath()
+        val type = PosixFileAttributeView::class.java
+        val view = when (kindOf(path)) {
+            FileKind.Directory -> Files.getFileAttributeView(file, type, LinkOption.NOFOLLOW_LINKS)
+
+            FileKind.SymbolicLink -> throw IOException(LINKED)
+
+            FileKind.Socket,
+            FileKind.Other,
+            null,
+            -> Files.getFileAttributeView(file, type)
+        }
+        view.setPermissions(permissions.toPosix())
     }
 
     override fun delete(path: FilePath) {

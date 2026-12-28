@@ -487,6 +487,20 @@ public final class com/davils/konnect/ipc/core/transport/unix/ConnectionRefusedE
 	public fun <init> (Ljava/lang/String;)V
 }
 
+public final class com/davils/konnect/ipc/core/transport/unix/FileKind : java/lang/Enum {
+	public static final field Directory Lcom/davils/konnect/ipc/core/transport/unix/FileKind;
+	public static final field Other Lcom/davils/konnect/ipc/core/transport/unix/FileKind;
+	public static final field Socket Lcom/davils/konnect/ipc/core/transport/unix/FileKind;
+	public static final field SymbolicLink Lcom/davils/konnect/ipc/core/transport/unix/FileKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/konnect/ipc/core/transport/unix/FileKind;
+	public static fun values ()[Lcom/davils/konnect/ipc/core/transport/unix/FileKind;
+}
+
+public abstract interface class com/davils/konnect/ipc/core/transport/unix/FileKindApi {
+	public fun kindOf (Lcom/davils/katalog/files/FilePath;)Lcom/davils/konnect/ipc/core/transport/unix/FileKind;
+}
+
 public final class com/davils/konnect/ipc/core/transport/unix/SocketClosedException : java/io/IOException {
 	public fun <init> (Ljava/lang/String;)V
 }
@@ -533,7 +547,7 @@ public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixS
 	public abstract fun write ([BII)I
 }
 
-public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixSocketApi {
+public abstract interface class com/davils/konnect/ipc/core/transport/unix/UnixSocketApi : com/davils/konnect/ipc/core/transport/unix/FileKindApi {
 	public abstract fun bind (Lcom/davils/katalog/files/FilePath;)Lcom/davils/konnect/ipc/core/transport/unix/UnixServerSocket;
 	public abstract fun connect (Lcom/davils/katalog/files/FilePath;)Lcom/davils/konnect/ipc/core/transport/unix/UnixSocket;
 	public abstract fun createDirectories (Lcom/davils/katalog/files/FilePath;)V

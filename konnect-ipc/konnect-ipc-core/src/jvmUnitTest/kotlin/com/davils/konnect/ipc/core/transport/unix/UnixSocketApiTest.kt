@@ -67,4 +67,12 @@ class UnixSocketApiTest : FunSpec({
             failure.message shouldBe "this binding cannot lock files"
         }
     }
+
+    context("a binding written before files had a kind") {
+        test("fails for every path instead of calling something a socket") {
+            val path = FilePath.parse("/run/konnect/a.sock", PathStyle.Posix)
+
+            shouldThrow<IOException> { earlierBinding().kindOf(path) }
+        }
+    }
 })

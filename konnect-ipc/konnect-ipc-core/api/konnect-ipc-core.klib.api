@@ -28,6 +28,19 @@ final enum class com.davils.konnect.ipc.core.log/FailureLogging : kotlin/Enum<co
     final fun values(): kotlin/Array<com.davils.konnect.ipc.core.log/FailureLogging> // com.davils.konnect.ipc.core.log/FailureLogging.values|values#static(){}[0]
 }
 
+final enum class com.davils.konnect.ipc.core.transport.unix/FileKind : kotlin/Enum<com.davils.konnect.ipc.core.transport.unix/FileKind> { // com.davils.konnect.ipc.core.transport.unix/FileKind|null[0]
+    enum entry Directory // com.davils.konnect.ipc.core.transport.unix/FileKind.Directory|null[0]
+    enum entry Other // com.davils.konnect.ipc.core.transport.unix/FileKind.Other|null[0]
+    enum entry Socket // com.davils.konnect.ipc.core.transport.unix/FileKind.Socket|null[0]
+    enum entry SymbolicLink // com.davils.konnect.ipc.core.transport.unix/FileKind.SymbolicLink|null[0]
+
+    final val entries // com.davils.konnect.ipc.core.transport.unix/FileKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.davils.konnect.ipc.core.transport.unix/FileKind> // com.davils.konnect.ipc.core.transport.unix/FileKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.davils.konnect.ipc.core.transport.unix/FileKind // com.davils.konnect.ipc.core.transport.unix/FileKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.davils.konnect.ipc.core.transport.unix/FileKind> // com.davils.konnect.ipc.core.transport.unix/FileKind.values|values#static(){}[0]
+}
+
 abstract interface <#A: kotlin/Any?> com.davils.konnect.ipc.core.framing/IpcFraming { // com.davils.konnect.ipc.core.framing/IpcFraming|null[0]
     abstract fun encode(#A): kotlinx.io.bytestring/ByteString // com.davils.konnect.ipc.core.framing/IpcFraming.encode|encode(1:0){}[0]
     abstract suspend fun receive(com.davils.konnect.ipc.core.connection/IpcConnection): com.davils.konnect.ipc.core.framing/IpcFrameResult<#A> // com.davils.konnect.ipc.core.framing/IpcFraming.receive|receive(com.davils.konnect.ipc.core.connection.IpcConnection){}[0]
@@ -46,6 +59,10 @@ abstract interface com.davils.konnect.ipc.core.transport.environment/IpcEnvironm
     abstract fun variable(kotlin/String): kotlin/String? // com.davils.konnect.ipc.core.transport.environment/IpcEnvironment.variable|variable(kotlin.String){}[0]
 }
 
+abstract interface com.davils.konnect.ipc.core.transport.unix/FileKindApi { // com.davils.konnect.ipc.core.transport.unix/FileKindApi|null[0]
+    open fun kindOf(com.davils.katalog.files/FilePath): com.davils.konnect.ipc.core.transport.unix/FileKind? // com.davils.konnect.ipc.core.transport.unix/FileKindApi.kindOf|kindOf(com.davils.katalog.files.FilePath){}[0]
+}
+
 abstract interface com.davils.konnect.ipc.core.transport.unix/UnixServerSocket { // com.davils.konnect.ipc.core.transport.unix/UnixServerSocket|null[0]
     abstract fun accept(): com.davils.konnect.ipc.core.transport.unix/UnixSocket? // com.davils.konnect.ipc.core.transport.unix/UnixServerSocket.accept|accept(){}[0]
     abstract fun close() // com.davils.konnect.ipc.core.transport.unix/UnixServerSocket.close|close(){}[0]
@@ -60,7 +77,7 @@ abstract interface com.davils.konnect.ipc.core.transport.unix/UnixSocket { // co
     abstract fun write(kotlin/ByteArray, kotlin/Int, kotlin/Int): kotlin/Int // com.davils.konnect.ipc.core.transport.unix/UnixSocket.write|write(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
 }
 
-abstract interface com.davils.konnect.ipc.core.transport.unix/UnixSocketApi { // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi|null[0]
+abstract interface com.davils.konnect.ipc.core.transport.unix/UnixSocketApi : com.davils.konnect.ipc.core.transport.unix/FileKindApi { // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi|null[0]
     abstract fun bind(com.davils.katalog.files/FilePath): com.davils.konnect.ipc.core.transport.unix/UnixServerSocket // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi.bind|bind(com.davils.katalog.files.FilePath){}[0]
     abstract fun connect(com.davils.katalog.files/FilePath): com.davils.konnect.ipc.core.transport.unix/UnixSocket // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi.connect|connect(com.davils.katalog.files.FilePath){}[0]
     abstract fun createDirectories(com.davils.katalog.files/FilePath) // com.davils.konnect.ipc.core.transport.unix/UnixSocketApi.createDirectories|createDirectories(com.davils.katalog.files.FilePath){}[0]
