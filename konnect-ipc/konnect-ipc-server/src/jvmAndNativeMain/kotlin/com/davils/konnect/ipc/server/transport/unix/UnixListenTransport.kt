@@ -21,6 +21,7 @@ package com.davils.konnect.ipc.server.transport.unix
 import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.konnect.ipc.core.transport.Handover
 import com.davils.konnect.ipc.core.transport.environment.IpcEnvironment
 import com.davils.konnect.ipc.core.transport.interruptible
 import com.davils.konnect.ipc.core.transport.unix.SocketLocations
@@ -57,6 +58,11 @@ internal class UnixListenTransport(
     ): ListenOutcome {
         val location = locations.of(address) ?: return ListenOutcome.Refused(IpcBindResult.Unavailable(UNREACHABLE))
         val binder = SocketBinder(api = api, userName = environment.userName, dispatcher = dispatcher, log = log)
-        return interruptible(dispatcher) { binder.bind(location, access) }
+        val handover = Handover(::discard)
+        return handover.deliver { interruptible(dispatcher) { handover.offer(binder.bind(location, access)) } }
+    }
+
+    private fun discard(outcome: ListenOutcome) {
+        if (outcome is ListenOutcome.Listening) outcome.listener.close()
     }
 }

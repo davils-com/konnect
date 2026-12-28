@@ -35,7 +35,10 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val FIRST: Long = 1L
@@ -111,13 +114,36 @@ class NamedPipeListenerTest : FunSpec({
                 AcceptOutcome.Refused(IpcAcceptResult.Failed(Win32Error.errorOf(Win32Error.PIPE_BUSY)))
         }
 
-        test("discards the instance when the caller gives up") {
+        test("keeps the instance for the next caller when one gives up, so its client is not lost") {
             val api = FakeNamedPipeApi(isBlocking = true)
 
-            withThreads { dispatcher -> withTimeoutOrNull(WAIT.milliseconds) { listenerOf(api, dispatcher).accept() } }
+            withThreads { dispatcher ->
+                val listener = listenerOf(api, dispatcher)
+                withTimeoutOrNull(WAIT.milliseconds) { listener.accept() }
+                api.cancelled shouldContain FIRST
+                api.closed shouldBe emptyList()
+                api.queueAwait(-Win32Error.PIPE_CONNECTED)
 
-            api.cancelled shouldContain FIRST
-            api.closed shouldContain FIRST
+                listener.accept().shouldBeInstanceOf<AcceptOutcome.Accepted>()
+            }
+
+            api.closed shouldBe emptyList()
+        }
+
+        test("lets a second caller give up without a word to the first") {
+            val api = FakeNamedPipeApi(isBlocking = true)
+
+            withThreads { dispatcher ->
+                val listener = listenerOf(api, dispatcher)
+                coroutineScope {
+                    val first = launch { listener.accept() }
+                    yield()
+                    withTimeoutOrNull(WAIT.milliseconds) { listener.accept() }
+
+                    api.cancelled shouldBe emptyList()
+                    first.cancel()
+                }
+            }
         }
     }
 

@@ -53,14 +53,15 @@ public sealed interface IpcBindResult {
     public data object AddressInUse : IpcBindResult
 
     /**
-     * The directory of the address could not be created, or it belongs to another user.
+     * The directory of the address could not be created, belongs to another user or, since 2.2.0, is a symbolic link.
      *
      * @since 1.0.0
      */
     public data object AccessDenied : IpcBindResult
 
     /**
-     * The address cannot be served on this platform, such as a Windows pipe on Linux.
+     * The address cannot be served on this platform, such as a Windows pipe on Linux, or, since 2.2.0, something that
+     * is no socket lies at its path, such as a regular file, which a server never deletes.
      *
      * @property reason why, in constant text.
      * @since 1.0.0

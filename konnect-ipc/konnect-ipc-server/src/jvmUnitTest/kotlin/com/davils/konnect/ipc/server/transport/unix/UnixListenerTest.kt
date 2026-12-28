@@ -39,7 +39,14 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -52,13 +59,14 @@ private fun listenerOf(
     api: FakeUnixSocketApi = FakeUnixSocketApi(),
     log: RecordingListenLog = RecordingListenLog(),
     lock: AutoCloseable = AutoCloseable {},
+    dispatcher: CoroutineDispatcher = immediate(),
 ): UnixListener = UnixListener(
     server = server,
     path = HELPER_SOCKET,
     staging = staging,
     lock = lock,
     api = api,
-    dispatcher = immediate(),
+    dispatcher = dispatcher,
     log = log,
 )
 
@@ -98,6 +106,64 @@ class UnixListenerTest : FunSpec({
             }
 
             server.wakeups shouldBe 1
+        }
+    }
+
+    context("accepts at the same time") {
+        test("wait for their turn, so a cancelled one ends alone and leaves the client to the other") {
+            val client = FakeUnixSocket()
+            val server = LateServerSocket(client)
+            withThreads { dispatcher ->
+                val listener = listenerOf(server, dispatcher = dispatcher)
+                coroutineScope {
+                    val first = async(start = CoroutineStart.UNDISPATCHED) { listener.accept() }
+                    server.entered.await()
+                    val second = launch { listener.accept() }
+                    yield()
+
+                    second.cancelAndJoin()
+
+                    server.wakeups.get() shouldBe 0
+                    server.wakeup()
+                    first.await().shouldBeInstanceOf<AcceptOutcome.Accepted>()
+                }
+            }
+        }
+
+        test("hand a client that arrived for a cancelled accept to the next one") {
+            val client = FakeUnixSocket()
+            val server = LateServerSocket(client)
+            withThreads { dispatcher ->
+                val listener = listenerOf(server, dispatcher = dispatcher)
+                coroutineScope {
+                    val cancelled = launch(start = CoroutineStart.UNDISPATCHED) { listener.accept() }
+                    server.entered.await()
+                    cancelled.cancelAndJoin()
+
+                    listener.accept().shouldBeInstanceOf<AcceptOutcome.Accepted>()
+                }
+            }
+
+            client.closes shouldBe 0
+        }
+
+        test("close a client nobody accepted with the listener") {
+            val client = FakeUnixSocket()
+            val server = LateServerSocket(client)
+            withThreads { dispatcher ->
+                val listener = listenerOf(server, dispatcher = dispatcher)
+                coroutineScope {
+                    val cancelled = launch(start = CoroutineStart.UNDISPATCHED) { listener.accept() }
+                    server.entered.await()
+                    cancelled.cancelAndJoin()
+                }
+
+                listener.close()
+
+                listener.accept() shouldBe AcceptOutcome.Refused(IpcAcceptResult.NotListening)
+            }
+
+            client.closes shouldBe 1
         }
     }
 

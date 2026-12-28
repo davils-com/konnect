@@ -23,6 +23,7 @@ import com.davils.konnect.ipc.core.access.IpcAccess
 import com.davils.konnect.ipc.core.transport.toSystemError
 import com.davils.konnect.ipc.core.transport.unix.AddressInUseException
 import com.davils.konnect.ipc.core.transport.unix.ConnectionRefusedException
+import com.davils.konnect.ipc.core.transport.unix.FileKind
 import com.davils.konnect.ipc.core.transport.unix.SocketLocation
 import com.davils.konnect.ipc.core.transport.unix.UnixServerSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
@@ -38,6 +39,7 @@ import kotlinx.io.IOException
 private const val HEX_RADIX: Int = 16
 private const val TOKEN_LENGTH: Int = 8
 private const val LOCK_SUFFIX: String = ".lock"
+private const val NO_SOCKET: String = "something that is no socket lies at the path of the socket"
 
 internal class SocketBinder(
     private val api: UnixSocketApi,
@@ -55,7 +57,7 @@ internal class SocketBinder(
     }
 
     private fun bound(location: SocketLocation, access: IpcAccess): ListenOutcome {
-        val refusal = prepared(location.managedDirectory, access) ?: occupied(location.path)
+        val refusal = prepared(location.managedDirectory, access) ?: refusalOf(api.kindOf(location.path), location.path)
         if (refusal != null) return ListenOutcome.Refused(refusal)
         val lockPath = lockOf(location.path)
         val lock = api.lock(lockPath)
@@ -103,19 +105,29 @@ internal class SocketBinder(
     }
 
     private fun owned(directory: FilePath, access: IpcAccess): IpcBindResult? {
-        if (api.owner(directory) != userName) return IpcBindResult.AccessDenied
+        val isOwned = api.kindOf(directory) == FileKind.Directory && api.owner(directory) == userName
+        if (!isOwned) return IpcBindResult.AccessDenied
         api.restrict(directory, SocketPermissions.directory(access))
         return null
     }
 
-    private fun occupied(path: FilePath): IpcBindResult? =
-        IpcBindResult.AddressInUse.takeIf { api.exists(path) && isAlive(path) }
+    private fun refusalOf(kind: FileKind?, path: FilePath): IpcBindResult? = when (kind) {
+        null -> null
+
+        FileKind.Socket -> IpcBindResult.AddressInUse.takeIf { isAlive(path) }
+
+        FileKind.Directory,
+        FileKind.SymbolicLink,
+        FileKind.Other,
+        -> IpcBindResult.Unavailable(NO_SOCKET)
+    }
 
     private fun claimed(path: FilePath): IpcBindResult? {
-        val isLeft = api.exists(path)
-        if (isLeft && isAlive(path)) return IpcBindResult.AddressInUse
+        val kind = api.kindOf(path)
+        val refusal = refusalOf(kind, path)
+        if (kind == null || refusal != null) return refusal
         api.delete(path)
-        if (isLeft) log.staleSocketDeleted(path)
+        log.staleSocketDeleted(path)
         return null
     }
 

@@ -33,8 +33,11 @@ import com.davils.konnect.ipc.server.transport.IpcListener
 import com.davils.konnect.ipc.server.transport.ListenLog
 import com.davils.kore.core.annotation.DavilsInternal
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 private const val NOT_LISTENING: String = "the listener is closed"
@@ -51,8 +54,12 @@ internal class UnixListener(
 ) : IpcListener {
     private val open = AtomicBoolean(true)
 
+    private val turn = Mutex()
+
+    private val kept = AtomicReference<UnixSocket?>(null)
+
     override suspend fun accept(): AcceptOutcome = try {
-        AcceptOutcome.Accepted(UnixChannel(nextSocket(), dispatcher))
+        AcceptOutcome.Accepted(UnixChannel(turn.withLock { nextSocket() }, dispatcher))
     } catch (_: SocketClosedException) {
         AcceptOutcome.Refused(IpcAcceptResult.NotListening)
     } catch (expectedFailure: IOException) {
@@ -69,18 +76,24 @@ internal class UnixListener(
         pathFailure.reportedTo(log, CloseStep.SocketPath)
         stagingFailure.reportedTo(log, CloseStep.StagingDirectory)
         lockFailure.reportedTo(log, CloseStep.SocketLock)
+        closeKept()
     }
 
     private suspend fun nextSocket(): UnixSocket {
-        var socket: UnixSocket? = null
+        var socket = kept.exchange(null)
         while (socket == null) {
             if (!open.load()) throw SocketClosedException(NOT_LISTENING)
-            socket = blocking(dispatcher, onCancel = server::wakeup, onDiscard = ::discard) { server.accept() }
+            socket = blocking(dispatcher, onCancel = server::wakeup, onDiscard = ::keep) { server.accept() }
         }
         return socket
     }
 
-    private fun discard(socket: UnixSocket?) {
-        failureOf { socket?.close() }.reportedTo(log, CloseStep.AcceptedSocket)
+    private fun keep(socket: UnixSocket?) {
+        kept.store(socket)
+        if (!open.load()) closeKept()
+    }
+
+    private fun closeKept() {
+        failureOf { kept.exchange(null)?.close() }.reportedTo(log, CloseStep.AcceptedSocket)
     }
 }
