@@ -9,7 +9,7 @@ konfetti = "2.1.1"
 kollect = "3.0.0"
 kontinuity = "3.0.0"
 knot = "4.0.0"
-katalog = "2.0.0"
+katalog = "2.0.1"
 
 # kotlinx
 atomicfu = "0.33.0"
@@ -17,7 +17,7 @@ coroutines = "1.11.0"
 kotlinx-io = "0.9.3"
 
 # ktor
-ktor = "3.6.2"
+ktor = "3.6.3"
 
 # classpath patches to fix vulnerabilities
 #noinspection UnusedVersionCatalogEntry
