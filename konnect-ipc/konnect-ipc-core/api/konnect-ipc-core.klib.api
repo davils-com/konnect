@@ -332,6 +332,13 @@ final class <#A: kotlin/Any?> com.davils.konnect.ipc.core.framing/IpcFramedConne
 
 final class com.davils.konnect.ipc.core.access/IpcAccess : com.davils.kore.core.validation/Validatable { // com.davils.konnect.ipc.core.access/IpcAccess|null[0]
     final val isCurrentUserAllowed // com.davils.konnect.ipc.core.access/IpcAccess.isCurrentUserAllowed|{}isCurrentUserAllowed[0]
+final class <#A: kotlin/Any> com.davils.konnect.ipc.core.transport/Handover { // com.davils.konnect.ipc.core.transport/Handover|null[0]
+    constructor <init>(kotlin/Function1<#A, kotlin/Unit>) // com.davils.konnect.ipc.core.transport/Handover.<init>|<init>(kotlin.Function1<1:0,kotlin.Unit>){}[0]
+
+    final fun offer(#A): #A // com.davils.konnect.ipc.core.transport/Handover.offer|offer(1:0){}[0]
+    final suspend fun <#A1: #A?> deliver(kotlin.coroutines/SuspendFunction0<#A1>): #A1 // com.davils.konnect.ipc.core.transport/Handover.deliver|deliver(kotlin.coroutines.SuspendFunction0<0:0>){0§<1:0?>}[0]
+}
+
         final fun <get-isCurrentUserAllowed>(): kotlin/Boolean // com.davils.konnect.ipc.core.access/IpcAccess.isCurrentUserAllowed.<get-isCurrentUserAllowed>|<get-isCurrentUserAllowed>(){}[0]
     final val isCurrentUserOnly // com.davils.konnect.ipc.core.access/IpcAccess.isCurrentUserOnly|{}isCurrentUserOnly[0]
         final fun <get-isCurrentUserOnly>(): kotlin/Boolean // com.davils.konnect.ipc.core.access/IpcAccess.isCurrentUserOnly.<get-isCurrentUserOnly>|<get-isCurrentUserOnly>(){}[0]

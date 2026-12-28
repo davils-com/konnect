@@ -399,6 +399,12 @@ public final class com/davils/konnect/ipc/core/transport/BlockingKt {
 	public static synthetic fun blocking$default (Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class com/davils/konnect/ipc/core/transport/Handover {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun deliver (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun offer (Ljava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class com/davils/konnect/ipc/core/transport/Interruptible_jvmKt {
 	public static final fun interruptible (Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
