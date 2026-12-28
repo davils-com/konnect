@@ -44,8 +44,8 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("com.davils:konnect-internet-protocol:2.0.0")
-    testImplementation("com.davils:konnect-testing:2.0.0")
+    implementation("com.davils:konnect-internet-protocol:2.2.0")
+    testImplementation("com.davils:konnect-testing:2.2.0")
 }
 ```
 
@@ -54,8 +54,8 @@ names none, so no build receives a binary it cannot use:
 
 ```kotlin
 dependencies {
-    implementation("com.davils:konnect-ipc-client:2.0.0")
-    runtimeOnly("com.davils:konnect-ipc-core-windows-x86_64:2.0.0")
+    implementation("com.davils:konnect-ipc-client:2.2.0")
+    runtimeOnly("com.davils:konnect-ipc-core-windows-x86_64:2.2.0")
 }
 ```
 
@@ -135,8 +135,10 @@ fourth and every further power-of-two occurrence since the server, client or eng
 | `server` | Warn | A peer that may not connect was refused, at its first, second, fourth and every power-of-two occurrence |
 | `server` | Trace | A peer was accepted |
 | `http` (server) | Info | The engine started or stopped, or rejected requests it could not serve, bounded the same way |
-| `http` (server) | Error | The engine could not bind its server, or stopped accepting after repeated failures |
+| `http` (server) | Info | A connection was closed because its peer did not take a response in time, bounded the same way |
+| `http` (server) | Error | The engine could not bind its server |
 | `http` (server) | Warn | The engine cancelled the calls still running after its grace period |
+| `http` (server) | Warn | An accept failed and is tried again, bounded the same way |
 | `http` (server) | Debug | A connection was lost to its transport, bounded the same way |
 | `client` | Debug | A connect succeeded, with the server it reached, or failed, with its outcome and bounded the same way |
 | `client` | Warn | The client left a server it does not trust, bounded the same way |
