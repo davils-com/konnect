@@ -43,7 +43,6 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.InternalAPI
-import io.ktor.utils.io.copyTo
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -63,11 +62,23 @@ private const val NAME: String = "konnect-ipc-http"
  * [IpcHttpConfig.maxIdleConnections] idle ones, each for at most [IpcHttpConfig.idleTimeout]. It supports the
  * `HttpTimeout` plugin and [IpcHttpUpgradeCapability].
  *
+ * A request names the host of its address, with the port when it is not the one of the scheme, or the single `Host`
+ * header the caller set instead. The header is sent as it was set and is never checked against the address, so a
+ * caller that takes headers from an untrusted source removes it first. The headers that frame a request, such as
+ * `Content-Length`, `Transfer-Encoding`, `Connection` and `Upgrade`, are always set by the engine.
+ *
+ * A request whose method or address holds a space or a control character is refused before anything is sent, because
+ * it could add headers or a second request. Ktor encodes the path of an address and the parameters of its builder,
+ * but neither the query of an address given as text nor what is set as encoded already, so a caller encodes those.
+ *
  * Everything the server sends is untrusted: a head larger than [IpcHttpConfig.maxResponseHeadSize], a head or a chunk
  * that does not follow HTTP/1.1, an ambiguous or malformed length and a body that ends early fail the request with an
  * exception whose message is constant text and never quotes the response, and the connection is closed. A connection
  * whose server cannot be reached fails with an [IpcHttpConnectException]. The engine starts no threads of its own: it
  * runs on the dispatcher of its configuration.
+ *
+ * A body without a length ends when the server closes the connection; when the connection fails instead, reading the
+ * body fails as well, so a body that was cut off by a failure is never taken for a complete one.
  *
  * Since 2.0.0, when its [IpcHttpConfig.connector] is an [com.davils.konnect.ipc.client.IpcClient], the engine writes
  * to the child `http` of the logger of the telemetry of that client: a connect that failed (Warn), written at the
@@ -126,7 +137,8 @@ public class IpcHttpEngine internal constructor(
      *   timeout of the request.
      * @throws kotlinx.io.IOException if the connection failed or the server sent no valid response; the message never
      *   quotes what the server sent.
-     * @throws IllegalArgumentException if the request carries a protocol upgrade of Ktor or a header with a line break.
+     * @throws IllegalArgumentException if the request carries a protocol upgrade of Ktor, more than one `Host`
+     *   header, a host or a header with a line break, or a method or an address with a space or a control character.
      * @since 1.0.0
      */
     override suspend fun execute(data: HttpRequestData): HttpResponseData {
@@ -207,7 +219,9 @@ public class IpcHttpEngine internal constructor(
 
             Framing.Chunked -> decoded(connection, isReusable, context) { output -> chunked.copy(input, output) }
 
-            Framing.UntilClose -> decoded(connection, isReusable, context) { output -> input.copyTo(output) }
+            Framing.UntilClose -> decoded(connection, isReusable, context) { output ->
+                BodyCopy.untilClose(input, output)
+            }
         }
         return HttpResponseData(
             statusCode = head.status,
