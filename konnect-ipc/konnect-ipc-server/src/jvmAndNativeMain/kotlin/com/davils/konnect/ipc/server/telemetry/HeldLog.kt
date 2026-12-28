@@ -36,6 +36,8 @@ internal class HeldLog(private val log: ServerLog) : ListenLog {
 
     private val holders: AtomicInt = AtomicInt(0)
 
+    private val takeFirst: () -> (() -> Unit)? = { held.removeFirstOrNull() }
+
     override fun staleSocketDeleted(path: FilePath) {
         if (!log.isStaleSocketWritten) return
         hold { log.staleSocketDeleted(path) }
@@ -69,5 +71,5 @@ internal class HeldLog(private val log: ServerLog) : ListenLog {
         }
     }
 
-    private fun polled(): (() -> Unit)? = lock.locked { held.removeFirstOrNull() }
+    private fun polled(): (() -> Unit)? = lock.locked(takeFirst)
 }
