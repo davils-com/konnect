@@ -22,6 +22,7 @@ import com.davils.katalog.files.FilePath
 import com.davils.konnect.ipc.core.connection.IpcSystemError
 import com.davils.konnect.ipc.core.transport.unix.SocketClosedException
 import com.davils.konnect.ipc.core.transport.unix.UnixServerSocket
+import com.davils.konnect.ipc.core.transport.unix.UnixSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.fixture.HELPER_DIRECTORY
 import com.davils.konnect.ipc.server.fixture.HELPER_SOCKET
@@ -39,12 +40,16 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import java.io.IOException
@@ -168,6 +173,33 @@ class UnixListenerTest : FunSpec({
     }
 
     context("closing") {
+        test("closes a client that arrived for a cancelled accept after the listener was closed") {
+            val client = FakeUnixSocket()
+            val arrived = CompletableDeferred<Unit>()
+            withThreads { dispatcher ->
+                val caller = Job()
+                val closing = CompletableDeferred<UnixListener>()
+                val server = object : UnixServerSocket by FakeUnixServerSocket() {
+                    override fun accept(): UnixSocket {
+                        caller.cancel()
+                        runBlocking { closing.await() }.close()
+                        arrived.complete(Unit)
+                        return client
+                    }
+                }
+                val listener = listenerOf(server, dispatcher = dispatcher)
+                closing.complete(listener)
+
+                val accepting = CoroutineScope(dispatcher + caller).async { listener.accept() }
+                accepting.join()
+
+                accepting.isCancelled shouldBe true
+            }
+
+            arrived.isCompleted shouldBe true
+            client.closes shouldBe 1
+        }
+
         test("closes the server once, removes its socket and staging directory, releases its lock, refuses to accept") {
             val server = FakeUnixServerSocket(listOf(FakeUnixSocket()))
             val api = FakeUnixSocketApi(existing = setOf(HELPER_SOCKET))

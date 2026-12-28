@@ -109,6 +109,31 @@ class UnixListenTransportTest : FunSpec({
             api.exists(HELPER_SOCKET) shouldBe false
         }
 
+        test("has nothing to release when it was refused once the caller had given up") {
+            val api = FakeUnixSocketApi()
+            withThreads { dispatcher ->
+                val caller = Job()
+                val taken = object : UnixSocketApi by api {
+                    override fun lock(path: FilePath): AutoCloseable? {
+                        caller.cancel()
+                        return null
+                    }
+                }
+                val binding = CoroutineScope(dispatcher + caller).async {
+                    transportOf(taken, dispatcher = dispatcher).listen(
+                        address = HELPER,
+                        access = IpcAccess.CURRENT_USER,
+                        bufferSize = BUFFER,
+                        log = RecordingListenLog(),
+                    )
+                }
+                binding.join()
+                binding.isCancelled shouldBe true
+            }
+
+            api.server.closes shouldBe 0
+        }
+
         test("cannot reach a windows pipe") {
             val transport = transportOf(FakeUnixSocketApi())
             val outcome = transport.listen(
