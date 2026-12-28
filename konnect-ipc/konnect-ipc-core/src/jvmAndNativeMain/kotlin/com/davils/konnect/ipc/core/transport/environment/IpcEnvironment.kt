@@ -27,7 +27,11 @@ import com.davils.kore.core.annotation.DavilsInternal
 @DavilsInternal
 public interface IpcEnvironment {
     /**
-     * The name of the user the process runs as.
+     * The name of the user the process runs as, or the text of its identifier when the system knows no name for it.
+     *
+     * It names the user the way the owner of a file and the peer of a socket are named, so they can be compared. Since
+     * 2.2.0 the JVM asks the operating system and no longer trusts the property `user.name`, unless the system does not
+     * tell, such as for a Java program with file capabilities on Linux.
      *
      * @since 1.0.0
      */
