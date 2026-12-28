@@ -65,9 +65,9 @@ private suspend fun UnixConnectTransport.refusalOf(address: IpcAddress = HELPER)
     return outcome.refusal()
 }
 
-private fun stubborn(millis: Long) {
-    val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis)
-    while (System.nanoTime() < end) Thread.onSpinWait()
+private fun untilInterrupted() {
+    val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SLOW)
+    while (!Thread.interrupted() && System.nanoTime() < end) Thread.onSpinWait()
 }
 
 class UnixConnectTransportTest : FunSpec({
@@ -169,7 +169,7 @@ class UnixConnectTransportTest : FunSpec({
         test("closes a socket that connected once its own timeout had passed") {
             val socket = FakeUnixSocket()
             val api = FakeUnixSocketApi(existing = setOf(HELPER_SOCKET), connecting = {
-                stubborn(WAIT * 2L)
+                untilInterrupted()
                 socket
             })
 
