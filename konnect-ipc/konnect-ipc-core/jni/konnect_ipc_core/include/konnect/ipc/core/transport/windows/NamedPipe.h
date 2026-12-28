@@ -34,6 +34,7 @@ public:
     [[nodiscard]] jlong close() const noexcept;
     [[nodiscard]] jlong clientProcessId() const noexcept;
     [[nodiscard]] jlong serverProcessId() const noexcept;
+    [[nodiscard]] jlong writeOwnerSid(const native::DirectBuffer& target) const;
 
 private:
     HANDLE handle;

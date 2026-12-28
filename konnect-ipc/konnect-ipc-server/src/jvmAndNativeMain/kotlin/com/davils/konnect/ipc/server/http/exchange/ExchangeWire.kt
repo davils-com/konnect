@@ -26,6 +26,11 @@ internal class ExchangeWire(
     val scope: CoroutineScope,
     val isHead: Boolean,
     private val closing: () -> Boolean,
+    private val onUpgrade: () -> Unit,
 ) {
     val isClosing: Boolean get() = closing()
+
+    fun upgrade() {
+        onUpgrade()
+    }
 }

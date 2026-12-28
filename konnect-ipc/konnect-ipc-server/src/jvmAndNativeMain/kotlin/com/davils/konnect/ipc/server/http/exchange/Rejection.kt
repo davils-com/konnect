@@ -17,12 +17,8 @@
 package com.davils.konnect.ipc.server.http.exchange
 
 import com.davils.konnect.ipc.server.http.exchange.response.ResponseHead
-import io.ktor.http.HeadersBuilder
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.ByteWriteChannel
-
-private const val EMPTY: String = "0"
 
 internal enum class Rejection(val status: HttpStatusCode, val reason: String) {
     Malformed(HttpStatusCode.BadRequest, "malformed"),
@@ -34,9 +30,6 @@ internal enum class Rejection(val status: HttpStatusCode, val reason: String) {
     ;
 
     suspend fun write(output: ByteWriteChannel) {
-        val headers = HeadersBuilder()
-        headers.append(name = HttpHeaders.ContentLength, value = EMPTY)
-        ResponseHead.write(output = output, status = status, headers = headers, closes = true)
-        output.flush()
+        ResponseHead.writeEmpty(output, status)
     }
 }

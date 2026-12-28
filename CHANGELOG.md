@@ -5,6 +5,89 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.2.1 - 2026-12-28
+
+### Fixed
+
+- **A disabled log level allocates nothing when a server binds or closes.** An `IpcServer` holds its records back while
+  it binds or closes and made one small object to look for them, also when there were none and the level was disabled.
+  Nothing else changes.
+
+## 2.2.0 - 2026-12-28
+
+### Added
+
+- **A write timeout for responses.** `IpcHttpServerConfig.responseWriteTimeout`, 30 seconds unless it is set, is how long
+  a peer may take to accept the next part of a response, at most 64 KiB. A peer that sent a request and never read the
+  answer held its connection for as long as it liked, and enough of them kept every other peer out. Its connection is now
+  closed, counted in `konnect.ipc.http_server.failures` with the reason `write_timeout` and logged at the level Info,
+  bounded like every repeated record. A connection that switched its protocol has no such limit.
+  `Limits.DEFAULT_RESPONSE_WRITE_TIMEOUT_MILLIS` and `IpcHttpServerViolationCodes.INVALID_RESPONSE_WRITE_TIMEOUT` are new.
+- `FileKindApi`, which `UnixSocketApi` now extends, `FileKind`, `Handover` and `PipeIdentityApi.pipeOwnerSid`, all
+  `@DavilsInternal`. A binding written before them inherits implementations that fail, so it refuses to bind instead of
+  deleting something, and takes a server for unknown. `FakeUnixSocketApi.place` and `FakeNamedPipeApi.pipeOwner` set what they answer.
+
+### Changed
+
+- **`IpcHttpServer` keeps accepting after failures.** It gave up after 16 failed accepts in a row, so a process that ran
+  out of file descriptors for a moment stayed unreachable until it was restarted. It now tries again for as long as it
+  runs, with a pause that doubles from 10 milliseconds to one second, and reports Down while more than three accepts in
+  a row failed. The record at the level Error is replaced by one at the level Warn, bounded by occurrences.
+- **`IpcHttpServer` checks `Host`.** A request of HTTP/1.1 without `Host`, any request with more than one, and a `Host`
+  that is not a host with an optional port from 0 to 65535 are answered with 400, as RFC 9112 asks for. HTTP/1.0 may
+  leave it out. `call.request.origin` no longer takes a malformed port for the default one.
+- **The user of the process comes from the system.** On the JVM the current user was the system property `user.name`,
+  which is `?` for a user without an entry in the user database, as in many containers, and can be set on the command
+  line. It now comes from the effective user id on Linux and from the process elsewhere, so a server and a client under
+  such a user reach each other, and `user.name` no longer decides who is trusted.
+
+### Fixed
+
+- **A response never has another length than it announced.** `IpcHttpServer` sent the body of an application as it was,
+  even when it was longer or shorter than its `Content-Length`, and sent two lengths that contradicted each other, so
+  the peer took a part of one response for the start of the next. No byte beyond the length is sent now, a body that
+  is too short or too long closes the connection, and a length that is malformed, ambiguous or not the one of a body
+  that is known is answered with 500. The application gets the failure, and it is counted with the reason
+  `response_length`.
+- **A client on Windows compares the owner of the pipe with the user of the server.** The user came from the process id
+  of the server alone, which Windows gives to another process once the first one ended. A server whose pipe belongs to
+  another user than its process, except the administrators and the system, is now a server without a known user, which
+  the default access refuses.
+- **A managed directory that is a symbolic link is refused.** The directory of a named address was checked and
+  restricted through a link, so the permissions of another directory of the same user could be changed. Such a bind now
+  answers `IpcBindResult.AccessDenied`.
+- **A bind deletes nothing but a socket.** A file, a directory, a link or a pipe at the path of the socket was taken for
+  a socket left behind and deleted. It now stays, and the bind answers `IpcBindResult.Unavailable` with the reason.
+- **Accepts at the same time do not disturb each other.** Cancelling one of several `accept()` calls could wake another
+  one instead, and never ended. They now wait for their turn. A client that arrives for a cancelled accept is handed to
+  the next one instead of being lost, on Windows as well.
+- **A cancelled connect or bind leaves nothing open.** A connect that was cancelled or timed out at the moment it
+  succeeded left its socket or pipe open, and a cancelled bind left a server that nobody could close. Both are released.
+- **A connection that fails never passes for the end of a body.** `IpcHttp` read a response without a
+  `Content-Length` and without chunks until the connection closed, and took a connection that failed before or between
+  two copies of the body for one the server had closed. The caller got an empty or a cut off body as a complete one.
+  Reading such a body now fails with the failure of the connection; a server that closes the connection still ends it.
+- **`IpcHttp` names the port in `Host`.** The header held only the host of the address. It now holds the port as well
+  when it is not the one of the scheme, as RFC 9112 asks for.
+- **`IpcHttp` sends the `Host` header of the caller.** It was dropped without a word. A single one now replaces the host
+  of the address, and more than one is refused with an `IllegalArgumentException`. A caller that passes on headers from
+  an untrusted source and relied on the engine to drop `Host` has to remove it now, and one that wrote the port into
+  the host of the address to get it into the header has to stop doing so.
+- **A host with a line break is refused.** A line break in the host of an address reached the head of the request as it
+  was and could add headers to it. It now fails with an `IllegalArgumentException` before anything is sent, like a line
+  break in a header.
+- **A request line cannot be broken up.** The method and the address of a request reached its first line as they were.
+  Ktor encodes the path of an address, but not its query, so `get("http://name/?q=$text")` with a line break in `text`
+  could add headers or a second request; an encoded path, an encoded parameter and a method of the caller could as
+  well. A space or a control character in the method or the encoded address now fails with an
+  `IllegalArgumentException` before anything is sent. This includes an unencoded space in a query, which never made a
+  valid request line; `url.parameters` encodes it.
+- **An address without a path asks for the root.** `IpcHttp` sent `http://name` with an empty target, which is no valid
+  request, and lost the query of `http://name?q=1` or took a part of it for the path. It now asks for `/` and keeps
+  the query.
+- **`IpcHttpServer` reads an IPv6 host without a port.** `call.request.origin.serverHost` cut `[::1]` to `[:`, because
+  the last colon of the address was taken for the one before the port. It now holds the whole address.
+
 ## 2.1.0 - 2026-12-21
 
 ### Fixed

@@ -86,6 +86,7 @@ public final class com/davils/konnect/ipc/server/Limits {
 	public static final field DEFAULT_MAX_REQUESTS_PER_CONNECTION I
 	public static final field DEFAULT_MAX_REQUEST_BODY_SIZE J
 	public static final field DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS J
+	public static final field DEFAULT_RESPONSE_WRITE_TIMEOUT_MILLIS J
 	public static final field INSTANCE Lcom/davils/konnect/ipc/server/Limits;
 	public static final field MAX_CONNECTIONS I
 	public static final field MAX_HEADER_SIZE I
@@ -145,12 +146,14 @@ public final class com/davils/konnect/ipc/server/http/IpcHttpServerConfig : io/k
 	public final fun getMaxRequestBodySize ()J
 	public final fun getMaxRequestsPerConnection ()I
 	public final fun getRequestBodyTimeout-UwyO8pc ()J
+	public final fun getResponseWriteTimeout-UwyO8pc ()J
 	public final fun getServer ()Lcom/davils/konnect/ipc/server/IpcServer;
 	public final fun setIdleTimeout-LRDsOJo (J)V
 	public final fun setMaxHeaderSize (I)V
 	public final fun setMaxRequestBodySize (J)V
 	public final fun setMaxRequestsPerConnection (I)V
 	public final fun setRequestBodyTimeout-LRDsOJo (J)V
+	public final fun setResponseWriteTimeout-LRDsOJo (J)V
 	public final fun setServer (Lcom/davils/konnect/ipc/server/IpcServer;)V
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
@@ -175,6 +178,7 @@ public final class com/davils/konnect/ipc/server/http/IpcHttpServerViolationCode
 	public final fun getINVALID_MAX_REQUESTS_PER_CONNECTION-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_MAX_REQUEST_BODY_SIZE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_REQUEST_BODY_TIMEOUT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_RESPONSE_WRITE_TIMEOUT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING_SERVER-J_S2PC0 ()Ljava/lang/String;
 	public final fun getUNEXPECTED_CONNECTOR-J_S2PC0 ()Ljava/lang/String;
 }

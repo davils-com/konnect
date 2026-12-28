@@ -54,6 +54,7 @@ class IpcHttpServerTest : FunSpec({
             configuration.maxHeaderSize shouldBe HEADER_SIZE
             configuration.idleTimeout shouldBe Limits.DEFAULT_IDLE_TIMEOUT_MILLIS.milliseconds
             configuration.requestBodyTimeout shouldBe Limits.DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS.milliseconds
+            configuration.responseWriteTimeout shouldBe Limits.DEFAULT_RESPONSE_WRITE_TIMEOUT_MILLIS.milliseconds
             configuration.maxRequestBodySize shouldBe Limits.DEFAULT_MAX_REQUEST_BODY_SIZE
             configuration.maxRequestsPerConnection shouldBe Limits.DEFAULT_MAX_REQUESTS_PER_CONNECTION
             configuration.toString() shouldContain "maxHeaderSize=128"
@@ -64,6 +65,7 @@ class IpcHttpServerTest : FunSpec({
             val configuration = IpcHttpServer.configuration {
                 idleTimeout = Duration.ZERO
                 requestBodyTimeout = Duration.INFINITE
+                responseWriteTimeout = Duration.ZERO
                 maxHeaderSize = 0
                 maxRequestBodySize = -1
                 maxRequestsPerConnection = 0
@@ -76,6 +78,7 @@ class IpcHttpServerTest : FunSpec({
                 IpcHttpServerViolationCodes.MISSING_SERVER,
                 IpcHttpServerViolationCodes.INVALID_IDLE_TIMEOUT,
                 IpcHttpServerViolationCodes.INVALID_REQUEST_BODY_TIMEOUT,
+                IpcHttpServerViolationCodes.INVALID_RESPONSE_WRITE_TIMEOUT,
                 IpcHttpServerViolationCodes.INVALID_MAX_HEADER_SIZE,
                 IpcHttpServerViolationCodes.INVALID_MAX_REQUEST_BODY_SIZE,
                 IpcHttpServerViolationCodes.INVALID_MAX_REQUESTS_PER_CONNECTION,
@@ -111,6 +114,7 @@ class IpcHttpServerTest : FunSpec({
                     server = unboundServer(threads)
                     idleTimeout = Limits.MAX_TIMEOUT_MILLIS.milliseconds
                     requestBodyTimeout = Limits.MAX_TIMEOUT_MILLIS.milliseconds
+                    responseWriteTimeout = Limits.MAX_TIMEOUT_MILLIS.milliseconds
                     maxHeaderSize = Limits.MAX_HEADER_SIZE
                     maxRequestBodySize = Limits.MAX_REQUEST_BODY_SIZE
                     maxRequestsPerConnection = Limits.MAX_REQUESTS_PER_CONNECTION

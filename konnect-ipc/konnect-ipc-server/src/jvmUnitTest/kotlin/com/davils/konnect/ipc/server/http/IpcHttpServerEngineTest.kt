@@ -48,7 +48,7 @@ import java.io.Writer
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val HELLO: String = "/hello"
-private const val FAILURES: Int = 16
+private const val FAILURES: Int = 5
 private const val GREETING: String = "hello"
 private const val POLL: Int = 5
 private const val PAUSE: Int = 20
@@ -123,20 +123,20 @@ class IpcHttpServerEngineTest : FunSpec({
             }
         }
 
-        test("carries on after a failure and gives up after too many in a row") {
+        test("carries on after failures, is down while they last and serves again afterwards") {
             val registry = meterRegistry {}
             val endpoint = ScriptedEndpoint(telemetry = ipcTelemetry { meters(registry) })
-            served(endpoint = endpoint) { running ->
-                running.endpoint.offer(IpcAcceptResult.Failed(IpcSystemError(code = 1, description = "once")))
-                running.endpoint.accepted()
+            served(endpoint = endpoint, routes = { get(HELLO) { call.respondText(GREETING) } }) { running ->
                 repeat(FAILURES) {
                     running.endpoint.offer(IpcAcceptResult.Failed(IpcSystemError(code = null, description = "x")))
                 }
                 while (running.engine.check() == Health.Up) delay(POLL.milliseconds)
 
                 running.engine.check().status shouldBe HealthStatus.Down
+                running.connect().exchange(get(HELLO)).body shouldBe GREETING
+                running.engine.check() shouldBe Health.Up
                 registry.sumOf("konnect.ipc.http_server.failures", address, "reason" to "accept") shouldBe
-                    (FAILURES + 1).toDouble()
+                    FAILURES.toDouble()
             }
         }
 

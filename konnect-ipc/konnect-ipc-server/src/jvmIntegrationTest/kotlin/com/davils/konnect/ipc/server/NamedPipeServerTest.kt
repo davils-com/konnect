@@ -61,6 +61,7 @@ class NamedPipeServerTest : FunSpec({
                     handle.isSuccess shouldBe true
                     accepted.connection.peer.user shouldBe session.user
                     accepted.connection.peer.processId shouldBe IpcPlatform.currentProcessId
+                    session.identity.server(handle.value).user shouldBe session.user
                     session.api.close(handle.value)
                     accepted.connection.close()
                 }

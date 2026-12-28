@@ -33,7 +33,7 @@ private const val NO_LOCKS: String = "this binding cannot lock files"
  * @since 1.0.0
  */
 @DavilsInternal
-public interface UnixSocketApi {
+public interface UnixSocketApi : FileKindApi {
     /**
      * Tells whether something exists at [path].
      *
@@ -61,7 +61,9 @@ public interface UnixSocketApi {
     public fun createDirectories(path: FilePath)
 
     /**
-     * Reads the name of the user that owns [path].
+     * Reads the name of the user that owns [path], or the text of its identifier when the system knows no name for it.
+     *
+     * Since 2.2.0 the owner is the one of [path] itself, also when it is a symbolic link; before, a link was followed.
      *
      * @param path the path.
      * @return the user name of the owner.
@@ -72,8 +74,12 @@ public interface UnixSocketApi {
     /**
      * Sets the permissions of [path] to exactly [permissions].
      *
+     * Since 2.2.0 a symbolic link at [path] is refused, and a directory is changed through a handle that was opened
+     * without following one; before, the target of the link was changed.
+     *
      * @param path the path.
      * @param permissions the permissions.
+     * @throws kotlinx.io.IOException if the permissions cannot be set or [path] is a symbolic link.
      * @since 1.0.0
      */
     public fun restrict(path: FilePath, permissions: Permissions)

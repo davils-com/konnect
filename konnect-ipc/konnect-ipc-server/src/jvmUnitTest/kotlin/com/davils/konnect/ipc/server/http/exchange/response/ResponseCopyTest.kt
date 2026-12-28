@@ -16,6 +16,7 @@
 
 package com.davils.konnect.ipc.server.http.exchange.response
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.utils.io.ByteChannel
@@ -24,11 +25,12 @@ import io.ktor.utils.io.readBuffer
 import kotlinx.io.readString
 
 private const val BODY: String = "hello"
+private const val SHORT: Long = 2L
 private const val CRLF: String = "\r\n"
 
-private suspend fun copied(framing: ResponseFraming): String {
+private suspend fun copied(framing: ResponseFraming, length: Long? = BODY.length.toLong()): String {
     val output = ByteChannel()
-    ResponseCopy.copy(framing = framing, body = ByteReadChannel(BODY), output = output)
+    ResponseCopy.copy(framing = framing, length = length, body = ByteReadChannel(BODY), output = output)
     output.flushAndClose()
     return output.readBuffer().use { buffer -> buffer.readString() }
 }
@@ -42,6 +44,22 @@ class ResponseCopyTest : FunSpec({
 
         test("writes it in chunks with chunked framing") {
             copied(ResponseFraming.Chunked) shouldBe "5$CRLF$BODY${CRLF}0$CRLF$CRLF"
+        }
+
+        test("fails when the body is shorter or longer than its length and never writes beyond it") {
+            val output = ByteChannel()
+
+            shouldThrow<ResponseLengthException> { copied(ResponseFraming.Fixed, length = BODY.length + 1L) }
+            shouldThrow<ResponseLengthException> {
+                ResponseCopy.copy(
+                    framing = ResponseFraming.Fixed,
+                    length = SHORT,
+                    body = ByteReadChannel(BODY),
+                    output = output,
+                )
+            }
+            output.flushAndClose()
+            output.readBuffer().use { buffer -> buffer.readString() } shouldBe BODY.take(SHORT.toInt())
         }
 
         test("writes nothing when the body is discarded") {

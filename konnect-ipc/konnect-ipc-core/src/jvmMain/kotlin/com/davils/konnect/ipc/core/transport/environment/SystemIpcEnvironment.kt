@@ -26,7 +26,7 @@ import com.davils.kore.core.processVariable
 
 @DavilsPlatformBinding
 internal object SystemIpcEnvironment : IpcEnvironment {
-    override val userName: String get() = System.getProperty("user.name").orEmpty()
+    override val userName: String by lazy { ProcessUser().name() }
 
     override val temporaryDirectory: FilePath get() = System.getProperty("java.io.tmpdir").toFilePath()
 

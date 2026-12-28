@@ -21,7 +21,10 @@ package com.davils.konnect.ipc.client.transport.windows
 import com.davils.konnect.ipc.client.IpcConnectResult
 import com.davils.konnect.ipc.client.fixture.immediate
 import com.davils.konnect.ipc.client.fixture.refusal
+import com.davils.konnect.ipc.client.fixture.withThreads
 import com.davils.konnect.ipc.client.transport.ConnectOutcome
+import com.davils.konnect.ipc.core.transport.NativeResult
+import com.davils.konnect.ipc.core.transport.windows.NamedPipeApi
 import com.davils.konnect.ipc.core.transport.windows.PipeIdentity
 import com.davils.konnect.ipc.core.transport.windows.Win32Error
 import com.davils.konnect.testing.ipc.FakeNamedPipeApi
@@ -29,12 +32,16 @@ import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private const val PATH: String = """\\.\pipe\helper"""
 private const val BUFFER: Int = 1024
+private const val HANDLE: Long = 7L
 private const val UNEXPECTED: Long = 87L
 private const val BUSY: Long = -Win32Error.PIPE_BUSY
 
@@ -43,6 +50,24 @@ private fun later(): ComparableTimeMark = TimeSource.Monotonic.markNow() + 1.sec
 private suspend fun connect(api: FakeNamedPipeApi, deadline: ComparableTimeMark = later()): ConnectOutcome {
     val connector = PipeConnector(api, PipeIdentity(api, FakeNamedPipeApi.CURRENT_PROCESS), immediate())
     return connector.connect(PATH, deadline, BUFFER)
+}
+
+private suspend fun closedAfterCancelledOpen(opened: NativeResult): List<Long> {
+    val fake = FakeNamedPipeApi()
+    withThreads { dispatcher ->
+        val caller = Job()
+        val api = object : NamedPipeApi by fake {
+            override fun open(path: String): NativeResult {
+                caller.cancel()
+                return opened
+            }
+        }
+        val connector = PipeConnector(api, PipeIdentity(api, FakeNamedPipeApi.CURRENT_PROCESS), dispatcher)
+        val connecting = CoroutineScope(dispatcher + caller).async { connector.connect(PATH, later(), BUFFER) }
+        connecting.join()
+        connecting.isCancelled shouldBe true
+    }
+    return fake.closed
 }
 
 class PipeConnectorTest : FunSpec({
@@ -62,6 +87,16 @@ class PipeConnectorTest : FunSpec({
 
                 connect(api).refusal() shouldBe result
             }
+        }
+    }
+
+    context("a caller that gave up while the pipe opened") {
+        test("leaves no open pipe behind") {
+            closedAfterCancelledOpen(NativeResult.success(HANDLE)) shouldBe listOf(HANDLE)
+        }
+
+        test("has nothing to close when the pipe did not open") {
+            closedAfterCancelledOpen(NativeResult.failure(UNEXPECTED)) shouldBe emptyList()
         }
     }
 

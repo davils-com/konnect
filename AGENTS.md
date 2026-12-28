@@ -228,6 +228,7 @@ Konnect is built so that a mistake of a caller fails closed.
   | `konnect.tool-classpaths` | The version floors on the class paths of the build tools |
   | `konnect.changelog` | The changelog check |
   | `konnect.license-header` | The license header check |
+  | `konnect.security-policy` | The check that `SECURITY.md` names the release line of the version as supported |
 
   `konnect.kotlin-library` composes them for a module with Wasm and `konnect.host-library` for a module without it,
   each adding only the class paths the assurance gate reads; `konnect.host-jni-library` adds `konnect.jni` to a

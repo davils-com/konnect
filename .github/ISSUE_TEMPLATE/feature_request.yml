@@ -16,7 +16,6 @@
 
 name: Feature request
 description: Propose a concrete addition or change to Konnect.
-labels: [enhancement]
 body:
   - type: textarea
     id: problem

@@ -18,6 +18,7 @@ package com.davils.konnect.ipc.server.http.exchange.request
 
 import com.davils.konnect.ipc.server.http.exchange.Rejection
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpProtocolVersion
 
 private const val CONTINUE: String = "100-continue"
 private const val CHUNKED: String = "chunked"
@@ -27,8 +28,16 @@ internal object RequestAdmission {
     fun of(head: RequestHead, maxBodySize: Long): Admission {
         val expectation = head.headers[HttpHeaders.Expect]
         val isUnknown = expectation != null && !expectation.equals(CONTINUE, ignoreCase = true)
-        if (isUnknown) return Admission.Rejected(Rejection.Expectation)
-        return framed(head, maxBodySize)
+        val refusals = listOf(Rejection.Malformed to !isHostValid(head), Rejection.Expectation to isUnknown)
+        val refusal = refusals.firstOrNull { [_, applies] -> applies } ?: return framed(head, maxBodySize)
+        return Admission.Rejected(refusal.first)
+    }
+
+    private fun isHostValid(head: RequestHead): Boolean {
+        val hosts = head.headers.getAll(HttpHeaders.Host).orEmpty()
+        val isRequired = head.version == HttpProtocolVersion.HTTP_1_1.toString()
+        if (hosts.isEmpty()) return !isRequired
+        return hosts.size == 1 && HostHeader.parseOrNull(hosts.single()) != null
     }
 
     private fun framed(head: RequestHead, maxBodySize: Long): Admission {

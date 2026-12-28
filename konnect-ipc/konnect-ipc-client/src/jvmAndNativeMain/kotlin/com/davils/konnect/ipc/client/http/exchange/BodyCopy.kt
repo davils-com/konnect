@@ -26,4 +26,9 @@ internal object BodyCopy {
         val copied = input.copyTo(output, length)
         if (copied < length) throw IOException(BODY_CUT_OFF)
     }
+
+    suspend fun untilClose(input: ByteReadChannel, output: ByteWriteChannel) {
+        input.copyTo(output)
+        input.closedCause?.let { cause -> throw cause }
+    }
 }

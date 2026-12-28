@@ -16,9 +16,12 @@
 
 #include "konnect/ipc/core/transport/windows/NamedPipe.h"
 
+#include "konnect/ipc/core/transport/windows/SidText.h"
 #include "konnect/native/NativeResult.h"
 #include "konnect/native/windows/OverlappedOperation.h"
 #include "konnect/native/windows/Win32Result.h"
+
+#include <vector>
 
 namespace konnect::ipc::core::transport::windows {
 
@@ -89,6 +92,26 @@ jlong NamedPipe::serverProcessId() const noexcept {
         return Win32Result::lastError();
     }
     return NativeResult::of(processId);
+}
+
+jlong NamedPipe::writeOwnerSid(const DirectBuffer& target) const {
+    DWORD size = 0;
+    if (GetKernelObjectSecurity(handle, OWNER_SECURITY_INFORMATION, nullptr, 0, &size) == FALSE && size == 0) {
+        return Win32Result::lastError();
+    }
+    std::vector<BYTE> descriptor(size);
+    if (GetKernelObjectSecurity(handle, OWNER_SECURITY_INFORMATION, descriptor.data(), size, &size) == FALSE) {
+        return Win32Result::lastError();
+    }
+    PSID owner = nullptr;
+    BOOL isDefaulted = FALSE;
+    if (GetSecurityDescriptorOwner(descriptor.data(), &owner, &isDefaulted) == FALSE) {
+        return Win32Result::lastError();
+    }
+    if (owner == nullptr) {
+        return NativeResult::error(ERROR_INVALID_OWNER);
+    }
+    return SidText::write(owner, target);
 }
 
 }

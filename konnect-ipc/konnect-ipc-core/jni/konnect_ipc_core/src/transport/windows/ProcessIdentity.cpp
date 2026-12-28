@@ -16,15 +16,11 @@
 
 #include "konnect/ipc/core/transport/windows/ProcessIdentity.h"
 
+#include "konnect/ipc/core/transport/windows/SidText.h"
 #include "konnect/native/NativeResult.h"
 #include "konnect/native/windows/Handle.h"
-#include "konnect/native/windows/LocalMemory.h"
 #include "konnect/native/windows/Win32Result.h"
 
-#include <algorithm>
-#include <cstdint>
-#include <cwchar>
-#include <sddl.h>
 #include <utility>
 #include <vector>
 
@@ -33,7 +29,6 @@ namespace konnect::ipc::core::transport::windows {
 using native::DirectBuffer;
 using native::NativeResult;
 using native::windows::Handle;
-using native::windows::LocalMemory;
 using native::windows::Win32Result;
 
 ProcessIdentity::ProcessIdentity(jlong processId) noexcept : processId(processId) {}
@@ -56,18 +51,8 @@ jlong ProcessIdentity::writeUserSid(const DirectBuffer& target) const {
     if (GetTokenInformation(token.get(), TokenUser, user.data(), size, &size) == FALSE) {
         return Win32Result::lastError();
     }
-    LocalMemory text;
     auto const* const owner = reinterpret_cast<const TOKEN_USER*>(user.data());
-    if (ConvertSidToStringSidW(owner->User.Sid, reinterpret_cast<LPWSTR*>(text.receive())) == FALSE) {
-        return Win32Result::lastError();
-    }
-    auto const* const sid = static_cast<const wchar_t*>(text.get());
-    auto const length = static_cast<jlong>(std::wcslen(sid));
-    if (!target.fits((length + 1) * static_cast<jlong>(sizeof(wchar_t)))) {
-        return NativeResult::error(ERROR_INSUFFICIENT_BUFFER);
-    }
-    std::copy_n(sid, length, static_cast<wchar_t*>(target.data()));
-    return NativeResult::of(static_cast<std::uint32_t>(length));
+    return SidText::write(owner->User.Sid, target);
 }
 
 }

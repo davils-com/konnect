@@ -24,8 +24,10 @@ import io.ktor.client.engine.mergeHeaders
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
+import io.ktor.http.Url
 import io.ktor.http.cio.RequestResponseBuilder
 import io.ktor.http.content.OutgoingContent
+import io.ktor.http.hostWithPortIfSpecified
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.InternalAPI
 import io.ktor.utils.io.readAvailable
@@ -37,6 +39,9 @@ private const val VERSION: String = "HTTP/1.1"
 private const val CHUNK: Int = 16_384
 private const val HEX: Int = 16
 private const val UPGRADE: String = "Upgrade"
+private const val ROOT: String = "/"
+private const val SPACE: Char = ' '
+private const val DELETE: Char = '\u007F'
 private val lineEnd: ByteArray = "\r\n".encodeToByteArray()
 private val lastChunk: ByteArray = "0\r\n\r\n".encodeToByteArray()
 private val lineBreaks: Set<Char> = setOf('\r', '\n')
@@ -71,11 +76,12 @@ internal class RequestWriter(private val connection: HttpConnection, private val
 
     private fun headOf(data: HttpRequestData, body: OutgoingBody, upgrade: IpcHttpUpgrade?): ByteArray {
         val builder = RequestResponseBuilder()
-        builder.requestLine(method = data.method, uri = data.url.encodedPathAndQuery, version = VERSION)
-        builder.headerLine(name = HttpHeaders.Host, value = data.url.host)
+        val method = HttpMethod(partOf(data.method.value))
+        builder.requestLine(method = method, uri = partOf(targetOf(data.url)), version = VERSION)
+        builder.headerLine(name = HttpHeaders.Host, value = lineOf(hostOf(data)))
         mergeHeaders(data.headers, data.body) { name, value ->
-            require(value.none(lineBreaks::contains)) { LINE_BREAK_IN_HEADER }
-            if (name.lowercase() !in framingHeaders) builder.headerLine(name = name, value = value)
+            val line = lineOf(value)
+            if (name.lowercase() !in framingHeaders) builder.headerLine(name = name, value = line)
         }
         framingOf(data.method, body).forEach { [name, value] -> builder.headerLine(name = name, value = value) }
         upgrade?.let { switch ->
@@ -84,6 +90,28 @@ internal class RequestWriter(private val connection: HttpConnection, private val
         }
         builder.emptyLine()
         return builder.build().use { packet -> packet.readByteArray() }
+    }
+
+    private fun targetOf(url: Url): String {
+        if (url.encodedPath.isNotEmpty()) return url.encodedPathAndQuery
+        val query = url.encodedQuery.takeIf(String::isNotEmpty)
+        return ROOT + query?.let { text -> "?$text" }.orEmpty()
+    }
+
+    private fun hostOf(data: HttpRequestData): String {
+        val chosen = data.headers.getAll(HttpHeaders.Host).orEmpty()
+        require(chosen.size <= 1) { AMBIGUOUS_HOST }
+        return chosen.firstOrNull() ?: data.url.hostWithPortIfSpecified
+    }
+
+    private fun partOf(value: String): String {
+        require(value.none { char -> char <= SPACE || char == DELETE }) { BROKEN_REQUEST_LINE }
+        return value
+    }
+
+    private fun lineOf(value: String): String {
+        require(value.none(lineBreaks::contains)) { LINE_BREAK_IN_HEADER }
+        return value
     }
 
     private fun framingOf(method: HttpMethod, body: OutgoingBody): List<Pair<String, String>> {

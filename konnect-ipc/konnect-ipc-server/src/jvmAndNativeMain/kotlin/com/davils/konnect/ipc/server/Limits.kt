@@ -106,8 +106,16 @@ public object Limits {
     public const val DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS: Long = 30_000L
 
     /**
-     * The longest idle timeout and request body timeout the HTTP engine may be told to wait, in milliseconds: one
-     * hour.
+     * How long a peer may take to accept the next part of a response unless another time is given, in milliseconds: 30
+     * seconds.
+     *
+     * @since 2.2.0
+     */
+    public const val DEFAULT_RESPONSE_WRITE_TIMEOUT_MILLIS: Long = 30_000L
+
+    /**
+     * The longest idle timeout, request body timeout and response write timeout the HTTP engine may be told to wait, in
+     * milliseconds: one hour.
      *
      * @since 1.0.0
      */

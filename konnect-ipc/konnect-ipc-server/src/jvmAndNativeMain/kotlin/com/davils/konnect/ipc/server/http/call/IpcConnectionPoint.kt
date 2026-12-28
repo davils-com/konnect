@@ -17,19 +17,19 @@
 package com.davils.konnect.ipc.server.http.call
 
 import com.davils.konnect.ipc.core.access.IpcUser
+import com.davils.konnect.ipc.server.http.exchange.request.HostHeader
 import com.davils.konnect.ipc.server.http.exchange.request.RequestHead
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.RequestConnectionPoint
 import io.ktor.http.URLProtocol
 
-private const val PORT: Char = ':'
 private const val LOCALHOST: String = "localhost"
 private const val UNKNOWN: String = "unknown"
 private const val PROCESS: String = "process:"
 
 internal class IpcConnectionPoint(head: RequestHead, origin: CallOrigin) : RequestConnectionPoint {
-    private val hostHeader: String? = head.headers[HttpHeaders.Host]
+    private val hostHeader: HostHeader? = head.headers[HttpHeaders.Host]?.let(HostHeader::parseOrNull)
 
     override val scheme: String = URLProtocol.HTTP.name
 
@@ -41,11 +41,11 @@ internal class IpcConnectionPoint(head: RequestHead, origin: CallOrigin) : Reque
 
     override val localPort: Int = URLProtocol.HTTP.defaultPort
 
-    override val serverPort: Int = portOf(hostHeader) ?: localPort
+    override val serverPort: Int = hostHeader?.port ?: localPort
 
     override val localHost: String = LOCALHOST
 
-    override val serverHost: String = hostOf(hostHeader) ?: localHost
+    override val serverHost: String = hostHeader?.host.orEmpty().ifEmpty { localHost }
 
     override val localAddress: String = origin.address.toString()
 
@@ -72,11 +72,6 @@ internal class IpcConnectionPoint(head: RequestHead, origin: CallOrigin) : Reque
     override fun toString(): String = "IpcConnectionPoint(method=$method, localAddress=$localAddress, " +
         "remoteHost=$remoteHost, remoteAddress=$remoteAddress)"
 
-    private fun hostOf(host: String?): String? {
-        val value = host ?: return null
-        return value.substringBeforeLast(PORT)
-    }
-
     private fun userOf(user: IpcUser?): String {
         val known = user ?: return UNKNOWN
         return known.toString()
@@ -85,10 +80,5 @@ internal class IpcConnectionPoint(head: RequestHead, origin: CallOrigin) : Reque
     private fun processOf(process: Long?): String {
         val known = process ?: return UNKNOWN
         return "$PROCESS$known"
-    }
-
-    private fun portOf(host: String?): Int? {
-        val port = host?.substringAfterLast(PORT, missingDelimiterValue = "")
-        return port?.toIntOrNull()
     }
 }

@@ -31,6 +31,7 @@ import kotlin.uuid.Uuid
 private const val BUFFER: Int = 4096
 private const val MESSAGE: String = "hello over a native pipe"
 private const val SID_PREFIX: String = "S-1-"
+private const val ADMINISTRATORS: String = "S-1-5-32-544"
 
 class WindowsNamedPipeApiTest : FunSpec({
     val api = WindowsNamedPipeApi
@@ -78,6 +79,23 @@ class WindowsNamedPipeApiTest : FunSpec({
             api.close(server).isSuccess.shouldBeTrue()
         }
 
+        test("belongs to the user of its server or to the administrators") {
+            val path = pipePath()
+            val server = api.createServer(path, descriptor(api, processId), BUFFER, isFirstInstance = true).value
+            val client = api.open(path).value
+            val target = CharArray(BUFFER)
+
+            val written = api.pipeOwnerSid(client, target)
+
+            written.isSuccess.shouldBeTrue()
+            val owner = target.concatToString(0, written.value.toInt())
+            (owner == sidOf(api, processId) || owner == ADMINISTRATORS).shouldBeTrue()
+            api.pipeOwnerSid(0L, target).isSuccess.shouldBeFalse()
+            api.pipeOwnerSid(client, CharArray(1)).errorCode shouldBe INSUFFICIENT_BUFFER
+            api.close(client).isSuccess.shouldBeTrue()
+            api.close(server).isSuccess.shouldBeTrue()
+        }
+
         test("refuses a second first instance of one name") {
             val path = pipePath()
             val server = api.createServer(path, descriptor(api, processId), BUFFER, isFirstInstance = true).value
@@ -119,8 +137,10 @@ private const val INSUFFICIENT_BUFFER: Long = 122
 
 private fun pipePath(): String = """\\.\pipe\konnect-test-${Uuid.random().toHexString()}"""
 
-private fun descriptor(api: NamedPipeApi, processId: Long): String {
+private fun sidOf(api: NamedPipeApi, processId: Long): String {
     val target = CharArray(BUFFER)
     val written = api.processUserSid(processId, target)
-    return "D:P(A;;GA;;;${target.concatToString(0, written.value.toInt())})"
+    return target.concatToString(0, written.value.toInt())
 }
+
+private fun descriptor(api: NamedPipeApi, processId: Long): String = "D:P(A;;GA;;;${sidOf(api, processId)})"

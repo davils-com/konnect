@@ -35,5 +35,10 @@ internal const val TRAILERS_TOO_LARGE: String = "The trailers of the response ex
 
 internal const val LINE_BREAK_IN_HEADER: String = "A header of the request holds a line break"
 
+internal const val BROKEN_REQUEST_LINE: String =
+    "The method or the address of the request holds a space or a control character"
+
+internal const val AMBIGUOUS_HOST: String = "The request names more than one host"
+
 internal const val FOREIGN_UPGRADE: String =
     "A protocol upgrade of Ktor is not sent over local connections; use IpcHttpUpgradeCapability"

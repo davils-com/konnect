@@ -21,6 +21,7 @@ package com.davils.konnect.testing.ipc
 import com.davils.katalog.files.FilePath
 import com.davils.katalog.files.Permissions
 import com.davils.konnect.ipc.core.transport.unix.AddressInUseException
+import com.davils.konnect.ipc.core.transport.unix.FileKind
 import com.davils.konnect.ipc.core.transport.unix.UnixServerSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
@@ -37,7 +38,8 @@ private const val TAKEN: String = "the target exists"
 /**
  * A file system in memory with Unix sockets that fail where they were told to.
  *
- * It is safe to use from several threads.
+ * A path that exists from the start, was bound or was moved to is a socket, a created directory is a directory and a
+ * lock file is another kind of file, unless [place] says what it is. It is safe to use from several threads.
  *
  * @param existing the paths that exist from the start.
  * @param owner the owner of every path; [FakeIpcEnvironment.USER] by default.
@@ -64,6 +66,8 @@ public class FakeUnixSocketApi(
     public val server: FakeUnixServerSocket = FakeUnixServerSocket(),
 ) : UnixSocketApi {
     private val paths: MutableSet<FilePath> = existing.toMutableSet()
+
+    private val kinds: MutableMap<FilePath, FileKind> = HashMap()
 
     private val restricted: MutableMap<FilePath, Permissions> = LinkedHashMap()
 
@@ -103,13 +107,35 @@ public class FakeUnixSocketApi(
      */
     public val locked: Set<FilePath> get() = lock.locked { lockedPaths.immutableSet() }
 
+    /**
+     * Places something of [kind] at [path], such as a regular file or a symbolic link where a server wants its socket.
+     *
+     * @param path the path.
+     * @param kind what lies there from now on.
+     * @since 2.2.0
+     */
+    public fun place(path: FilePath, kind: FileKind) {
+        lock.locked {
+            paths += path
+            kinds[path] = kind
+        }
+    }
+
+    override fun kindOf(path: FilePath): FileKind? = lock.locked {
+        val kind = kinds[path] ?: FileKind.Socket
+        kind.takeIf { path in paths }
+    }
+
     override fun exists(path: FilePath): Boolean = lock.locked { path in paths }
 
     override fun isWritable(path: FilePath): Boolean = isWritable
 
     override fun createDirectories(path: FilePath) {
         if (directoryFailure != null) throw directoryFailure
-        lock.locked { paths += path }
+        lock.locked {
+            paths += path
+            val _ = kinds.getOrPut(path) { FileKind.Directory }
+        }
     }
 
     override fun owner(path: FilePath): String = owner
@@ -125,6 +151,7 @@ public class FakeUnixSocketApi(
         lock.locked {
             deletedPaths += path
             paths -= path
+            kinds -= path
         }
     }
 
@@ -141,6 +168,7 @@ public class FakeUnixSocketApi(
     override fun lock(path: FilePath): AutoCloseable? = lock.locked {
         val isFree = lockedPaths.add(path)
         if (isFree) paths += path
+        val _ = kinds.getOrPut(path) { FileKind.Other }
         AutoCloseable { lock.locked { lockedPaths -= path } }.takeIf { isFree }
     }
 

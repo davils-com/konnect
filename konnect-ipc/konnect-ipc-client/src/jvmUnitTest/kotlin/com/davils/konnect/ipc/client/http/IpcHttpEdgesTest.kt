@@ -20,6 +20,7 @@ package com.davils.konnect.ipc.client.http
 
 import com.davils.konnect.ipc.client.IpcConnectResult
 import com.davils.konnect.ipc.client.IpcConnector
+import com.davils.konnect.ipc.client.http.fixture.BreakingAfterAnswer
 import com.davils.konnect.ipc.client.http.fixture.FailingAfterWrite
 import com.davils.konnect.ipc.client.http.fixture.MALFORMED_BODY
 import com.davils.konnect.ipc.client.http.fixture.MALFORMED_HEAD
@@ -62,6 +63,7 @@ private const val SETTLE: Long = 200L
 private const val READ_LENGTH: Long = 4L
 private const val BUFFER: Int = 1024
 private const val CLOSING: String = "Connection: close"
+private const val READ_FAILED: String = "The connection failed while it was read"
 
 private val readable = object : OutgoingContent.ReadChannelContent() {
     override val contentLength: Long = READ_LENGTH
@@ -240,7 +242,15 @@ class IpcHttpEdgesTest : FunSpec({
 
             val failure = failureOf { clientOf(broken).use { client -> client.get(PING) } }
 
-            messagesOf(failure) shouldContain "The connection failed while it was read"
+            messagesOf(failure) shouldContain READ_FAILED
+        }
+
+        test("before a body without a length is copied fails the reader of the body") {
+            val breaking = BreakingAfterAnswer(answer(STATUS_OK, body = "cut o"))
+
+            val failure = failureOf { breaking.client().use { client -> client.get(PING).bodyAsText() } }
+
+            messagesOf(failure) shouldContain READ_FAILED
         }
 
         test("to open without a connector names that it has none") {

@@ -53,6 +53,16 @@ public object IpcHttpServerViolationCodes {
         ViolationCode("konnect.ipc.server.http.invalid-request-body-timeout")
 
     /**
+     * The code of a response write timeout that is not positive or longer than
+     * [com.davils.konnect.ipc.server.Limits.MAX_TIMEOUT_MILLIS]; its value is
+     * `konnect.ipc.server.http.invalid-response-write-timeout`.
+     *
+     * @since 2.2.0
+     */
+    public val INVALID_RESPONSE_WRITE_TIMEOUT: ViolationCode =
+        ViolationCode("konnect.ipc.server.http.invalid-response-write-timeout")
+
+    /**
      * The code of a head size outside of 1 and [com.davils.konnect.ipc.server.Limits.MAX_HEADER_SIZE]; its value is
      * `konnect.ipc.server.http.invalid-max-header-size`.
      *

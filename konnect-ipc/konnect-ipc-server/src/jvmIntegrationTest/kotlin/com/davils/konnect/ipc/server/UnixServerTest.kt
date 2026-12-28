@@ -44,7 +44,10 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.bytestring.ByteString
 import java.io.IOException
@@ -66,6 +69,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val WAIT: Int = 100
+private const val CANCELLATION: Int = 2_000
 private const val BINDS: Int = 20
 private const val RACES: Int = 50
 private const val MAX_WAITING: Int = 4_096
@@ -79,6 +83,11 @@ private fun serverAt(
 ): IpcServer = ipcServer(dispatcher) {
     this.address = address
     this.access = access
+}
+
+private suspend fun boundAt(address: IpcAddress, dispatcher: CoroutineDispatcher): IpcBindResult {
+    val server = serverAt(address, dispatcher)
+    return server.bind()
 }
 
 private fun FilePath.staged(): List<Path> {
@@ -286,6 +295,63 @@ class UnixServerTest : FunSpec({
                     first.close()
                 }
             }
+
+        test("never deletes a file at its path that is no socket") {
+            val address = socketAddress()
+            val file = address.path.toNioPath()
+
+            withThreads { dispatcher ->
+                Files.writeString(file, "data")
+                boundAt(address, dispatcher).shouldBeInstanceOf<IpcBindResult.Unavailable>()
+                Files.readString(file) shouldBe "data"
+                Files.delete(file)
+
+                Files.createSymbolicLink(file, Path.of("elsewhere"))
+                boundAt(address, dispatcher).shouldBeInstanceOf<IpcBindResult.Unavailable>()
+                Files.isSymbolicLink(file) shouldBe true
+                Files.delete(file)
+
+                Files.createDirectory(file)
+                boundAt(address, dispatcher).shouldBeInstanceOf<IpcBindResult.Unavailable>()
+                Files.isDirectory(file) shouldBe true
+            }
+        }
+
+        test("hands a client to the accept that still waits when another one was cancelled") {
+            val address = socketAddress()
+
+            withThreads { dispatcher ->
+                val server = serverAt(address, dispatcher)
+                server.bind()
+                coroutineScope {
+                    val accepts = List(2) { async(dispatcher) { server.accept() } }
+                    withTimeout(CANCELLATION.milliseconds) { accepts.first().cancelAndJoin() }
+
+                    connectedTo(address.path).use {
+                        val accepted = accepts.last().await()
+                        accepted.shouldBeInstanceOf<IpcAcceptResult.Accepted>()
+                    }
+                }
+                server.close()
+            }
+        }
+
+        test("ends every waiting accept when it is closed") {
+            val address = socketAddress()
+
+            withThreads { dispatcher ->
+                val server = serverAt(address, dispatcher)
+                server.bind()
+                coroutineScope {
+                    val accepts = List(BINDS) { async(dispatcher) { server.accept() } }
+                    delay(WAIT.milliseconds)
+
+                    server.close()
+
+                    accepts.awaitAll().forEach { result -> result shouldBe IpcAcceptResult.NotListening }
+                }
+            }
+        }
 
         test("keeps listening after a cancelled accept") {
             val address = socketAddress()

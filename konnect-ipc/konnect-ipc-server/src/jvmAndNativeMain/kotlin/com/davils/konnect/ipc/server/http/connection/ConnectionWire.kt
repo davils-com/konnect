@@ -16,6 +16,7 @@
 
 package com.davils.konnect.ipc.server.http.connection
 
+import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.connection.IpcConnection
 import com.davils.konnect.ipc.core.connection.IpcReadResult
 import com.davils.konnect.ipc.core.connection.IpcWriteResult
@@ -29,18 +30,28 @@ import io.ktor.utils.io.writeByteArray
 import io.ktor.utils.io.writeFully
 import io.ktor.utils.io.writer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Duration
 
 private val continueHead: ByteArray = "HTTP/1.1 100 Continue\r\n\r\n".encodeToByteArray()
 private const val READ_FAILED: String = "The connection failed while it was read"
 private const val WRITE_REFUSED: String = "The connection refused a write"
 
 @OptIn(ExperimentalAtomicApi::class)
-internal class ConnectionWire(private val connection: IpcConnection, scope: CoroutineScope) {
+internal class ConnectionWire(
+    private val connection: IpcConnection,
+    scope: CoroutineScope,
+    private val writeTimeout: Duration,
+    private val onStall: () -> Unit,
+) {
     private val refusal = AtomicReference<IOException?>(null)
+
+    private val upgraded = AtomicBoolean(false)
 
     private val reading: WriterJob = scope.writer { received(channel) }
 
@@ -53,6 +64,10 @@ internal class ConnectionWire(private val connection: IpcConnection, scope: Coro
     suspend fun sendContinue() {
         output.writeFully(continueHead)
         output.flush()
+    }
+
+    fun upgrade() {
+        upgraded.store(true)
     }
 
     suspend fun finish() {
@@ -74,7 +89,7 @@ internal class ConnectionWire(private val connection: IpcConnection, scope: Coro
     }
 
     private suspend fun sent(channel: ByteReadChannel) {
-        val buffer = ByteArray(connection.bufferSize)
+        val buffer = ByteArray(minOf(a = connection.bufferSize, b = Limits.DEFAULT_BUFFER_SIZE))
         var count = channel.readAvailable(buffer)
         while (count >= 0) {
             written(buffer, count)
@@ -83,10 +98,14 @@ internal class ConnectionWire(private val connection: IpcConnection, scope: Coro
     }
 
     private suspend fun written(buffer: ByteArray, count: Int) {
-        val outcome = connection.write(ByteString(data = buffer, startIndex = 0, endIndex = count))
+        val bytes = ByteString(data = buffer, startIndex = 0, endIndex = count)
+        val limit = writeTimeout.takeUnless { upgraded.load() } ?: Duration.INFINITE
+        val outcome = withTimeoutOrNull(limit) { connection.write(bytes) }
         if (outcome == IpcWriteResult.Written) return
+        if (outcome == null) onStall()
         val failure = IOException(WRITE_REFUSED)
         refusal.store(failure)
+        reading.channel.cancel(failure)
         throw failure
     }
 }

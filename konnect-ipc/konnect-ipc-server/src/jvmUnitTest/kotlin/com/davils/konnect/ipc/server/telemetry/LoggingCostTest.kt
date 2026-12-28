@@ -44,8 +44,8 @@ import com.sun.management.ThreadMXBean as AllocationBean
 private const val WARM_UP: Int = 20_000
 private const val CALLS: Int = 200_000
 private const val BUDGET_BYTES: Long = 64L * 1024L
-private const val RECORDS_PER_CALL: Long = 13L
-private const val BOUNDED_RECORDS: Long = 3L
+private const val RECORDS_PER_CALL: Long = 12L
+private const val BOUNDED_RECORDS: Long = 5L
 
 private fun allocatedBy(run: (Int) -> Unit): Long {
     val bean = ManagementFactory.getThreadMXBean() as AllocationBean
@@ -90,7 +90,8 @@ class LoggingCostTest : FunSpec({
                 held.release()
                 engine.started()
                 engine.bindFailed(refused)
-                engine.acceptGaveUp(calls)
+                engine.acceptFailed()
+                engine.stalled()
                 engine.forced(grace)
                 engine.stopped()
                 engine.lost()

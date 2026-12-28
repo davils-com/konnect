@@ -39,13 +39,16 @@ import platform.posix.EADDRINUSE
 import platform.posix.EAGAIN
 import platform.posix.ECONNREFUSED
 import platform.posix.EEXIST
+import platform.posix.ELOOP
 import platform.posix.ENOENT
 import platform.posix.ENOTDIR
 import platform.posix.F_OFD_SETLK
 import platform.posix.F_WRLCK
 import platform.posix.O_CLOEXEC
 import platform.posix.O_CREAT
+import platform.posix.O_DIRECTORY
 import platform.posix.O_NOFOLLOW
+import platform.posix.O_RDONLY
 import platform.posix.O_RDWR
 import platform.posix.SEEK_SET
 import platform.posix.SOCK_STREAM
@@ -59,10 +62,12 @@ import platform.posix.access
 import platform.posix.chmod
 import platform.posix.close
 import platform.posix.errno
+import platform.posix.fchmod
 import platform.posix.fcntl
 import platform.posix.flock
 import platform.posix.link
 import platform.posix.listen
+import platform.posix.lstat
 import platform.posix.memset
 import platform.posix.mkdir
 import platform.posix.open
@@ -77,11 +82,20 @@ private const val DIRECTORY_MODE: Int = 0x1FF
 private const val LOCK_MODE: Int = 0x180
 private const val IN_USE: String = "another socket holds the path"
 private const val REFUSED: String = "no socket listens at the path"
+private const val LINKED: String = "the path is a symbolic link"
 private const val NO_DIRECTORY: String = "the path is no directory"
 
 @DavilsPlatformBinding
 internal object MacosSocketApi : UnixSocketApi {
     override fun exists(path: FilePath): Boolean = modeOf(path) != null
+
+    override fun kindOf(path: FilePath): FileKind? = memScoped {
+        val status = alloc<stat>()
+        val isFound = lstat(path.toString(), status.ptr) == 0
+        if (!isFound && errno != ENOENT) MacosCalls.failed("lstat")
+        val mode = status.st_mode.toInt()
+        fileKindOf(mode).takeIf { isFound }
+    }
 
     override fun isWritable(path: FilePath): Boolean = access(path.toString(), W_OK) == 0
 
@@ -95,12 +109,21 @@ internal object MacosSocketApi : UnixSocketApi {
 
     override fun owner(path: FilePath): String = memScoped {
         val status = alloc<stat>()
-        MacosCalls.checked(stat(path.toString(), status.ptr), "stat")
+        MacosCalls.checked(lstat(path.toString(), status.ptr), "lstat")
         MacosCalls.userName(status.st_uid)
     }
 
     override fun restrict(path: FilePath, permissions: Permissions) {
-        MacosCalls.checked(chmod(path.toString(), permissions.mode.convert()), "chmod")
+        when (kindOf(path)) {
+            FileKind.Directory -> restrictDirectory(path, permissions)
+
+            FileKind.SymbolicLink -> throw SystemCallException(code = ELOOP.toLong(), message = LINKED)
+
+            FileKind.Socket,
+            FileKind.Other,
+            null,
+            -> MacosCalls.checked(chmod(path.toString(), permissions.mode.convert()), "chmod")
+        }
     }
 
     override fun delete(path: FilePath) {
@@ -195,6 +218,16 @@ internal object MacosSocketApi : UnixSocketApi {
         enabled.value = 1
         val size = sizeOf<IntVar>().convert<UInt>()
         MacosCalls.checked(setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, enabled.ptr, size), "setsockopt")
+    }
+
+    private fun restrictDirectory(path: FilePath, permissions: Permissions) {
+        val flags = O_RDONLY or O_DIRECTORY or O_NOFOLLOW or O_CLOEXEC
+        val directory = MacosCalls.checked(open(path.toString(), flags), "open")
+        try {
+            MacosCalls.checked(fchmod(directory, permissions.mode.convert()), "fchmod")
+        } finally {
+            val _ = close(directory)
+        }
     }
 
     private fun created(directory: FilePath) {

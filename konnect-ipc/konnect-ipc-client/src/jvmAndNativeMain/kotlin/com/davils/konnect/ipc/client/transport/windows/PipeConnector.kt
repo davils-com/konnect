@@ -20,6 +20,7 @@ package com.davils.konnect.ipc.client.transport.windows
 
 import com.davils.konnect.ipc.client.IpcConnectResult
 import com.davils.konnect.ipc.client.transport.ConnectOutcome
+import com.davils.konnect.ipc.core.transport.Handover
 import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.konnect.ipc.core.transport.windows.NamedPipeApi
 import com.davils.konnect.ipc.core.transport.windows.NamedPipeChannel
@@ -54,9 +55,14 @@ internal class PipeConnector(
     }
 
     private suspend fun attempt(path: String, deadline: ComparableTimeMark, bufferSize: Int): ConnectOutcome? {
-        val opened = withContext(dispatcher) { api.open(path) }
+        val handover = Handover(::discard)
+        val opened = handover.deliver { withContext(dispatcher) { handover.offer(api.open(path)) } }
         if (opened.isSuccess) return ConnectOutcome.Connected(channelOf(opened.value, bufferSize))
         return busyOrRefused(opened.errorCode, path, deadline)
+    }
+
+    private fun discard(opened: NativeResult) {
+        if (opened.isSuccess) api.close(opened.value)
     }
 
     private suspend fun busyOrRefused(code: Long, path: String, deadline: ComparableTimeMark): ConnectOutcome? {

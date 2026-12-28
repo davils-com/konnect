@@ -24,6 +24,7 @@ import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.writePacket
 
 private const val VERSION: String = "HTTP/1.1"
+private const val EMPTY: String = "0"
 private const val CLOSE: String = "close"
 
 internal object ResponseHead {
@@ -42,6 +43,13 @@ internal object ResponseHead {
         } finally {
             builder.release()
         }
+    }
+
+    suspend fun writeEmpty(output: ByteWriteChannel, status: HttpStatusCode) {
+        val headers = HeadersBuilder()
+        headers.append(name = HttpHeaders.ContentLength, value = EMPTY)
+        write(output = output, status = status, headers = headers, closes = true)
+        output.flush()
     }
 
     private fun lines(builder: RequestResponseBuilder, name: String, values: List<String>, isClosing: Boolean) {

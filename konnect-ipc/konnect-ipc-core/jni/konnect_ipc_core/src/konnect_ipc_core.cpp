@@ -107,3 +107,8 @@ JNIEXPORT jlong JNICALL Java_com_davils_konnect_ipc_core_transport_windows_Named
     JNIEnv* env, [[maybe_unused]] jclass type, jlong processId, jobject buffer) {
     return guarded([&]() -> jlong { return ProcessIdentity(processId).writeUserSid(DirectBuffer(env, buffer)); });
 }
+
+JNIEXPORT jlong JNICALL Java_com_davils_konnect_ipc_core_transport_windows_NamedPipeNative_pipeOwnerSid(
+    JNIEnv* env, [[maybe_unused]] jclass type, jlong handle, jobject buffer) {
+    return guarded([&]() -> jlong { return NamedPipe(handle).writeOwnerSid(DirectBuffer(env, buffer)); });
+}

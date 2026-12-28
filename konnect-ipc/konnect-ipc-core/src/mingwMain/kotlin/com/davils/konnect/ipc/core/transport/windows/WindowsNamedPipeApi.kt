@@ -148,6 +148,9 @@ internal object WindowsNamedPipeApi : NamedPipeApi {
     override fun processUserSid(processId: Long, target: CharArray): NativeResult =
         ProcessIdentities.userSid(processId, target)
 
+    override fun pipeOwnerSid(handle: Long, target: CharArray): NativeResult =
+        PipeOwners.ownerSid(Win32Calls.handleOf(handle), target)
+
     private fun MemScope.described(text: String, create: MemScope.(COpaquePointer?) -> NativeResult): NativeResult {
         val convert = Win32Calls.textToDescriptor ?: return Win32Calls.failure(ERROR_PROC_NOT_FOUND)
         val descriptor = alloc<COpaquePointerVar>()

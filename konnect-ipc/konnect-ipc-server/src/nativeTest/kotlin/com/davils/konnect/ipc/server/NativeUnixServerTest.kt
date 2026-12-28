@@ -26,6 +26,7 @@ import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.address.IpcName
 import com.davils.konnect.ipc.core.connection.IpcReadResult
+import com.davils.konnect.ipc.core.transport.unix.FileKind
 import com.davils.konnect.ipc.core.transport.unix.UnixSocket
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
@@ -41,11 +42,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeout
 import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
+private const val CANCELLATION: Int = 2_000
 private const val RACES: Int = 50
 private const val NAME_DIGITS: Int = 12
 private const val MAX_WAITING: Int = 4_096
@@ -180,6 +185,38 @@ class NativeUnixServerTest : FunSpec({
             waiting.forEach(UnixSocket::close)
             IpcPlatform.unixSockets.shouldNotBeNull().exists(address.path) shouldBe true
             first.close()
+        }
+
+        test("never deletes something at its path that is no socket") {
+            val address = socketAddress()
+            val sockets = IpcPlatform.unixSockets.shouldNotBeNull()
+            sockets.createDirectories(address.path)
+
+            val refused = serverAt(address).bind()
+
+            refused.shouldBeInstanceOf<IpcBindResult.Unavailable>()
+            sockets.kindOf(address.path) shouldBe FileKind.Directory
+            sockets.delete(address.path)
+        }
+
+        test("hands a client to the accept that still waits when another one was cancelled") {
+            val address = socketAddress()
+            val server = serverAt(address)
+            server.bind() shouldBe IpcBindResult.Bound
+
+            coroutineScope {
+                val accepts = List(2) { async(Dispatchers.IO) { server.accept() } }
+                withTimeout(CANCELLATION.milliseconds) { accepts.first().cancelAndJoin() }
+
+                val client = ipcClient(Dispatchers.IO) { this.address = address }
+                val connected = client.connect().shouldBeInstanceOf<IpcConnectResult.Connected>().connection
+
+                val waiting = accepts.last()
+                val accepted = waiting.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>()
+                connected.close()
+                accepted.connection.close()
+            }
+            server.close()
         }
 
         test("refuses a client when no server listens") {

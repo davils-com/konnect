@@ -24,7 +24,7 @@ Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 ```
 
 It compiles with warnings as errors, runs Detekt, the tests, coverage, the API check, the license header check,
-the changelog check, Trivy and the Kreate assurance gate. A pull request is only merged when it is green.
+the changelog check, the check of the version table in [SECURITY.md](SECURITY.md), Trivy and the Kreate assurance gate. A pull request is only merged when it is green.
 
 ### Security first
 
@@ -64,7 +64,8 @@ A new dependency other than a library of JetBrains needs the approval of a maint
 on a commit of `main`; the pipeline signs it, publishes it to `https://repo.davils.com/releases` and attests it.
 `kreateReleaseGuard` refuses a tag that does not equal the version, a tag on a commit outside `main` and a build with
 snapshot tooling, such as a snapshot of Kreate or Kore. Protect the tags `[0-9]*` with a GitHub tag ruleset so that only
-maintainers can push them. Before the tag, the version gets its section in [CHANGELOG.md](CHANGELOG.md).
+maintainers can push them. Before the tag, the version gets its section in [CHANGELOG.md](CHANGELOG.md), and a new
+minor version gets its line in the table of [SECURITY.md](SECURITY.md); `securityPolicyCheck` fails without it.
 
 ## Commit Messages
 

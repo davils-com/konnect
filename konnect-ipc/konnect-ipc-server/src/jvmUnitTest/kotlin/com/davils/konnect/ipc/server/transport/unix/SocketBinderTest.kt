@@ -28,6 +28,7 @@ import com.davils.konnect.ipc.core.address.IpcAddress
 import com.davils.konnect.ipc.core.connection.IpcSystemError
 import com.davils.konnect.ipc.core.transport.unix.AddressInUseException
 import com.davils.konnect.ipc.core.transport.unix.ConnectionRefusedException
+import com.davils.konnect.ipc.core.transport.unix.FileKind
 import com.davils.konnect.ipc.core.transport.unix.SocketLocation
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.server.fixture.HELPER_DIRECTORY
@@ -184,7 +185,7 @@ class SocketBinderTest : FunSpec({
 
             log.closeFailures shouldBe listOf(CloseStep.ServerSocket)
             api.fake.server.closes shouldBe 1
-            api.fake.deleted shouldBe listOf(socketPath, stagingSocket, stagingDirectory)
+            api.fake.deleted shouldBe listOf(stagingSocket, stagingDirectory)
             api.operations shouldNotContain "move $stagingSocket $socketPath"
         }
 
@@ -201,7 +202,7 @@ class SocketBinderTest : FunSpec({
         }
 
         test("refuses an address another server took while the socket was staged") {
-            val api = RecordingUnixSocketApi(onBind = { fake -> fake.createDirectories(socketPath) })
+            val api = RecordingUnixSocketApi(onBind = { fake -> fake.place(socketPath, FileKind.Socket) })
 
             bind(api).refusal() shouldBe IpcBindResult.AddressInUse
 
@@ -297,6 +298,19 @@ class SocketBinderTest : FunSpec({
             bind(FakeUnixSocketApi(owner = MALLORY)).refusal() shouldBe IpcBindResult.AccessDenied
         }
 
+        test("that is no directory itself, such as a link to one, is refused and never restricted") {
+            listOf(FileKind.SymbolicLink, FileKind.Other, FileKind.Socket).forEach { kind ->
+                listOf(IpcAccess.CURRENT_USER, shared).forEach { access ->
+                    val api = RecordingUnixSocketApi()
+                    api.fake.place(directory, kind)
+
+                    bind(api, access = access).refusal() shouldBe IpcBindResult.AccessDenied
+
+                    api.operations shouldBe emptyList()
+                }
+            }
+        }
+
         test("of an explicit path is left alone") {
             val api = RecordingUnixSocketApi(owners = mapOf(directory to MALLORY))
 
@@ -345,6 +359,39 @@ class SocketBinderTest : FunSpec({
             bind(FakeUnixSocketApi(existing = setOf(socketPath), connecting = { probe }))
 
             probe.closes shouldBe 1
+        }
+    }
+
+    context("something at the path that is no socket") {
+        test("is never deleted and refuses the bind with the reason") {
+            listOf(FileKind.Other, FileKind.Directory, FileKind.SymbolicLink).forEach { kind ->
+                val api = FakeUnixSocketApi(connecting = { throw ConnectionRefusedException("refused") })
+                api.place(socketPath, kind)
+                val log = RecordingListenLog()
+
+                bind(api, log = log).refusal() shouldBe
+                    IpcBindResult.Unavailable("something that is no socket lies at the path of the socket")
+
+                api.kindOf(socketPath) shouldBe kind
+                api.deleted shouldNotContain socketPath
+                log.staleSockets shouldBe emptyList()
+            }
+        }
+
+        test("that appears once the lock was taken is not deleted either") {
+            val fake = FakeUnixSocketApi()
+            val api = object : UnixSocketApi by fake {
+                override fun lock(path: FilePath): AutoCloseable? {
+                    fake.place(socketPath, FileKind.Other)
+                    return fake.lock(path)
+                }
+            }
+
+            val refusal = bind(api).refusal()
+
+            refusal.shouldBeInstanceOf<IpcBindResult.Unavailable>()
+            fake.deleted shouldNotContain socketPath
+            fake.locked shouldBe emptySet()
         }
     }
 

@@ -31,6 +31,9 @@ import kotlin.uuid.Uuid
 
 private const val MESSAGE: String = "hello over a native socket"
 private const val SOCKET: String = "s.sock"
+private const val LOCK: String = "s.sock.lock"
+private const val MISSING: String = "missing"
+private const val LINK: String = "link"
 private const val MOVED: String = "moved.sock"
 private const val CAPACITY: Int = 256
 private const val TOO_LONG: Int = 120
@@ -164,11 +167,46 @@ class NativeUnixSocketTest : FunSpec({
             }
         }
 
+        test("tell a socket, a directory, a file and a link apart") {
+            withSockets { api, directory ->
+                val lockFile = directory.resolve(LOCK)
+                val link = directory.resolve(LINK)
+                api.bind(directory.resolve(SOCKET)).close()
+                val held = api.lock(lockFile).shouldNotBeNull()
+                held.close()
+                linked(target = directory.toString(), link = link)
+
+                api.kindOf(directory) shouldBe FileKind.Directory
+                api.kindOf(directory.resolve(SOCKET)) shouldBe FileKind.Socket
+                api.kindOf(lockFile) shouldBe FileKind.Other
+                api.kindOf(link) shouldBe FileKind.SymbolicLink
+                api.kindOf(directory.resolve(MISSING)).shouldBeNull()
+                listOf(lockFile, link).forEach { path -> api.delete(path) }
+            }
+        }
+
+        test("never restrict what a link leads to and name the owner of the link itself") {
+            withSockets { api, directory ->
+                val target = directory.resolve("target")
+                val link = directory.resolve(LINK)
+                api.createDirectories(target)
+                linked(target = target.toString(), link = link)
+
+                shouldThrow<SystemCallException> { api.restrict(link, permissions("---------")) }
+
+                api.isWritable(target) shouldBe true
+                api.delete(link)
+                linked(target = "/", link = link)
+                api.owner(link) shouldBe IpcPlatform.environment.userName
+                listOf(link, target).forEach { path -> api.delete(path) }
+            }
+        }
+
         test("ignore the deletion of a missing path") {
             withSockets { api, directory ->
-                api.delete(directory.resolve("missing"))
+                api.delete(directory.resolve(MISSING))
 
-                api.exists(directory.resolve("missing")) shouldBe false
+                api.exists(directory.resolve(MISSING)) shouldBe false
             }
         }
     }

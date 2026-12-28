@@ -18,6 +18,7 @@
 
 package com.davils.konnect.testing.ipc
 
+import com.davils.konnect.ipc.core.Limits
 import com.davils.konnect.ipc.core.transport.NativeResult
 import com.davils.konnect.ipc.core.transport.windows.Win32Error
 import com.davils.kore.core.annotation.DavilsInternal
@@ -133,6 +134,18 @@ class FakeNamedPipeApiTest : FunSpec({
                 NativeResult.failure(INSUFFICIENT_BUFFER)
             api.processUserSid(FakeNamedPipeApi.PEER_PROCESS, buffer) shouldBe
                 NativeResult.failure(Win32Error.ACCESS_DENIED)
+        }
+
+        test("names the owner of a pipe, the user of the peer unless told otherwise") {
+            val api = FakeNamedPipeApi()
+            val target = CharArray(Limits.MAX_SID_LENGTH)
+
+            val inherited = api.pipeOwnerSid(1L, target)
+            target.concatToString(startIndex = 0, endIndex = inherited.value.toInt()) shouldBe FakeNamedPipeApi.PEER_SID
+
+            api.pipeOwner = FakeNamedPipeApi.CURRENT_SID
+            val told = api.pipeOwnerSid(1L, target)
+            target.concatToString(startIndex = 0, endIndex = told.value.toInt()) shouldBe FakeNamedPipeApi.CURRENT_SID
         }
 
         test("blocks until it is cancelled") {
