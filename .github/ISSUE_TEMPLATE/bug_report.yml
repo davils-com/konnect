@@ -16,12 +16,11 @@
 
 name: Bug report
 description: Something in Konnect does not behave as documented.
-labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Never report a security problem here. Use the private vulnerability reporting instead.
+        Never report a security problem here. The [security policy](https://github.com/davils-com/konnect/security/policy) says how to report it privately.
 
   - type: textarea
     id: what-happened
@@ -44,7 +43,7 @@ body:
     id: konnect-version
     attributes:
       label: Konnect version and module
-      description: Such as konnect-internet-protocol 1.0.0.
+      description: Such as konnect-internet-protocol 2.2.0.
     validations:
       required: true
 

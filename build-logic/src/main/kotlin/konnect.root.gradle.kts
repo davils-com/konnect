@@ -23,5 +23,6 @@ plugins {
     id("konnect.assurance")
     id("konnect.changelog")
     id("konnect.license-header")
+    id("konnect.security-policy")
     id("konnect.web-tools")
 }

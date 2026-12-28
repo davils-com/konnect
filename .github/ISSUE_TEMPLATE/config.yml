@@ -17,8 +17,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/davils-com/konnect/security/advisories/new
-    about: Report privately. Never open a public issue for a security problem.
-  - name: Question or idea
-    url: https://github.com/davils-com/konnect/discussions
-    about: For usage questions and ideas that are not yet a concrete request.
+    url: https://github.com/davils-com/konnect/security/policy
+    about: The policy says how to report privately. Never open a public issue for a security problem.
