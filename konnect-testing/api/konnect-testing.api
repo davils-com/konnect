@@ -65,9 +65,11 @@ public final class com/davils/konnect/testing/ipc/FakeNamedPipeApi : com/davils/
 	public final fun getCreated ()Ljava/util/List;
 	public final fun getEmptyWrites ()I
 	public final fun getPeerProcessId ()J
+	public final fun getPipeOwner ()Ljava/lang/String;
 	public final fun getReadFailure ()J
 	public final fun getWritten ()Ljava/util/List;
 	public fun open-zh0txNM (Ljava/lang/String;)J
+	public fun pipeOwnerSid-fEXSPJE (J[C)J
 	public fun processUserSid-fEXSPJE (J[C)J
 	public final fun queueAwait (J)V
 	public final fun queueCreate (J)V
@@ -78,6 +80,7 @@ public final class com/davils/konnect/testing/ipc/FakeNamedPipeApi : com/davils/
 	public fun read-wIw0T1M (J[BII)J
 	public fun serverProcessId-zh0txNM (J)J
 	public final fun setPeerProcessId (J)V
+	public final fun setPipeOwner (Ljava/lang/String;)V
 	public final fun setReadFailure (J)V
 	public fun waitAvailable-fEXSPJE (Ljava/lang/String;I)J
 	public fun write-wIw0T1M (J[BII)J
@@ -126,9 +129,11 @@ public final class com/davils/konnect/testing/ipc/FakeUnixSocketApi : com/davils
 	public final fun getPermissions ()Ljava/util/Map;
 	public final fun getServer ()Lcom/davils/konnect/testing/ipc/FakeUnixServerSocket;
 	public fun isWritable (Lcom/davils/katalog/files/FilePath;)Z
+	public fun kindOf (Lcom/davils/katalog/files/FilePath;)Lcom/davils/konnect/ipc/core/transport/unix/FileKind;
 	public fun lock (Lcom/davils/katalog/files/FilePath;)Ljava/lang/AutoCloseable;
 	public fun move (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/FilePath;)V
 	public fun owner (Lcom/davils/katalog/files/FilePath;)Ljava/lang/String;
+	public final fun place (Lcom/davils/katalog/files/FilePath;Lcom/davils/konnect/ipc/core/transport/unix/FileKind;)V
 	public fun restrict (Lcom/davils/katalog/files/FilePath;Lcom/davils/katalog/files/Permissions;)V
 }
 

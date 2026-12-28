@@ -22,6 +22,7 @@ import com.davils.katalog.files.FilePath
 import com.davils.katalog.files.PathStyle
 import com.davils.katalog.files.permissions
 import com.davils.konnect.ipc.core.transport.unix.AddressInUseException
+import com.davils.konnect.ipc.core.transport.unix.FileKind
 import com.davils.konnect.ipc.core.transport.unix.SocketClosedException
 import com.davils.kore.core.annotation.DavilsInternal
 import io.kotest.assertions.throwables.shouldThrow
@@ -77,6 +78,25 @@ class FakeUnixTest : FunSpec({
             api.bind(socket) shouldBe api.server
             api.exists(socket) shouldBe true
             api.connect(socket).peerUser() shouldBe FakeIpcEnvironment.USER
+        }
+
+        test("knows the kind of everything that exists and forgets it with the path") {
+            val api = FakeUnixSocketApi(existing = setOf(socket))
+            val lockFile = directory.resolve("s.sock.lock")
+            api.createDirectories(directory)
+            val held = api.lock(lockFile).shouldNotBeNull()
+            held.close()
+
+            api.kindOf(socket) shouldBe FileKind.Socket
+            api.kindOf(directory) shouldBe FileKind.Directory
+            api.kindOf(lockFile) shouldBe FileKind.Other
+            api.kindOf(root).shouldBeNull()
+            api.place(socket, FileKind.SymbolicLink)
+            api.kindOf(socket) shouldBe FileKind.SymbolicLink
+            api.delete(socket)
+            api.kindOf(socket).shouldBeNull()
+            api.bind(socket)
+            api.kindOf(socket) shouldBe FileKind.Socket
         }
 
         test("moves a path to its target") {

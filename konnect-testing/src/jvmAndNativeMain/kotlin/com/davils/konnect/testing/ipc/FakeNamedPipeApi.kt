@@ -102,6 +102,14 @@ public class FakeNamedPipeApi(
     public var peerProcessId: Long = PEER_PROCESS
 
     /**
+     * The security identifier of the owner of every pipe, or `null` for the user of [peerProcessId], who owns a pipe
+     * of its own.
+     *
+     * @since 2.2.0
+     */
+    public var pipeOwner: String? = null
+
+    /**
      * The server pipes that were created, in order.
      *
      * @since 1.0.0
@@ -254,6 +262,11 @@ public class FakeNamedPipeApi(
     override fun clientProcessId(handle: Long): NativeResult = NativeResult.fromEncoded(peerProcessId)
 
     override fun serverProcessId(handle: Long): NativeResult = NativeResult.fromEncoded(peerProcessId)
+
+    override fun pipeOwnerSid(handle: Long, target: CharArray): NativeResult {
+        val owner = pipeOwner ?: return processUserSid(peerProcessId, target)
+        return copiedSid(owner, target)
+    }
 
     override fun processUserSid(processId: Long, target: CharArray): NativeResult {
         val sid = sids[processId] ?: return NativeResult.failure(Win32Error.ACCESS_DENIED)
