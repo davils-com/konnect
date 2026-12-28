@@ -18,11 +18,14 @@ package com.davils.konnect.ipc.server.http.exchange.fixture
 
 private const val CRLF: String = "\r\n"
 private const val HEX: Int = 16
+private const val HOST_NAME: String = "Host:"
+private const val HOST: String = "$HOST_NAME konnect.local"
 
 internal fun lines(vararg parts: String): String = parts.joinToString(separator = CRLF)
 
 internal fun request(line: String, vararg headers: String, body: String = ""): String {
-    val head = (listOf(line) + headers).joinToString(separator = CRLF, postfix = CRLF)
+    val hosts = listOf(HOST).filter { headers.none { header -> header.startsWith(HOST_NAME) } }
+    val head = (listOf(line) + hosts + headers).joinToString(separator = CRLF, postfix = CRLF)
     return head + CRLF + body
 }
 

@@ -26,6 +26,7 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpMethod
 
 private const val DEFAULT_PORT: Int = 80
+private const val OTHER_PORT: Int = 8080
 
 private fun pointOf(host: String): IpcConnectionPoint {
     val head = RequestHead(
@@ -44,6 +45,16 @@ class IpcConnectionPointTest : FunSpec({
 
             point.serverHost shouldBe "konnect"
             point.serverPort shouldBe DEFAULT_PORT
+        }
+
+        test("that is an IPv6 address keeps the whole address, with and without a port") {
+            val portless = pointOf("[::1]")
+            val ported = pointOf("[2001:db8::1]:8080")
+
+            portless.serverHost shouldBe "[::1]"
+            portless.serverPort shouldBe DEFAULT_PORT
+            ported.serverHost shouldBe "[2001:db8::1]"
+            ported.serverPort shouldBe OTHER_PORT
         }
 
         test("with a port that is no number keeps the default port") {
