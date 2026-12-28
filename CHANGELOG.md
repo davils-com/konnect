@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.2.1 - 2026-12-28
+
+### Fixed
+
+- **A disabled log level allocates nothing when a server binds or closes.** An `IpcServer` holds its records back while
+  it binds or closes and made one small object to look for them, also when there were none and the level was disabled.
+  Nothing else changes.
+
 ## 2.2.0 - 2026-12-28
 
 ### Added

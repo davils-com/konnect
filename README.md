@@ -44,8 +44,8 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("com.davils:konnect-internet-protocol:2.2.0")
-    testImplementation("com.davils:konnect-testing:2.2.0")
+    implementation("com.davils:konnect-internet-protocol:2.2.1")
+    testImplementation("com.davils:konnect-testing:2.2.1")
 }
 ```
 
@@ -54,8 +54,8 @@ names none, so no build receives a binary it cannot use:
 
 ```kotlin
 dependencies {
-    implementation("com.davils:konnect-ipc-client:2.2.0")
-    runtimeOnly("com.davils:konnect-ipc-core-windows-x86_64:2.2.0")
+    implementation("com.davils:konnect-ipc-client:2.2.1")
+    runtimeOnly("com.davils:konnect-ipc-core-windows-x86_64:2.2.1")
 }
 ```
 

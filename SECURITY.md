@@ -93,7 +93,7 @@ A consumer can pin it as a `trusted-key` for the group `com.davils` in its own
 Actions run that built it:
 
 ```bash
-gh attestation verify konnect-core-jvm-2.2.0.jar --repo davils-com/konnect --signer-repo davils-com/kotlin-workflow
+gh attestation verify konnect-core-jvm-2.2.1.jar --repo davils-com/konnect --signer-repo davils-com/kotlin-workflow
 ```
 
 Snapshots in `https://repo.davils.com/snapshots` are neither signed nor attested and are not meant for production.
