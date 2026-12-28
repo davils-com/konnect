@@ -53,6 +53,21 @@ internal class RawSocket(path: FilePath) : AutoCloseable {
         return received.toString(Charsets.UTF_8)
     }
 
+    fun drained(part: Int, pauseMillis: Long): Long {
+        val buffer = ByteBuffer.allocate(part)
+        var total = 0L
+        var count = channel.read(buffer)
+        while (count >= 0) {
+            total += count
+            if (!buffer.hasRemaining()) {
+                Thread.sleep(pauseMillis)
+                buffer.clear()
+            }
+            count = channel.read(buffer)
+        }
+        return total
+    }
+
     override fun close() {
         channel.close()
     }

@@ -26,6 +26,7 @@ import kotlin.time.Duration
 internal data class SessionContext(
     val idleTimeout: Duration,
     val requestBodyTimeout: Duration,
+    val responseWriteTimeout: Duration,
     val maxHeaderSize: Int,
     val maxRequestBodySize: Long,
     val maxRequestsPerConnection: Int,

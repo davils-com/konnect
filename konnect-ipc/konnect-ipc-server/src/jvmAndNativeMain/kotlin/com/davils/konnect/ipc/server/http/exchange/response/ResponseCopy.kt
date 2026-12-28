@@ -21,14 +21,23 @@ import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.copyTo
 import io.ktor.utils.io.discard
+import io.ktor.utils.io.exhausted
 
 internal object ResponseCopy {
-    suspend fun copy(framing: ResponseFraming, body: ByteReadChannel, output: ByteWriteChannel) {
+    suspend fun copy(framing: ResponseFraming, length: Long?, body: ByteReadChannel, output: ByteWriteChannel) {
         when (framing) {
-            ResponseFraming.Fixed, ResponseFraming.UntilClose -> body.copyTo(output)
+            ResponseFraming.Fixed -> copyExactly(body, output, length ?: 0L)
+            ResponseFraming.UntilClose -> body.copyTo(output)
             ResponseFraming.Chunked -> encodeChunked(output, body)
             ResponseFraming.Discarded -> body.discard()
         }
         output.flush()
+    }
+
+    private suspend fun copyExactly(body: ByteReadChannel, output: ByteWriteChannel, length: Long) {
+        val copied = body.copyTo(output, length)
+        output.flush()
+        val isExact = copied == length && body.exhausted()
+        if (!isExact) throw ResponseLengthException()
     }
 }

@@ -70,6 +70,21 @@ public class IpcHttpServerConfig :
     public var requestBodyTimeout: Duration = Limits.DEFAULT_REQUEST_BODY_TIMEOUT_MILLIS.milliseconds
 
     /**
+     * How long the peer may take to accept the next part of a response, at most 64 KiB, from 1 ms to
+     * [Limits.MAX_TIMEOUT_MILLIS]; [Limits.DEFAULT_RESPONSE_WRITE_TIMEOUT_MILLIS] unless it is set.
+     *
+     * A peer that stops reading would otherwise hold its connection for as long as it likes, and enough of them would
+     * keep every other peer out. Its connection is closed and counted in `konnect.ipc.http_server.failures` with the
+     * reason `write_timeout`. The time starts again with every part, so a long response to a slow peer is not cut off
+     * as long as the peer keeps taking its parts, and it does not run while the application writes nothing.
+     * A connection that switched to another protocol has no such limit, because the application decides there when it
+     * writes.
+     *
+     * @since 2.2.0
+     */
+    public var responseWriteTimeout: Duration = Limits.DEFAULT_RESPONSE_WRITE_TIMEOUT_MILLIS.milliseconds
+
+    /**
      * The largest head of a request, its request line and headers, in bytes, from 1 to [Limits.MAX_HEADER_SIZE];
      * [Limits.DEFAULT_MAX_HEADER_SIZE] unless it is set. A larger head is answered with 431 and closes the
      * connection.
@@ -109,6 +124,11 @@ public class IpcHttpServerConfig :
         }
         checkTimeout(::idleTimeout, idleTimeout, IpcHttpServerViolationCodes.INVALID_IDLE_TIMEOUT)
         checkTimeout(::requestBodyTimeout, requestBodyTimeout, IpcHttpServerViolationCodes.INVALID_REQUEST_BODY_TIMEOUT)
+        checkTimeout(
+            property = ::responseWriteTimeout,
+            timeout = responseWriteTimeout,
+            code = IpcHttpServerViolationCodes.INVALID_RESPONSE_WRITE_TIMEOUT,
+        )
         validateSizes()
         if (connectors.isEmpty()) return
         fail(
@@ -125,8 +145,9 @@ public class IpcHttpServerConfig :
      * @since 1.0.0
      */
     override fun toString(): String = "IpcHttpServerConfig(server=${server ?: NO_SERVER}, idleTimeout=$idleTimeout, " +
-        "requestBodyTimeout=$requestBodyTimeout, maxHeaderSize=$maxHeaderSize, " +
-        "maxRequestBodySize=$maxRequestBodySize, maxRequestsPerConnection=$maxRequestsPerConnection)"
+        "requestBodyTimeout=$requestBodyTimeout, responseWriteTimeout=$responseWriteTimeout, " +
+        "maxHeaderSize=$maxHeaderSize, maxRequestBodySize=$maxRequestBodySize, " +
+        "maxRequestsPerConnection=$maxRequestsPerConnection)"
 
     internal fun boundServer(): IpcServer = checkNotNull(server) { "The configuration was not validated" }
 

@@ -24,10 +24,12 @@ import com.davils.konnect.ipc.server.http.exchange.head.HeadRead
 import com.davils.konnect.ipc.server.http.exchange.head.HeadReader
 import com.davils.konnect.ipc.server.http.exchange.request.Admission
 import com.davils.konnect.ipc.server.http.exchange.request.RequestParser
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -39,6 +41,8 @@ internal class ConnectionSession(private val connection: IpcConnection, private 
 
     private val served = AtomicInt(0)
 
+    private val stalled = AtomicBoolean(false)
+
     private val origin: CallOrigin = CallOrigin(context.address, connection.peer)
 
     private val isClosing: Boolean
@@ -46,14 +50,29 @@ internal class ConnectionSession(private val connection: IpcConnection, private 
 
     suspend fun serve() {
         val isLost = try {
-            coroutineScope { exchanges(ConnectionWire(connection, this)) }
+            coroutineScope { exchanges(wireIn(this)) }
             false
         } catch (_: IOException) {
             true
         } finally {
             connection.close()
         }
-        if (!isLost) return
+        if (isLost) reported()
+    }
+
+    private fun wireIn(scope: CoroutineScope): ConnectionWire = ConnectionWire(
+        connection = connection,
+        scope = scope,
+        writeTimeout = context.responseWriteTimeout,
+        onStall = { stalled.store(true) },
+    )
+
+    private fun reported() {
+        if (stalled.load()) {
+            context.telemetry.stalled()
+            context.log.stalled()
+            return
+        }
         context.telemetry.lost()
         context.log.lost()
     }

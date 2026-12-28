@@ -35,6 +35,7 @@ private fun session(): ConnectionSession {
     val context = SessionContext(
         idleTimeout = 1.seconds,
         requestBodyTimeout = 1.seconds,
+        responseWriteTimeout = 1.seconds,
         maxHeaderSize = 1,
         maxRequestBodySize = 1,
         maxRequestsPerConnection = 1,

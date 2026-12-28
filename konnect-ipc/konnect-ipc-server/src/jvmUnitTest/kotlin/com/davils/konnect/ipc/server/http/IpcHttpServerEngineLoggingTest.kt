@@ -57,17 +57,18 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val STARTED: String = "An HTTP engine over IPC started"
 private const val BIND_FAILED: String = "An HTTP engine over IPC could not bind its IPC server and stopped"
-private const val ACCEPT_GAVE_UP: String = "An HTTP engine over IPC stopped accepting after repeated failures"
+private const val ACCEPT_FAILED: String = "An HTTP engine over IPC could not accept a connection and tries again"
 private const val FORCED: String = "An HTTP engine over IPC cancelled the calls that outlived its grace period"
 private const val STOPPED: String = "An HTTP engine over IPC stopped"
 private const val LOST: String = "An HTTP engine over IPC lost a connection"
 private const val REJECTED: String = "An HTTP engine over IPC rejected requests it could not serve"
+private const val OCCURRENCES: String = "konnect.ipc.occurrences"
 private const val HELLO: String = "/hello"
 private const val LOSSES: Int = 5
 private const val FOURTH: Long = 4L
 private const val ECHO: String = "/echo"
 private const val BODY_TIMEOUT: Int = 100
-private const val FAILURES: Int = 16
+private const val FAILURES: Int = 5
 private const val REJECTIONS: Int = 3
 private const val POLL: Int = 5
 private const val GRACE: Long = 20L
@@ -157,7 +158,7 @@ class IpcHttpServerEngineLoggingTest : FunSpec({
     }
 
     context("accepting") {
-        test("writes an accept loop that gave up as an error") {
+        test("writes failed accepts as a warning at their first, second and fourth occurrence") {
             val logger = RecordingLogger()
             served(endpoint = endpointOf(logger)) { running ->
                 repeat(FAILURES) {
@@ -166,9 +167,9 @@ class IpcHttpServerEngineLoggingTest : FunSpec({
                 while (running.engine.check() == Health.Up) delay(POLL.milliseconds)
             }
 
-            val record = logger.single(ACCEPT_GAVE_UP)
-            record.level shouldBe LogLevel.Error
-            record.number("konnect.ipc.http.accept_failures") shouldBe FAILURES.toLong()
+            val records = logger.of(ACCEPT_FAILED)
+            records.map { record -> record.number(OCCURRENCES) } shouldBe listOf(1L, 2L, FOURTH)
+            records.first().level shouldBe LogLevel.Warn
         }
     }
 
@@ -192,7 +193,7 @@ class IpcHttpServerEngineLoggingTest : FunSpec({
 
             repeat(LOSSES) { log.lost() }
 
-            logger.of(LOST).map { record -> record.number("konnect.ipc.occurrences") } shouldBe listOf(1L, 2L, FOURTH)
+            logger.of(LOST).map { record -> record.number(OCCURRENCES) } shouldBe listOf(1L, 2L, FOURTH)
         }
 
         test("writes rejected requests at their first and second occurrence only") {
@@ -206,7 +207,7 @@ class IpcHttpServerEngineLoggingTest : FunSpec({
             }
 
             val records = logger.of(REJECTED)
-            records.map { record -> record.number("konnect.ipc.occurrences") } shouldBe listOf(1L, 2L)
+            records.map { record -> record.number(OCCURRENCES) } shouldBe listOf(1L, 2L)
             records.first().level shouldBe LogLevel.Info
             records.first().text("konnect.ipc.http.rejection") shouldBe "malformed"
         }

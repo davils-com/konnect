@@ -35,6 +35,8 @@ private const val ADDRESS: String = "address"
 private const val REASON: String = "reason"
 private const val LOST: String = "lost"
 private const val ACCEPT: String = "accept"
+private const val WRITE_TIMEOUT: String = "write_timeout"
+private const val RESPONSE_LENGTH: String = "response_length"
 
 @OptIn(ExperimentalAtomicApi::class)
 internal class EngineTelemetry(registry: MeterRegistry?, address: IpcAddress) {
@@ -81,6 +83,14 @@ internal class EngineTelemetry(registry: MeterRegistry?, address: IpcAddress) {
 
     fun lost() {
         failed(LOST)
+    }
+
+    fun stalled() {
+        failed(WRITE_TIMEOUT)
+    }
+
+    fun mismatched() {
+        failed(RESPONSE_LENGTH)
     }
 
     fun acceptFailed() {

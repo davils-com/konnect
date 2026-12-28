@@ -24,7 +24,6 @@ import com.davils.konnect.ipc.core.log.Occurrences
 import com.davils.konnect.ipc.core.log.bounded
 import com.davils.konnect.ipc.server.http.exchange.Rejection
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
-import com.davils.konnect.ipc.server.telemetry.FAILURES_KEY
 import com.davils.konnect.ipc.server.telemetry.GRACE_PERIOD_KEY
 import com.davils.konnect.ipc.server.telemetry.OCCURRENCES_KEY
 import com.davils.konnect.ipc.server.telemetry.REJECTION_KEY
@@ -38,10 +37,11 @@ import kotlin.time.Duration
 private const val CHILD: String = "http"
 private const val STARTED: String = "An HTTP engine over IPC started"
 private const val BIND_FAILED: String = "An HTTP engine over IPC could not bind its IPC server and stopped"
-private const val ACCEPT_GAVE_UP: String = "An HTTP engine over IPC stopped accepting after repeated failures"
+private const val ACCEPT_FAILED: String = "An HTTP engine over IPC could not accept a connection and tries again"
 private const val FORCED: String = "An HTTP engine over IPC cancelled the calls that outlived its grace period"
 private const val STOPPED: String = "An HTTP engine over IPC stopped"
 private const val LOST: String = "An HTTP engine over IPC lost a connection"
+private const val STALLED: String = "An HTTP engine over IPC closed connections whose peer did not read its response"
 private const val REJECTED: String = "An HTTP engine over IPC rejected requests it could not serve"
 
 internal class EngineLog(private val writer: LogWriter, address: IpcAddress) {
@@ -52,6 +52,10 @@ internal class EngineLog(private val writer: LogWriter, address: IpcAddress) {
     private val rejections: Occurrences = Occurrences()
 
     private val losses: Occurrences = Occurrences()
+
+    private val acceptFailures: Occurrences = Occurrences()
+
+    private val stalls: Occurrences = Occurrences()
 
     fun started() {
         writer.write(logger, LogLevel.Info) {
@@ -68,11 +72,23 @@ internal class EngineLog(private val writer: LogWriter, address: IpcAddress) {
         }
     }
 
-    fun acceptGaveUp(failures: Int) {
-        writer.write(logger, LogLevel.Error) {
+    fun acceptFailed() {
+        val occurrences = acceptFailures.next()
+        if (occurrences == 0L) return
+        writer.write(logger, LogLevel.Warn) {
             address(where)
-            field(name = FAILURES_KEY, value = failures)
-            ACCEPT_GAVE_UP
+            field(name = OCCURRENCES_KEY, value = occurrences)
+            ACCEPT_FAILED
+        }
+    }
+
+    fun stalled() {
+        val occurrences = stalls.next()
+        if (occurrences == 0L) return
+        writer.write(logger, LogLevel.Info) {
+            address(where)
+            field(name = OCCURRENCES_KEY, value = occurrences)
+            STALLED
         }
     }
 

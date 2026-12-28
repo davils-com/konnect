@@ -34,6 +34,7 @@ import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldStartWith
 import kotlinx.coroutines.CompletableDeferred
 
+private const val HOST: String = "Host: konnect"
 private const val CLOSE: String = "Connection: close"
 private const val CHUNKED: String = "Transfer-Encoding: chunked"
 private val HEAD_END: String = http("", "", "")
@@ -44,13 +45,13 @@ class IpcHttpServerSocketTest : FunSpec({
             val address = socketAddress()
             served(address, routes = { sample(CompletableDeferred()) }) {
                 RawSocket(address.path).use { socket ->
-                    socket.send(http("GET /ping HTTP/1.1", "Host: konnect", "", ""))
-                    socket.send(http("POST /echo HTTP/1.1", "Content-Length: 5", "", "known"))
+                    socket.send(http("GET /ping HTTP/1.1", HOST, "", ""))
+                    socket.send(http("POST /echo HTTP/1.1", HOST, "Content-Length: 5", "", "known"))
                     socket.send(
-                        http("POST /echo HTTP/1.1", CHUNKED, "", "4", "stre", "4", "amed", "0", "", ""),
+                        http("POST /echo HTTP/1.1", HOST, CHUNKED, "", "4", "stre", "4", "amed", "0", "", ""),
                     )
-                    socket.send(http("GET /lines HTTP/1.1", "", ""))
-                    socket.send(http("GET /peer HTTP/1.1", CLOSE, "", ""))
+                    socket.send(http("GET /lines HTTP/1.1", HOST, "", ""))
+                    socket.send(http("GET /peer HTTP/1.1", HOST, CLOSE, "", ""))
 
                     val answers = socket.rest()
 
@@ -89,7 +90,14 @@ class IpcHttpServerSocketTest : FunSpec({
             served(address, routes = { sample(heard) }) {
                 RawSocket(address.path).use { socket ->
                     socket.send(
-                        http("GET /switch HTTP/1.1", "Connection: Upgrade", "Upgrade: ${Greeting.PROTOCOL}", "", ""),
+                        http(
+                            "GET /switch HTTP/1.1",
+                            HOST,
+                            "Connection: Upgrade",
+                            "Upgrade: ${Greeting.PROTOCOL}",
+                            "",
+                            "",
+                        ),
                     )
 
                     val head = socket.readUntil(HEAD_END)

@@ -23,6 +23,8 @@ import com.davils.konnect.ipc.server.http.connection.SessionContext
 import com.davils.konnect.ipc.server.http.exchange.request.Admission
 import com.davils.konnect.ipc.server.http.exchange.request.BodyFraming
 import com.davils.konnect.ipc.server.http.exchange.request.RequestBody
+import com.davils.konnect.ipc.server.http.exchange.response.ResponseHead
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
@@ -60,6 +62,7 @@ internal class Exchange(
             scope = scope,
             isHead = head.isHead,
             closing = { !head.isPersistent || isClosing() },
+            onUpgrade = wire::upgrade,
         )
         val call = IpcApplicationCall(
             application = context.application(),
@@ -72,7 +75,13 @@ internal class Exchange(
         val isDrained = body.finish()
         if (body.isTimedOut) return timedOut(call)
         context.telemetry.served()
+        if (call.response.isMismatched) mismatched(call)
         return isDrained && call.response.isReusable
+    }
+
+    private suspend fun mismatched(call: IpcApplicationCall) {
+        context.telemetry.mismatched()
+        if (!call.response.isHeadSent) ResponseHead.writeEmpty(wire.output, HttpStatusCode.InternalServerError)
     }
 
     private suspend fun timedOut(call: IpcApplicationCall): Boolean {

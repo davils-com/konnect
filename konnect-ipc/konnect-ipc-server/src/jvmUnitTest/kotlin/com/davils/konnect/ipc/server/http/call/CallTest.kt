@@ -88,9 +88,9 @@ class CallTest : FunSpec({
             }
         }
 
-        test("falls back to defaults without a host header and with an unknown peer") {
+        test("falls back to defaults without a host and with an unknown peer") {
             served(routes = { described() }) { running ->
-                val response = running.connect(IpcPeer.UNKNOWN).exchange(get("/local"))
+                val response = running.connect(IpcPeer.UNKNOWN).exchange(get("/local", "Host:"))
 
                 response.body shouldBe "http|HTTP/1.1|GET|/local|localhost|80|$SERVICE|localhost|80|unknown|0|unknown"
             }

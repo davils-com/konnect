@@ -24,12 +24,12 @@ import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.server.http.connection.ConnectionSession
 import com.davils.konnect.ipc.server.http.connection.SessionContext
 import com.davils.konnect.ipc.server.http.endpoint.IpcEndpoint
+import com.davils.konnect.ipc.server.http.engine.AcceptLoop
 import com.davils.konnect.ipc.server.http.engine.EngineLog
 import com.davils.konnect.ipc.server.http.engine.EngineState
 import com.davils.konnect.ipc.server.http.engine.EngineTelemetry
 import com.davils.konnect.ipc.server.http.engine.IpcConnector
 import com.davils.konnect.ipc.server.http.engine.Sessions
-import com.davils.konnect.ipc.server.outcome.IpcAcceptResult
 import com.davils.konnect.ipc.server.outcome.IpcBindResult
 import com.davils.kore.core.annotation.DavilsInternal
 import io.ktor.events.Events
@@ -48,30 +48,32 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
-
-private const val MAX_ACCEPT_FAILURES: Int = 16
 
 /**
  * The engine [IpcHttpServer] creates: it binds its IPC server when it starts, serves every connection it accepts and
  * closes the server when it stops.
  *
  * Stopping lets the calls in flight finish within the grace period, closes idle connections at once and every
- * connection once its call is answered, and cancels what is still running once the grace period is over. After 16
- * failed accepts in a row the engine stops accepting and reports Down.
+ * connection once its call is answered, and cancels what is still running once the grace period is over.
+ *
+ * An accept that fails, such as while the process has no free file descriptor, is tried again for as long as the
+ * engine runs, since 2.2.0; before, the engine gave up after 16 failures in a row. The pause before the next try
+ * starts at 10 milliseconds and doubles up to one second. After more than three failures in a row the engine reports
+ * Down, until it accepts a peer again or has waited for one for a second without a failure.
  *
  * The engine reports through the telemetry of its IPC server: the families
  * `konnect.ipc.http_server.connections.active`, `konnect.ipc.http_server.connections`,
  * `konnect.ipc.http_server.requests` and `konnect.ipc.http_server.failures` with the label `reason`, each labelled
  * with the `address`, and, since 2.0.0, the records of the child `http` of the logger of
- * [com.davils.konnect.ipc.core.telemetry.IpcTelemetry.logging]: the start and the stop (Info), a bind that failed and
- * an accept loop that gave up (Error), calls cancelled after the grace period (Warn), a connection lost to a failure
- * of its transport (Debug) and rejected requests (Info), both written at their first, second, fourth, eighth
- * occurrence since the engine was created and so on, with the number of occurrences. Nothing is logged per request.
+ * [com.davils.konnect.ipc.core.telemetry.IpcTelemetry.logging]: the start and the stop (Info), a bind that failed
+ * (Error), calls cancelled after the grace period (Warn), and an accept that failed (Warn), a connection lost to a
+ * failure of its transport (Debug), a connection closed because its peer did not take a response (Info) and rejected
+ * requests (Info), each of these four written at its first, second, fourth, eighth occurrence since the engine was
+ * created and so on, with the number of occurrences. Nothing is logged per request.
  * The records of a stop are written once the engine stopped, so a logger that blocks never keeps it from stopping in
  * time. As a [HealthIndicator], it is Up while
  * it runs and accepts. It is safe to use from several threads.
@@ -97,8 +99,6 @@ public class IpcHttpServerEngine internal constructor(
 
     private val state = AtomicReference(EngineState.Created)
 
-    private val accepting = AtomicBoolean(true)
-
     private val sessions: Sessions = Sessions()
 
     private val parent: CoroutineContext = applicationProvider().parentCoroutineContext
@@ -110,6 +110,7 @@ public class IpcHttpServerEngine internal constructor(
     private val context: SessionContext = SessionContext(
         idleTimeout = configuration.idleTimeout,
         requestBodyTimeout = configuration.requestBodyTimeout,
+        responseWriteTimeout = configuration.responseWriteTimeout,
         maxHeaderSize = configuration.maxHeaderSize,
         maxRequestBodySize = configuration.maxRequestBodySize,
         maxRequestsPerConnection = configuration.maxRequestsPerConnection,
@@ -120,7 +121,14 @@ public class IpcHttpServerEngine internal constructor(
         application = applicationProvider,
     )
 
-    private val acceptor: Job = scope.launch(start = CoroutineStart.LAZY) { acceptLoop() }
+    private val acceptLoop: AcceptLoop = AcceptLoop(
+        endpoint = endpoint,
+        telemetry = telemetry,
+        log = log,
+        onAccepted = ::opened,
+    )
+
+    private val acceptor: Job = scope.launch(start = CoroutineStart.LAZY) { acceptLoop.run() }
 
     private val stopped: CompletableJob = Job()
 
@@ -211,12 +219,12 @@ public class IpcHttpServerEngine internal constructor(
     /**
      * Tells whether the engine serves.
      *
-     * @return [Health.Up] while the engine runs and accepts connections, Down before it started, once it stopped
-     *   accepting after repeated failures and once it stopped.
+     * @return [Health.Up] while the engine runs and accepts connections, Down before it started, while it cannot
+     *   accept after repeated failures and once it stopped.
      * @since 1.0.0
      */
     override suspend fun check(): Health {
-        val isServing = state.load() == EngineState.Running && accepting.load()
+        val isServing = state.load() == EngineState.Running && acceptLoop.isServing
         if (isServing) return Health.Up
         return Health.down(ReasonCode.Reported)
     }
@@ -237,42 +245,6 @@ public class IpcHttpServerEngine internal constructor(
         serverJob.cancel()
         log.bindFailed(result)
         throw IpcHttpServerBindException(result)
-    }
-
-    private suspend fun acceptLoop() {
-        var failures = 0
-        var isListening = true
-        var isEnded = false
-        try {
-            while (isListening && failures < MAX_ACCEPT_FAILURES) {
-                val result = endpoint.accept()
-                isListening = result != IpcAcceptResult.NotListening
-                failures = failuresAfter(result, failures)
-            }
-            isEnded = true
-        } finally {
-            if (!isEnded) accepting.store(false)
-        }
-        if (!isListening) return
-        accepting.store(false)
-        log.acceptGaveUp(failures)
-    }
-
-    private fun failuresAfter(result: IpcAcceptResult, failures: Int): Int = when (result) {
-        is IpcAcceptResult.Accepted -> accepted(result.connection)
-        is IpcAcceptResult.PeerRejected -> failures
-        is IpcAcceptResult.Failed -> failed(failures)
-        IpcAcceptResult.NotListening -> failures
-    }
-
-    private fun accepted(connection: IpcConnection): Int {
-        opened(connection)
-        return 0
-    }
-
-    private fun failed(failures: Int): Int {
-        telemetry.acceptFailed()
-        return failures + 1
     }
 
     private fun opened(connection: IpcConnection) {

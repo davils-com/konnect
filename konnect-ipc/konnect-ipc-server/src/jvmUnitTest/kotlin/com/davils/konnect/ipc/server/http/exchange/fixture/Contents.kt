@@ -21,12 +21,18 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.writeStringUtf8
 
+private const val HOLLOW_LENGTH: Long = 5L
+
 internal val untilClose: OutgoingContent = object : OutgoingContent.WriteChannelContent() {
     override val contentType: ContentType = ContentType.Text.Plain
 
     override suspend fun writeTo(channel: ByteWriteChannel) {
         channel.writeStringUtf8("until close")
     }
+}
+
+internal val hollow: OutgoingContent = object : OutgoingContent.NoContent() {
+    override val contentLength: Long = HOLLOW_LENGTH
 }
 
 internal val broken: OutgoingContent = object : OutgoingContent.WriteChannelContent() {

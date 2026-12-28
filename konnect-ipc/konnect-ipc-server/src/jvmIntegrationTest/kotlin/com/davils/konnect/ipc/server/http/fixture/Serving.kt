@@ -17,8 +17,10 @@
 package com.davils.konnect.ipc.server.http.fixture
 
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.konnect.ipc.server.Limits
 import com.davils.konnect.ipc.server.fixture.withThreads
 import com.davils.konnect.ipc.server.http.IpcHttpServer
+import com.davils.konnect.ipc.server.http.IpcHttpServerConfig
 import com.davils.konnect.ipc.server.ipcServer
 import io.ktor.server.application.serverConfig
 import io.ktor.server.engine.embeddedServer
@@ -34,6 +36,8 @@ private const val STOP_MILLIS: Long = 1_000
 internal suspend fun <T> served(
     address: IpcAddress,
     routes: Routing.() -> Unit,
+    configure: IpcHttpServerConfig.() -> Unit = {},
+    maxConnections: Int = Limits.DEFAULT_MAX_CONNECTIONS,
     block: suspend (ExecutorCoroutineDispatcher) -> T,
 ): T = withThreads { threads ->
     val config = serverConfig {
@@ -42,7 +46,13 @@ internal suspend fun <T> served(
         watchPaths = emptyList()
         module { routing(routes) }
     }
-    val server = embeddedServer(IpcHttpServer, config) { server = ipcServer(threads) { this.address = address } }
+    val server = embeddedServer(IpcHttpServer, config) {
+        server = ipcServer(threads) {
+            this.address = address
+            this.maxConnections = maxConnections
+        }
+        configure()
+    }
     server.start(wait = false)
     try {
         withTimeout(PATIENCE_SECONDS.seconds) { block(threads) }
