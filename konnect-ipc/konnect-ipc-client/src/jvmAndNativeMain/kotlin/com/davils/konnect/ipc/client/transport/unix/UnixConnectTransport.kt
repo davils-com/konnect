@@ -23,6 +23,7 @@ import com.davils.konnect.ipc.client.transport.ConnectOutcome
 import com.davils.konnect.ipc.client.transport.ConnectTransport
 import com.davils.konnect.ipc.core.access.IpcUser
 import com.davils.konnect.ipc.core.address.IpcAddress
+import com.davils.konnect.ipc.core.transport.Handover
 import com.davils.konnect.ipc.core.transport.environment.IpcEnvironment
 import com.davils.konnect.ipc.core.transport.interruptible
 import com.davils.konnect.ipc.core.transport.unix.SocketLocations
@@ -51,8 +52,17 @@ internal class UnixConnectTransport(
 
     override suspend fun connect(address: IpcAddress, timeout: Duration, bufferSize: Int): ConnectOutcome {
         val location = locations.of(address) ?: return ConnectOutcome.Refused(unreachable(address))
-        val connected = withTimeoutOrNull(timeout) { interruptible(dispatcher) { connector.connect(location.path) } }
+        val handover = Handover(::discard)
+        val connected = handover.deliver {
+            withTimeoutOrNull(timeout) {
+                interruptible(dispatcher) { handover.offer(connector.connect(location.path)) }
+            }
+        }
         return connected ?: ConnectOutcome.Refused(IpcConnectResult.TimedOut)
+    }
+
+    private fun discard(outcome: ConnectOutcome) {
+        if (outcome is ConnectOutcome.Connected) outcome.channel.close()
     }
 
     private fun unreachable(address: IpcAddress): IpcConnectResult =

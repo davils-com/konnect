@@ -38,6 +38,9 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -60,6 +63,11 @@ private fun transportOf(
 private suspend fun UnixConnectTransport.refusalOf(address: IpcAddress = HELPER): IpcConnectResult {
     val outcome = connect(address, 1.seconds, BUFFER)
     return outcome.refusal()
+}
+
+private fun stubborn(millis: Long) {
+    val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis)
+    while (System.nanoTime() < end) Thread.onSpinWait()
 }
 
 class UnixConnectTransportTest : FunSpec({
@@ -122,6 +130,55 @@ class UnixConnectTransportTest : FunSpec({
             }
 
             outcome.refusal() shouldBe IpcConnectResult.TimedOut
+        }
+
+        test("closes a socket that connected once the caller had given up") {
+            val socket = FakeUnixSocket()
+            withThreads { dispatcher ->
+                val caller = Job()
+                val api = FakeUnixSocketApi(existing = setOf(HELPER_SOCKET), connecting = {
+                    caller.cancel()
+                    socket
+                })
+                val connecting = CoroutineScope(dispatcher + caller).async {
+                    transportOf(api, dispatcher).connect(HELPER, 1.seconds, BUFFER)
+                }
+                connecting.join()
+                connecting.isCancelled shouldBe true
+            }
+
+            socket.closes shouldBe 1
+        }
+
+        test("has nothing to close when it was refused once the caller had given up") {
+            withThreads { dispatcher ->
+                val caller = Job()
+                val api = FakeUnixSocketApi(existing = setOf(HELPER_SOCKET), connecting = {
+                    caller.cancel()
+                    throw ConnectionRefusedException("no")
+                })
+                val connecting = CoroutineScope(dispatcher + caller).async {
+                    transportOf(api, dispatcher).connect(HELPER, 1.seconds, BUFFER)
+                }
+                connecting.join()
+
+                connecting.isCancelled shouldBe true
+            }
+        }
+
+        test("closes a socket that connected once its own timeout had passed") {
+            val socket = FakeUnixSocket()
+            val api = FakeUnixSocketApi(existing = setOf(HELPER_SOCKET), connecting = {
+                stubborn(WAIT * 2L)
+                socket
+            })
+
+            val outcome = withThreads { dispatcher ->
+                transportOf(api, dispatcher).connect(HELPER, WAIT.milliseconds, BUFFER)
+            }
+
+            outcome.refusal() shouldBe IpcConnectResult.TimedOut
+            socket.closes shouldBe 1
         }
 
         test("cannot reach a windows pipe") {
