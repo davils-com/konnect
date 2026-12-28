@@ -593,6 +593,7 @@ public final class com/davils/konnect/ipc/core/transport/windows/PipeIdentity {
 
 public abstract interface class com/davils/konnect/ipc/core/transport/windows/PipeIdentityApi {
 	public abstract fun clientProcessId-zh0txNM (J)J
+	public fun pipeOwnerSid-fEXSPJE (J[C)J
 	public abstract fun processUserSid-fEXSPJE (J[C)J
 	public abstract fun serverProcessId-zh0txNM (J)J
 }

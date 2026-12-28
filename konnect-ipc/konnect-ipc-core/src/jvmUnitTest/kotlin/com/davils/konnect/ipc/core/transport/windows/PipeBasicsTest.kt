@@ -83,6 +83,44 @@ class PipeBasicsTest : FunSpec({
             identity.server(HANDLE) shouldBe IpcPeer(peer, FakeNamedPipeApi.PEER_PROCESS)
         }
 
+        test("of a server have no user when the pipe belongs to somebody else or its owner is unknown") {
+            val api = FakeNamedPipeApi()
+            val identity = PipeIdentity(api, FakeNamedPipeApi.CURRENT_PROCESS)
+
+            listOf(FakeNamedPipeApi.CURRENT_SID, "S-1-5-32-545", "not a sid", "").forEach { owner ->
+                api.pipeOwner = owner
+
+                identity.server(HANDLE) shouldBe IpcPeer(user = null, processId = FakeNamedPipeApi.PEER_PROCESS)
+            }
+        }
+
+        test("of a server name its user when the pipe belongs to the administrators or the system") {
+            val api = FakeNamedPipeApi()
+            val identity = PipeIdentity(api, FakeNamedPipeApi.CURRENT_PROCESS)
+
+            listOf("S-1-5-32-544", "S-1-5-18").forEach { owner ->
+                api.pipeOwner = owner
+
+                identity.server(HANDLE) shouldBe IpcPeer(peer, FakeNamedPipeApi.PEER_PROCESS)
+            }
+        }
+
+        test("of a server have no user on a binding that cannot read the owner of a pipe") {
+            val fake = FakeNamedPipeApi()
+            val earlier = object : PipeIdentityApi {
+                override fun clientProcessId(handle: Long): NativeResult = fake.clientProcessId(handle)
+
+                override fun serverProcessId(handle: Long): NativeResult = fake.serverProcessId(handle)
+
+                override fun processUserSid(processId: Long, target: CharArray): NativeResult =
+                    fake.processUserSid(processId, target)
+            }
+
+            val server = PipeIdentity(earlier, FakeNamedPipeApi.CURRENT_PROCESS).server(HANDLE)
+
+            server shouldBe IpcPeer(user = null, processId = FakeNamedPipeApi.PEER_PROCESS)
+        }
+
         test("are unknown when the process or its user cannot be read") {
             val api = FakeNamedPipeApi(sids = mapOf(UNKNOWN_PROCESS to "not a sid"))
             api.peerProcessId = -Win32Error.ACCESS_DENIED

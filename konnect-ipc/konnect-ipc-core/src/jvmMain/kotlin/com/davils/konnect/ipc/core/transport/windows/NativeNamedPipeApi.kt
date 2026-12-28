@@ -83,9 +83,15 @@ internal object NativeNamedPipeApi : NamedPipeApi {
     override fun serverProcessId(handle: Long): NativeResult =
         NativeResult.fromEncoded(NamedPipeNative.serverProcessId(handle))
 
-    override fun processUserSid(processId: Long, target: CharArray): NativeResult {
+    override fun processUserSid(processId: Long, target: CharArray): NativeResult =
+        sidInto(target) { buffer -> NamedPipeNative.processUserSid(processId, buffer) }
+
+    override fun pipeOwnerSid(handle: Long, target: CharArray): NativeResult =
+        sidInto(target) { buffer -> NamedPipeNative.pipeOwnerSid(handle, buffer) }
+
+    private fun sidInto(target: CharArray, read: (ByteBuffer) -> Long): NativeResult {
         val buffer = ByteBuffer.allocateDirect(Limits.MAX_SID_LENGTH * BYTES_PER_CHARACTER)
-        val result = NativeResult.fromEncoded(NamedPipeNative.processUserSid(processId, buffer))
+        val result = NativeResult.fromEncoded(read(buffer))
         if (!result.isSuccess || result.value !in 1..minOf(a = target.size, b = Limits.MAX_SID_LENGTH)) return result
         val characters = buffer.order(ByteOrder.LITTLE_ENDIAN).asCharBuffer()
         characters.get(0, target, 0, result.value.toInt())

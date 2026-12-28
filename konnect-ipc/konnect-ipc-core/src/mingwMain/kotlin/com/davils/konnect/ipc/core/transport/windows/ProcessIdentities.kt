@@ -23,35 +23,26 @@ import com.davils.kore.core.annotation.DavilsInternal
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.COpaquePointerVar
-import kotlinx.cinterop.CPointer
-import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.MemScope
 import kotlinx.cinterop.UIntVar
-import kotlinx.cinterop.UShortVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
-import kotlinx.cinterop.get
-import kotlinx.cinterop.invoke
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.value
 import platform.windows.CloseHandle
-import platform.windows.ERROR_INSUFFICIENT_BUFFER
 import platform.windows.ERROR_INVALID_PARAMETER
-import platform.windows.ERROR_PROC_NOT_FOUND
 import platform.windows.FALSE
 import platform.windows.GetTokenInformation
-import platform.windows.LocalFree
 import platform.windows.OpenProcess
 import platform.windows.OpenProcessToken
 import platform.windows.PROCESS_QUERY_LIMITED_INFORMATION
 import platform.windows.TOKEN_QUERY
 import platform.windows.TokenUser
 
-private const val TERMINATOR: UShort = 0u
 private val processIds: LongRange = 0L..UInt.MAX_VALUE.toLong()
 
 internal object ProcessIdentities {
@@ -83,23 +74,6 @@ internal object ProcessIdentities {
         val needed = alloc<UIntVar>()
         if (GetTokenInformation(token, TokenUser, user, size, needed.ptr) == FALSE) return Win32Calls.lastError()
         val sid = user.reinterpret<COpaquePointerVar>().pointed.value
-        return textOf(sid, target)
-    }
-
-    private fun MemScope.textOf(sid: COpaquePointer?, target: CharArray): NativeResult {
-        val convert = Win32Calls.sidToText ?: return Win32Calls.failure(ERROR_PROC_NOT_FOUND)
-        val text = alloc<CPointerVar<UShortVar>>()
-        val isConverted = convert(sid, text.ptr) != FALSE
-        val converted = text.value.takeIf { isConverted }
-        val copied = converted?.let { found -> copied(found, target) } ?: Win32Calls.lastError()
-        val _ = converted?.let { found -> LocalFree(found) }
-        return copied
-    }
-
-    private fun copied(text: CPointer<UShortVar>, target: CharArray): NativeResult {
-        val length = (0..target.size).firstOrNull { index -> text[index] == TERMINATOR }
-        if (length == null || length >= target.size) return Win32Calls.failure(ERROR_INSUFFICIENT_BUFFER)
-        for (index in 0 until length) target[index] = text[index].toInt().toChar()
-        return Win32Calls.success(length.toLong())
+        return SidTexts.written(sid, target)
     }
 }

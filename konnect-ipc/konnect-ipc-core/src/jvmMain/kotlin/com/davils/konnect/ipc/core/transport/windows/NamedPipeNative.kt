@@ -56,4 +56,7 @@ internal object NamedPipeNative {
 
     @JvmStatic
     external fun processUserSid(processId: Long, buffer: ByteBuffer): Long
+
+    @JvmStatic
+    external fun pipeOwnerSid(handle: Long, buffer: ByteBuffer): Long
 }
