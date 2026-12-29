@@ -25,22 +25,19 @@ import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
-import kotlinx.io.IOException
 import platform.posix.EAGAIN
 import platform.posix.ECONNABORTED
 import platform.posix.POLLIN
-import platform.posix.accept
 import platform.posix.close
 import platform.posix.errno
-import platform.posix.poll
 import platform.posix.pollfd
 
-private const val WAIT_FOREVER: Int = -1
+private const val WATCHED: Int = 2
 private const val DRAIN_BYTES: Int = 64
 private val transient: Set<Int> = setOf(EAGAIN, ECONNABORTED)
 
 @DavilsPlatformBinding
-internal class MacosServerSocket(socket: Int, private val wakes: WakePipe) : UnixServerSocket {
+internal class PosixServerSocket(socket: Int, private val wakes: WakePipe) : UnixServerSocket {
     private val descriptor = SocketDescriptor(
         value = socket,
         abort = { _ -> wakes.wake() },
@@ -51,8 +48,7 @@ internal class MacosServerSocket(socket: Int, private val wakes: WakePipe) : Uni
 
     private fun acceptedFrom(socket: Int): UnixSocket? {
         if (!isReadable(socket)) return null
-        val accepted = MacosCalls.retried { accept(socket, null, null).toLong() }
-        return connected(accepted.toInt())
+        return connected(acceptedSocket(socket))
     }
 
     override fun wakeup() {
@@ -68,34 +64,22 @@ internal class MacosServerSocket(socket: Int, private val wakes: WakePipe) : Uni
     }
 
     private fun isReadable(socket: Int): Boolean = memScoped {
-        val watched = allocArray<pollfd>(2)
+        val watched = allocArray<pollfd>(WATCHED)
         watched[0].fd = socket
         watched[0].events = POLLIN.convert()
         watched[1].fd = wakes.readEnd
         watched[1].events = POLLIN.convert()
-        MacosCalls.retried { poll(watched, 2.convert(), WAIT_FOREVER).toLong() }.let { ready ->
-            MacosCalls.checked(ready.toInt(), "poll")
-        }
+        val ready = PosixCalls.retried { polled(watched, WATCHED).toLong() }
+        PosixCalls.checked(ready.toInt(), "poll")
         val isWoken = watched[1].revents.toInt() != 0
         if (isWoken) wakes.drain(DRAIN_BYTES)
         !isWoken && watched[0].revents.toInt() != 0
     }
 
     private fun connected(accepted: Int): UnixSocket? {
-        if (accepted >= 0) return prepared(accepted)
+        if (accepted >= 0) return PosixSocket(accepted)
         if (errno in transient) return null
-        MacosCalls.failed("accept")
-    }
-
-    private fun prepared(accepted: Int): UnixSocket {
-        try {
-            MacosCalls.closeOnExec(accepted)
-            MacosCalls.nonBlocking(accepted, isNonBlocking = false)
-            return MacosSocket(accepted)
-        } catch (failure: IOException) {
-            val _ = close(accepted)
-            throw failure
-        }
+        PosixCalls.failed("accept")
     }
 
     private fun released(socket: Int) {

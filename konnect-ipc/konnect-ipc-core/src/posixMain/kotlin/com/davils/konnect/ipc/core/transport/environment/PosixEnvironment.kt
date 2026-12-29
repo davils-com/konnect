@@ -14,44 +14,26 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalForeignApi::class, DavilsInternal::class)
+@file:OptIn(DavilsInternal::class)
 
 package com.davils.konnect.ipc.core.transport.environment
 
 import com.davils.katalog.files.FilePath
 import com.davils.katalog.files.PathStyle
-import com.davils.konnect.ipc.core.transport.unix.MacosCalls
+import com.davils.konnect.ipc.core.transport.unix.PosixCalls
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
 import com.davils.kore.core.processVariable
-import kotlinx.cinterop.ByteVar
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.allocArray
-import kotlinx.cinterop.convert
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.toKString
-import platform.posix.PATH_MAX
-import platform.posix._CS_DARWIN_USER_TEMP_DIR
-import platform.posix.confstr
 import platform.posix.geteuid
 
 private const val FALLBACK: String = "/tmp"
 
 @DavilsPlatformBinding
-internal object MacosEnvironment : IpcEnvironment {
-    override val userName: String get() = MacosCalls.userName(geteuid())
+internal object PosixEnvironment : IpcEnvironment {
+    override val userName: String get() = PosixCalls.userName(geteuid())
 
     override val temporaryDirectory: FilePath
-        get() {
-            val directory = userTemporaryDirectory() ?: FALLBACK
-            return FilePath.parse(directory, PathStyle.Posix)
-        }
+        get() = FilePath.parse(userTemporaryDirectory() ?: FALLBACK, PathStyle.Posix)
 
     override fun variable(name: String): String? = processVariable(name)
-
-    private fun userTemporaryDirectory(): String? = memScoped {
-        val buffer = allocArray<ByteVar>(PATH_MAX)
-        val length = confstr(_CS_DARWIN_USER_TEMP_DIR, buffer, PATH_MAX.convert())
-        buffer.toKString().takeIf { length in 1uL..PATH_MAX.toULong() }
-    }
 }

@@ -21,19 +21,13 @@ package com.davils.konnect.ipc.core.transport.unix
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.UIntVar
 import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
-import kotlinx.cinterop.value
 import platform.posix.MSG_NOSIGNAL
 import platform.posix.SHUT_RDWR
 import platform.posix.SHUT_WR
 import platform.posix.close
-import platform.posix.getpeereid
 import platform.posix.recv
 import platform.posix.send
 import platform.posix.shutdown
@@ -41,21 +35,14 @@ import platform.posix.shutdown
 private const val CLOSED: String = "the socket is closed"
 
 @DavilsPlatformBinding
-internal class MacosSocket(socket: Int) : UnixSocket {
+internal class PosixSocket(socket: Int) : UnixSocket {
     private val descriptor = SocketDescriptor(
         value = socket,
         abort = { value -> val _ = shutdown(value, SHUT_RDWR) },
         release = { value -> val _ = close(value) },
     )
 
-    override fun peerUser(): String = descriptor.use { socket ->
-        memScoped {
-            val user = alloc<UIntVar>()
-            val group = alloc<UIntVar>()
-            MacosCalls.checked(getpeereid(socket, user.ptr, group.ptr), "getpeereid")
-            MacosCalls.userName(user.value)
-        }
-    }
+    override fun peerUser(): String = descriptor.use { socket -> PosixCalls.userName(peerUserId(socket)) }
 
     override fun read(target: ByteArray, offset: Int, length: Int): Int =
         descriptor.use { socket -> receive(socket = socket, target = target, offset = offset, length = length) }
@@ -64,7 +51,7 @@ internal class MacosSocket(socket: Int) : UnixSocket {
         descriptor.use { socket -> transmit(socket = socket, source = source, offset = offset, length = length) }
 
     override fun shutdownOutput() {
-        descriptor.use { socket -> MacosCalls.checked(shutdown(socket, SHUT_WR), "shutdown") }
+        descriptor.use { socket -> PosixCalls.checked(shutdown(socket, SHUT_WR), "shutdown") }
     }
 
     override fun close() {
@@ -75,7 +62,7 @@ internal class MacosSocket(socket: Int) : UnixSocket {
         checkRange(target, offset, length)
         if (length == 0) return 0
         val count = target.usePinned { pinned ->
-            MacosCalls.retried { recv(socket, pinned.addressOf(offset), length.convert(), 0) }
+            PosixCalls.retried { recv(socket, pinned.addressOf(offset), length.convert(), 0) }
         }
         return received(count)
     }
@@ -84,7 +71,7 @@ internal class MacosSocket(socket: Int) : UnixSocket {
         checkRange(source, offset, length)
         if (length == 0) return 0
         val count = source.usePinned { pinned ->
-            MacosCalls.retried { send(socket, pinned.addressOf(offset), length.convert(), MSG_NOSIGNAL) }
+            PosixCalls.retried { send(socket, pinned.addressOf(offset), length.convert(), MSG_NOSIGNAL) }
         }
         return sent(count)
     }
@@ -102,6 +89,6 @@ internal class MacosSocket(socket: Int) : UnixSocket {
     private fun sent(count: Long): Int {
         if (count >= 0L) return count.toInt()
         if (descriptor.isClosing) throw SocketClosedException(CLOSED)
-        MacosCalls.failed("transfer")
+        PosixCalls.failed("transfer")
     }
 }

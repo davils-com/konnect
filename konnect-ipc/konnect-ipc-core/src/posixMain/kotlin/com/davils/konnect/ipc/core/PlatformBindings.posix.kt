@@ -19,14 +19,14 @@
 package com.davils.konnect.ipc.core
 
 import com.davils.konnect.ipc.core.transport.environment.IpcEnvironment
-import com.davils.konnect.ipc.core.transport.environment.LinuxEnvironment
-import com.davils.konnect.ipc.core.transport.unix.LinuxSocketApi
+import com.davils.konnect.ipc.core.transport.environment.PosixEnvironment
+import com.davils.konnect.ipc.core.transport.unix.PosixSocketApi
 import com.davils.konnect.ipc.core.transport.unix.UnixSocketApi
 import com.davils.konnect.ipc.core.transport.windows.NamedPipeApi
 import com.davils.kore.core.annotation.DavilsInternal
 
-internal actual fun platformEnvironment(): IpcEnvironment = LinuxEnvironment
+internal actual fun platformEnvironment(): IpcEnvironment = PosixEnvironment
 
-internal actual fun platformUnixSockets(): UnixSocketApi? = LinuxSocketApi
+internal actual fun platformUnixSockets(): UnixSocketApi? = PosixSocketApi
 
 internal actual fun platformNamedPipes(): NamedPipeApi? = null

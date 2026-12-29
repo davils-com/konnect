@@ -14,11 +14,6 @@
  * limitations under the License.
  */
 
-package com.davils.konnect.ipc.core.transport.unix
+package com.davils.konnect.ipc.core.transport.environment
 
-import com.davils.katalog.files.FilePath
-import platform.posix.symlink
-
-internal actual fun linked(target: String, link: FilePath) {
-    check(symlink(target, link.toString()) == 0) { "The link was not created" }
-}
+internal expect fun userTemporaryDirectory(): String?

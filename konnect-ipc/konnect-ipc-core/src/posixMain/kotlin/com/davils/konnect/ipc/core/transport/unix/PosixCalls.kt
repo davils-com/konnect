@@ -21,7 +21,6 @@ package com.davils.konnect.ipc.core.transport.unix
 import com.davils.katalog.files.FilePath
 import com.davils.kore.core.annotation.DavilsInternal
 import kotlinx.cinterop.ByteVar
-import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -30,28 +29,26 @@ import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
-import kotlinx.cinterop.reinterpret
-import kotlinx.cinterop.set
-import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
-import platform.linux.sockaddr_un
-import platform.posix.AF_UNIX
 import platform.posix.EINTR
 import platform.posix.ENAMETOOLONG
+import platform.posix.FD_CLOEXEC
+import platform.posix.F_GETFL
+import platform.posix.F_SETFD
+import platform.posix.F_SETFL
+import platform.posix.O_NONBLOCK
 import platform.posix.errno
+import platform.posix.fcntl
 import platform.posix.getpwuid_r
-import platform.posix.memset
 import platform.posix.passwd
-import platform.posix.sockaddr
-import platform.posix.socklen_t
 import platform.posix.uid_t
 
 private const val NAME_BUFFER: Int = 16_384
-private const val SOCKET_PATH_BYTES: Int = 108
+private const val FCNTL: String = "fcntl"
 private const val TOO_LONG: String = "the path does not fit the address of a socket"
 
-internal object LinuxCalls {
+internal object PosixCalls {
     fun failed(call: String): Nothing = throw SystemCallException(code = errno.toLong(), message = call)
 
     fun checked(result: Int, call: String): Int {
@@ -75,15 +72,20 @@ internal object LinuxCalls {
         name ?: id.toString()
     }
 
-    fun <T> addressed(path: FilePath, call: (CPointer<sockaddr>, socklen_t) -> T): T {
+    fun closeOnExec(descriptor: Int) {
+        checked(fcntl(descriptor, F_SETFD, FD_CLOEXEC), FCNTL)
+    }
+
+    fun nonBlocking(descriptor: Int, isNonBlocking: Boolean) {
+        val flags = checked(fcntl(descriptor, F_GETFL), FCNTL)
+        val cleared = flags and O_NONBLOCK.inv()
+        val wanted = cleared or (O_NONBLOCK.takeIf { isNonBlocking } ?: 0)
+        checked(fcntl(descriptor, F_SETFL, wanted), FCNTL)
+    }
+
+    fun socketPath(path: FilePath, limit: Int): ByteArray {
         val bytes = path.toString().encodeToByteArray()
-        if (bytes.size >= SOCKET_PATH_BYTES) throw SystemCallException(code = ENAMETOOLONG.toLong(), message = TOO_LONG)
-        return memScoped {
-            val address = alloc<sockaddr_un>()
-            val _ = memset(address.ptr, 0, sizeOf<sockaddr_un>().convert())
-            address.sun_family = AF_UNIX.convert()
-            bytes.forEachIndexed { index, byte -> address.sun_path[index] = byte }
-            call(address.ptr.reinterpret(), sizeOf<sockaddr_un>().convert())
-        }
+        if (bytes.size >= limit) throw SystemCallException(code = ENAMETOOLONG.toLong(), message = TOO_LONG)
+        return bytes
     }
 }

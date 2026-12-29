@@ -16,34 +16,20 @@
 
 @file:OptIn(ExperimentalForeignApi::class)
 
-package com.davils.konnect.ipc.core.transport.unix
+package com.davils.konnect.ipc.core.transport.environment
 
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
-import platform.posix.close
-import platform.posix.read
-import platform.posix.write
+import kotlinx.cinterop.toKString
+import platform.posix.PATH_MAX
+import platform.posix._CS_DARWIN_USER_TEMP_DIR
+import platform.posix.confstr
 
-internal class WakePipe(val readEnd: Int, private val writeEnd: Int) {
-    fun wake() {
-        memScoped {
-            val signal = allocArray<ByteVar>(1)
-            val _ = write(writeEnd, signal, 1.convert())
-        }
-    }
-
-    fun drain(limit: Int) {
-        memScoped {
-            val sink = allocArray<ByteVar>(limit)
-            val _ = read(readEnd, sink, limit.convert())
-        }
-    }
-
-    fun close() {
-        val _ = close(readEnd)
-        val _ = close(writeEnd)
-    }
+internal actual fun userTemporaryDirectory(): String? = memScoped {
+    val buffer = allocArray<ByteVar>(PATH_MAX)
+    val length = confstr(_CS_DARWIN_USER_TEMP_DIR, buffer, PATH_MAX.convert())
+    buffer.toKString().takeIf { length in 1uL..PATH_MAX.toULong() }
 }
