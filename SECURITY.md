@@ -6,8 +6,8 @@ Security fixes are released for the latest minor version of the current major re
 
 | Version | Supported |
 |---------|-----------|
-| 2.2.x   | Yes       |
-| < 2.2   | No        |
+| 2.3.x   | Yes       |
+| < 2.3   | No        |
 
 ## Reporting a Vulnerability
 
@@ -93,7 +93,7 @@ A consumer can pin it as a `trusted-key` for the group `com.davils` in its own
 Actions run that built it:
 
 ```bash
-gh attestation verify konnect-core-jvm-2.2.1.jar --repo davils-com/konnect --signer-repo davils-com/kotlin-workflow
+gh attestation verify konnect-core-jvm-2.3.0.jar --repo davils-com/konnect --signer-repo davils-com/kotlin-workflow
 ```
 
 Snapshots in `https://repo.davils.com/snapshots` are neither signed nor attested and are not meant for production.

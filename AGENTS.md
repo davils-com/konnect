@@ -18,7 +18,7 @@ It is published under the Apache License 2.0 and is built to the standard it is 
 | `konnect-ipc/konnect-ipc-client` | `com.davils:konnect-ipc-client` | Connecting to a local server and checking it, and the Ktor client engine that speaks HTTP/1.1 over the connection |
 | `konnect-ipc/konnect-ipc-server` | `com.davils:konnect-ipc-server` | Binding, accepting and checking peers, the Ktor server engine that serves HTTP/1.1 over the connection, and the binding of the IPC server and the HTTP engine to the coordinated shutdown of Knot |
 | `konnect-testing` | `com.davils:konnect-testing` | Test support for code built on Konnect: documentation addresses, networks and ports, and on the JVM and Kotlin/Native in-memory IPC connections and the fakes of the IPC transports; never on a production class path |
-| `konnect-bom` | `com.davils:konnect-bom` | The bill of materials: one version for every Konnect module |
+| `konnect-bom` | `com.davils:konnect-bom` | The bill of materials: one version for every Konnect module and its `-jvm` artifact for Maven; `konnectBomCheck` compares the POM with the modules |
 | `build-logic` | - | One convention plugin per Kreate concern, composed by `konnect.kotlin-library` for a module with Wasm, `konnect.host-library` for a module without it and `konnect.host-jni-library` for one with C++, `konnect.bom` for the BOM and `konnect.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
 
 The root package of a module is `com.davils.konnect.<module without konnect- and without hyphens>`, such as
@@ -43,11 +43,11 @@ read the user of a peer, which every connection needs. They apply `konnect.host-
   set Kreate's `sharedSourceSets { jvmAndNative }` adds; `src/jvmMain/kotlin` holds only the adapters of the JDK and of
   the C++ library.
 - What only Kotlin/Native offers lives in `src/nativeMain/kotlin`, what needs the full `platform.posix` of Linux and
-  macOS in `src/linuxMain/kotlin` and `src/macosMain/kotlin`, and what needs `platform.windows` in
-  `src/mingwMain/kotlin`. Linux and macOS share no source set yet, so their adapters, such as `LinuxSocketApi` and
-  `MacosSocketApi`, are kept alike by hand behind one internal interface. C interop uses only the platform libraries
-  Kotlin/Native ships; a function they don't bind is resolved once through `GetProcAddress` or a system call number,
-  never declared with a library of Konnect's own.
+  macOS in `src/posixMain/kotlin`, and what needs `platform.windows` in `src/mingwMain/kotlin`. `src/linuxMain/kotlin`
+  and `src/macosMain/kotlin` hold only what differs between the two, such as how the user of a peer is read and every
+  call whose integer types have different widths, as the actual functions of `PlatformSockets.kt`. C interop uses only
+  the platform libraries Kotlin/Native ships; a function they don't bind is resolved once through `GetProcAddress` or a
+  system call number, never declared with a library of Konnect's own.
 - Paths of the IPC modules are `FilePath`s of katalog-files, so an address means the same on every target; only the
   JDK adapters convert them to `java.nio.file.Path`.
 - `NativeResult`, `blocking` and `interruptible` in `com.davils.konnect.ipc.core.transport` are copies of what Kore
@@ -156,8 +156,8 @@ Konnect is built so that a mistake of a caller fails closed.
   - Nothing is logged per request, exchange, read or write; only the lifecycle, refusals and failures are. A record
     that a peer, a server or the transport can repeat, such as a refusal, a failed connect or a lost connection, is
     written at its first, second, fourth and every further power-of-two occurrence since its instance was created,
-    with the count, and the count never starts again. Only an accepted peer (Trace) and a connect that succeeded
-    (Debug) are written each time, once per connection.
+    with the count, and the count never starts again. Only an accepted peer (Trace), a closed connection and a
+    connect that succeeded (both Debug) are written each time, once per connection.
   - Messages are constant sentences and never interpolated. Field keys start with `konnect.ipc.`, except `error.type`
     of OpenTelemetry. Text of a peer or the system, such as a user name or a reason, appears only as a field value, cut
     to `Limits.MAX_LOGGED_TEXT_LENGTH`. The message and the stack of a failure appear only on opt-in, through
@@ -203,7 +203,8 @@ Konnect is built so that a mistake of a caller fails closed.
   dependencies, through the configurations of the source sets such as `commonMainApi`. Detekt, Kover, Kotest, Trivy, the compiler and publishing are configured only in
   `build-logic`, through Kreate.
 - `build-logic` holds no Kotlin classes, no tasks of its own and no Gradle API calls beyond reading the version
-  catalog. What Kreate cannot express yet is added to Kreate, never programmed here.
+  catalog, with two exceptions: `BomCheck`, the task behind `konnectBomCheck`, and `securityPolicyCheck`. What Kreate
+  cannot express yet is added to Kreate, never programmed here.
 - Every plugin in `build-logic` configures one Kreate concern and applies `konnect.base`:
 
   | Plugin | Configures |

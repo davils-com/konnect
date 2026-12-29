@@ -5,13 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 2.2.1 - 2026-12-28
+## 2.3.0 - 2026-12-29
+
+### Added
+
+- **A closed connection and a full server are in the log.** An `IpcServer` writes every closed connection with its peer
+  and the time it was open, `konnect.ipc.duration`, at the level Debug, and an accept that waits because all
+  `maxConnections` connections are open, with `konnect.ipc.limit`, at the level Warn. The wait is written at its first,
+  second, fourth and every further power-of-two occurrence, so a peer that keeps the server full cannot flood the log.
+  The close is written after the connection has given its slot back
+  ([#2](https://github.com/davils-com/konnect/issues/2)).
+
+### Changed
+
+- **Konnect builds on Kore 3.5.0, konfetti 2.1.2, kollect 3.1.0, knot 4.0.1, katalog 2.0.2, kontinuity 3.1.0,
+  Kreate 5.12.2 and the pipeline of kotlin-workflow 2.2.0.** The JVM variants of every module now declare
+  `org.gradle.jvm.version` 25, so Gradle refuses Konnect on an older JDK when it resolves the dependencies and not at
+  run time.
+- On Kotlin/Native, Linux and macOS run the Unix sockets of `konnect-ipc-core` through the same code. How a peer is
+  checked, a path is bound and a socket is closed is unchanged
+  ([#3](https://github.com/davils-com/konnect/issues/3)).
 
 ### Fixed
 
+- **`konnect-bom` manages the `-jvm` artifact of every module**, such as `com.davils:konnect-ipc-server-jvm`, so a Maven
+  build that imports it needs no version of its own for them.
 - **A disabled log level allocates nothing when a server binds or closes.** An `IpcServer` holds its records back while
   it binds or closes and made one small object to look for them, also when there were none and the level was disabled.
-  Nothing else changes.
 
 ## 2.2.0 - 2026-12-28
 
