@@ -21,3 +21,25 @@ plugins {
     id("konnect.git-hooks")
     id("konnect.publish")
 }
+
+val jvmSuffix = "-jvm"
+val bomName: String = name
+val moduleNames: List<String> = rootProject.subprojects
+    .filter { module -> module.childProjects.isEmpty() && module.name != bomName }
+    .map { module -> module.name }
+
+afterEvaluate {
+    val declared = configurations.getByName("api").dependencyConstraints.map { constraint -> constraint.name }
+    declared.forEach { module -> dependencies.constraints.add("api", "$group:$module$jvmSuffix:$version") }
+}
+
+val bomCheck: TaskProvider<BomCheck> = tasks.register<BomCheck>("konnectBomCheck") {
+    val pom = tasks.named<GenerateMavenPom>("generatePomFileForMavenPublication")
+    pomFile = layout.file(pom.map { task -> task.destination })
+    expected = moduleNames.flatMap { module -> listOf(module, module + jvmSuffix) }
+    dependsOn(pom)
+}
+
+tasks.named("check") {
+    dependsOn(bomCheck)
+}
