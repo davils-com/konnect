@@ -209,18 +209,28 @@ public class IpcHttpEngine internal constructor(
         val isReusable = Framing.isReusable(framing, head)
         val length = head.contentLength ?: 0L
         val body = when (framing) {
-            Framing.Raw -> switched(connection, upgrade, context)
-
-            Framing.Empty -> empty(connection, isReusable)
-
-            Framing.Length -> decoded(connection, isReusable, context) { output ->
-                BodyCopy.exactly(input = input, output = output, length = length)
+            Framing.Raw -> {
+                switched(connection, upgrade, context)
             }
 
-            Framing.Chunked -> decoded(connection, isReusable, context) { output -> chunked.copy(input, output) }
+            Framing.Empty -> {
+                empty(connection, isReusable)
+            }
 
-            Framing.UntilClose -> decoded(connection, isReusable, context) { output ->
-                BodyCopy.untilClose(input, output)
+            Framing.Length -> {
+                decoded(connection, isReusable, context) { output ->
+                    BodyCopy.exactly(input = input, output = output, length = length)
+                }
+            }
+
+            Framing.Chunked -> {
+                decoded(connection, isReusable, context) { output -> chunked.copy(input, output) }
+            }
+
+            Framing.UntilClose -> {
+                decoded(connection, isReusable, context) { output ->
+                    BodyCopy.untilClose(input, output)
+                }
             }
         }
         return HttpResponseData(

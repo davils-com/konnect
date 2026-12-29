@@ -72,13 +72,17 @@ public fun ValidationScope.ipAddress(property: KProperty<*>, text: String): IpAd
  */
 public fun ValidationScope.ipv4Address(property: KProperty<*>, text: String): Ipv4Address? =
     when (val reading = readIpv4(text)) {
-        is AddressReading.Read -> Ipv4Address.fromBits(reading.bits)
+        is AddressReading.Read -> {
+            Ipv4Address.fromBits(reading.bits)
+        }
 
-        is AddressReading.Refused -> refuse(
-            property = property,
-            message = "is not an IPv4 address: it ${reading.reason}",
-            code = IpViolationCodes.INVALID_ADDRESS,
-        )
+        is AddressReading.Refused -> {
+            refuse(
+                property = property,
+                message = "is not an IPv4 address: it ${reading.reason}",
+                code = IpViolationCodes.INVALID_ADDRESS,
+            )
+        }
     }
 
 /**
@@ -97,13 +101,17 @@ public fun ValidationScope.ipv4Address(property: KProperty<*>, text: String): Ip
  */
 public fun ValidationScope.ipv6Address(property: KProperty<*>, text: String): Ipv6Address? =
     when (val reading = readIpv6(text)) {
-        is AddressReading.Read -> Ipv6Address.fromBits(reading.bits)
+        is AddressReading.Read -> {
+            Ipv6Address.fromBits(reading.bits)
+        }
 
-        is AddressReading.Refused -> refuse(
-            property = property,
-            message = "is not an IPv6 address: it ${reading.reason}",
-            code = IpViolationCodes.INVALID_ADDRESS,
-        )
+        is AddressReading.Refused -> {
+            refuse(
+                property = property,
+                message = "is not an IPv6 address: it ${reading.reason}",
+                code = IpViolationCodes.INVALID_ADDRESS,
+            )
+        }
     }
 
 /**
@@ -123,13 +131,17 @@ public fun ValidationScope.ipv6Address(property: KProperty<*>, text: String): Ip
  */
 public fun ValidationScope.ipv4Network(property: KProperty<*>, text: String): Ipv4Network? =
     when (val reading = readNetwork(text, IpVersion.V4)) {
-        is CidrReading.Read -> Ipv4Network.fromBits(reading.bits, reading.prefixLength)
+        is CidrReading.Read -> {
+            Ipv4Network.fromBits(reading.bits, reading.prefixLength)
+        }
 
-        is CidrReading.Refused -> refuse(
-            property = property,
-            message = "is not an IPv4 network: it ${reading.reason}",
-            code = IpViolationCodes.INVALID_NETWORK,
-        )
+        is CidrReading.Refused -> {
+            refuse(
+                property = property,
+                message = "is not an IPv4 network: it ${reading.reason}",
+                code = IpViolationCodes.INVALID_NETWORK,
+            )
+        }
     }
 
 /**
@@ -149,13 +161,17 @@ public fun ValidationScope.ipv4Network(property: KProperty<*>, text: String): Ip
  */
 public fun ValidationScope.ipv6Network(property: KProperty<*>, text: String): Ipv6Network? =
     when (val reading = readNetwork(text, IpVersion.V6)) {
-        is CidrReading.Read -> Ipv6Network.fromBits(reading.bits, reading.prefixLength)
+        is CidrReading.Read -> {
+            Ipv6Network.fromBits(reading.bits, reading.prefixLength)
+        }
 
-        is CidrReading.Refused -> refuse(
-            property = property,
-            message = "is not an IPv6 network: it ${reading.reason}",
-            code = IpViolationCodes.INVALID_NETWORK,
-        )
+        is CidrReading.Refused -> {
+            refuse(
+                property = property,
+                message = "is not an IPv6 network: it ${reading.reason}",
+                code = IpViolationCodes.INVALID_NETWORK,
+            )
+        }
     }
 
 /**
@@ -174,13 +190,17 @@ public fun ValidationScope.ipv6Network(property: KProperty<*>, text: String): Ip
  */
 public fun ValidationScope.ipv4Interface(property: KProperty<*>, text: String): Ipv4Interface? =
     when (val reading = readCidr(text, IpVersion.V4)) {
-        is CidrReading.Read -> Ipv4Interface.assembled(Ipv4Address.fromBits(reading.bits), reading.prefixLength)
+        is CidrReading.Read -> {
+            Ipv4Interface.assembled(Ipv4Address.fromBits(reading.bits), reading.prefixLength)
+        }
 
-        is CidrReading.Refused -> refuse(
-            property = property,
-            message = "is not an IPv4 interface: it ${reading.reason}",
-            code = IpViolationCodes.INVALID_INTERFACE,
-        )
+        is CidrReading.Refused -> {
+            refuse(
+                property = property,
+                message = "is not an IPv4 interface: it ${reading.reason}",
+                code = IpViolationCodes.INVALID_INTERFACE,
+            )
+        }
     }
 
 /**
@@ -199,13 +219,17 @@ public fun ValidationScope.ipv4Interface(property: KProperty<*>, text: String): 
  */
 public fun ValidationScope.ipv6Interface(property: KProperty<*>, text: String): Ipv6Interface? =
     when (val reading = readCidr(text, IpVersion.V6)) {
-        is CidrReading.Read -> Ipv6Interface.assembled(Ipv6Address.fromBits(reading.bits), reading.prefixLength)
+        is CidrReading.Read -> {
+            Ipv6Interface.assembled(Ipv6Address.fromBits(reading.bits), reading.prefixLength)
+        }
 
-        is CidrReading.Refused -> refuse(
-            property = property,
-            message = "is not an IPv6 interface: it ${reading.reason}",
-            code = IpViolationCodes.INVALID_INTERFACE,
-        )
+        is CidrReading.Refused -> {
+            refuse(
+                property = property,
+                message = "is not an IPv6 interface: it ${reading.reason}",
+                code = IpViolationCodes.INVALID_INTERFACE,
+            )
+        }
     }
 
 /**
@@ -224,16 +248,20 @@ public fun ValidationScope.ipv6Interface(property: KProperty<*>, text: String): 
  */
 public fun ValidationScope.ipv4Range(property: KProperty<*>, text: String): Ipv4Range? =
     when (val reading = readRange(text, IpVersion.V4)) {
-        is RangeReading.Read -> Ipv4Range.assembled(
-            first = Ipv4Address.fromBits(reading.first),
-            last = Ipv4Address.fromBits(reading.last),
-        )
+        is RangeReading.Read -> {
+            Ipv4Range.assembled(
+                first = Ipv4Address.fromBits(reading.first),
+                last = Ipv4Address.fromBits(reading.last),
+            )
+        }
 
-        is RangeReading.Refused -> refuse(
-            property = property,
-            message = "is not an IPv4 range: it ${reading.reason}",
-            code = IpViolationCodes.INVALID_RANGE,
-        )
+        is RangeReading.Refused -> {
+            refuse(
+                property = property,
+                message = "is not an IPv4 range: it ${reading.reason}",
+                code = IpViolationCodes.INVALID_RANGE,
+            )
+        }
     }
 
 /**
@@ -252,14 +280,18 @@ public fun ValidationScope.ipv4Range(property: KProperty<*>, text: String): Ipv4
  */
 public fun ValidationScope.ipv6Range(property: KProperty<*>, text: String): Ipv6Range? =
     when (val reading = readRange(text, IpVersion.V6)) {
-        is RangeReading.Read -> Ipv6Range.assembled(
-            first = Ipv6Address.fromBits(reading.first),
-            last = Ipv6Address.fromBits(reading.last),
-        )
+        is RangeReading.Read -> {
+            Ipv6Range.assembled(
+                first = Ipv6Address.fromBits(reading.first),
+                last = Ipv6Address.fromBits(reading.last),
+            )
+        }
 
-        is RangeReading.Refused -> refuse(
-            property = property,
-            message = "is not an IPv6 range: it ${reading.reason}",
-            code = IpViolationCodes.INVALID_RANGE,
-        )
+        is RangeReading.Refused -> {
+            refuse(
+                property = property,
+                message = "is not an IPv6 range: it ${reading.reason}",
+                code = IpViolationCodes.INVALID_RANGE,
+            )
+        }
     }

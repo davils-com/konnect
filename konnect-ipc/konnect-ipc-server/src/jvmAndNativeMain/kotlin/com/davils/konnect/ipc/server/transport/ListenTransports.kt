@@ -36,22 +36,28 @@ internal object ListenTransports {
         dispatcher: CoroutineDispatcher,
         unixSockets: UnixSocketApi? = IpcPlatform.unixSockets,
     ): ListenTransport = when (system) {
-        HostSystem.Windows -> NamedPipeListenTransport(
-            library = { IpcPlatform.namedPipes },
-            dispatcher = dispatcher,
-            currentProcessId = IpcPlatform.currentProcessId,
-        )
+        HostSystem.Windows -> {
+            NamedPipeListenTransport(
+                library = { IpcPlatform.namedPipes },
+                dispatcher = dispatcher,
+                currentProcessId = IpcPlatform.currentProcessId,
+            )
+        }
 
         HostSystem.Linux,
         HostSystem.MacOs,
         HostSystem.FreeBsd,
-        -> unixTransport(api = unixSockets, isMacOs = system == HostSystem.MacOs, dispatcher = dispatcher)
+        -> {
+            unixTransport(api = unixSockets, isMacOs = system == HostSystem.MacOs, dispatcher = dispatcher)
+        }
 
         HostSystem.Android,
         HostSystem.Ios,
         HostSystem.ChromeOs,
         HostSystem.Unknown,
-        -> UnsupportedListenTransport
+        -> {
+            UnsupportedListenTransport
+        }
     }
 
     private fun unixTransport(api: UnixSocketApi?, isMacOs: Boolean, dispatcher: CoroutineDispatcher): ListenTransport {

@@ -38,13 +38,17 @@ import kotlin.reflect.KProperty
  * @since 1.0.0
  */
 public fun ValidationScope.port(property: KProperty<*>, text: String): Port? = when (val reading = readPort(text)) {
-    is PortReading.Read -> Port(reading.value)
+    is PortReading.Read -> {
+        Port(reading.value)
+    }
 
-    is PortReading.Refused -> refused(
-        property = property,
-        message = "is not a port: it ${reading.reason}",
-        code = PortViolationCodes.INVALID_PORT,
-    )
+    is PortReading.Refused -> {
+        refused(
+            property = property,
+            message = "is not a port: it ${reading.reason}",
+            code = PortViolationCodes.INVALID_PORT,
+        )
+    }
 }
 
 /**
@@ -62,13 +66,17 @@ public fun ValidationScope.port(property: KProperty<*>, text: String): Port? = w
  */
 public fun ValidationScope.portRange(property: KProperty<*>, text: String): PortRange? =
     when (val reading = readPortRange(text)) {
-        is PortRangeReading.Read -> PortRange.fromReading(reading)
+        is PortRangeReading.Read -> {
+            PortRange.fromReading(reading)
+        }
 
-        is PortRangeReading.Refused -> refused(
-            property = property,
-            message = "is not a port range: it ${reading.reason}",
-            code = PortViolationCodes.INVALID_PORT_RANGE,
-        )
+        is PortRangeReading.Refused -> {
+            refused(
+                property = property,
+                message = "is not a port range: it ${reading.reason}",
+                code = PortViolationCodes.INVALID_PORT_RANGE,
+            )
+        }
     }
 
 private fun ValidationScope.refused(property: KProperty<*>, message: String, code: ViolationCode): Nothing? {

@@ -36,22 +36,28 @@ internal object ConnectTransports {
         dispatcher: CoroutineDispatcher,
         unixSockets: UnixSocketApi? = IpcPlatform.unixSockets,
     ): ConnectTransport = when (system) {
-        HostSystem.Windows -> NamedPipeConnectTransport(
-            library = { IpcPlatform.namedPipes },
-            dispatcher = dispatcher,
-            currentProcessId = IpcPlatform.currentProcessId,
-        )
+        HostSystem.Windows -> {
+            NamedPipeConnectTransport(
+                library = { IpcPlatform.namedPipes },
+                dispatcher = dispatcher,
+                currentProcessId = IpcPlatform.currentProcessId,
+            )
+        }
 
         HostSystem.Linux,
         HostSystem.MacOs,
         HostSystem.FreeBsd,
-        -> unixTransport(api = unixSockets, isMacOs = system == HostSystem.MacOs, dispatcher = dispatcher)
+        -> {
+            unixTransport(api = unixSockets, isMacOs = system == HostSystem.MacOs, dispatcher = dispatcher)
+        }
 
         HostSystem.Android,
         HostSystem.Ios,
         HostSystem.ChromeOs,
         HostSystem.Unknown,
-        -> UnsupportedConnectTransport
+        -> {
+            UnsupportedConnectTransport
+        }
     }
 
     private fun unixTransport(
