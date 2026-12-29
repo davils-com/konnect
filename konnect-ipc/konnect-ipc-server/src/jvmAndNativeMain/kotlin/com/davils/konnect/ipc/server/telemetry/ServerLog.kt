@@ -31,6 +31,7 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.kheck.LogLevel
 import com.davils.kore.kheck.Logger
 import kotlinx.io.IOException
+import kotlin.time.Duration
 
 private const val CHILD: String = "server"
 private const val BIND_REFUSED: String = "An IPC server could not bind its address"
@@ -38,6 +39,8 @@ private const val BOUND: String = "An IPC server listens on its address"
 private const val CLOSED: String = "An IPC server was closed"
 private const val PEER_REJECTED: String = "An IPC server refused a peer that may not connect"
 private const val ACCEPTED: String = "An IPC server accepted a peer"
+private const val DISCONNECTED: String = "A connection of an IPC server was closed"
+private const val LIMIT_REACHED: String = "An IPC server waits because every connection it may keep open is taken"
 private const val STALE_DELETED: String = "An IPC server deleted a socket left behind by a server that is gone"
 private const val CLOSE_FAILED: String = "An IPC server could not release a part of its socket"
 private val staleLevel: LogLevel = LogLevel.Info
@@ -50,6 +53,8 @@ internal class ServerLog(private val writer: LogWriter, address: IpcAddress) {
     private val where: String = bounded(address.toString())
 
     private val rejections: Occurrences = Occurrences()
+
+    private val waits: Occurrences = Occurrences()
 
     val isStaleSocketWritten: Boolean get() = writer.isEnabled(logger, staleLevel)
 
@@ -80,6 +85,26 @@ internal class ServerLog(private val writer: LogWriter, address: IpcAddress) {
             IpcAcceptResult.NotListening,
             is IpcAcceptResult.Failed,
             -> Unit
+        }
+    }
+
+    fun disconnected(peer: IpcPeer, openFor: Duration) {
+        writer.write(logger, LogLevel.Debug) {
+            address(where)
+            peer(peer)
+            duration(name = DURATION_KEY, value = openFor)
+            DISCONNECTED
+        }
+    }
+
+    fun limitReached(limit: Int) {
+        val occurrences = waits.next()
+        if (occurrences == 0L) return
+        writer.write(logger, LogLevel.Warn) {
+            address(where)
+            field(name = LIMIT_KEY, value = limit)
+            field(name = OCCURRENCES_KEY, value = occurrences)
+            LIMIT_REACHED
         }
     }
 

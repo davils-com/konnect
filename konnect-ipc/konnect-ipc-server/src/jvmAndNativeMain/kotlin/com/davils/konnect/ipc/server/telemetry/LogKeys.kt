@@ -25,6 +25,8 @@ internal const val ERROR_CODE_KEY: String = "konnect.ipc.error_code"
 internal const val OCCURRENCES_KEY: String = "konnect.ipc.occurrences"
 internal const val PATH_KEY: String = "konnect.ipc.path"
 internal const val CLOSE_STEP_KEY: String = "konnect.ipc.close_step"
+internal const val DURATION_KEY: String = "konnect.ipc.duration"
+internal const val LIMIT_KEY: String = "konnect.ipc.limit"
 
 internal const val GRACE_PERIOD_KEY: String = "konnect.ipc.http.grace_period"
 internal const val REJECTION_KEY: String = "konnect.ipc.http.rejection"

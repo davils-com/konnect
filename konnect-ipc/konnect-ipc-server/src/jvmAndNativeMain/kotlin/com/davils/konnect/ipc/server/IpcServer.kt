@@ -22,6 +22,7 @@ import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.ReasonCode
 import com.davils.kollect.core.trace.Span
+import com.davils.konnect.ipc.core.access.IpcPeer
 import com.davils.konnect.ipc.core.connection.IpcConnection
 import com.davils.konnect.ipc.core.log.LogWriter
 import com.davils.konnect.ipc.core.telemetry.traced
@@ -49,6 +50,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * A server of local connections on a Unix domain socket or a Windows named pipe, created by [ipcServer].
@@ -75,10 +78,12 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * `address`, a span `ipc.accept` for every accept, the events of [IpcServerEvent] and, since 2.0.0, the records of the
  * child `server` of the logger of [com.davils.konnect.ipc.core.telemetry.IpcTelemetry.logging]: a refused bind and a
  * refused peer (Warn), the bind, the close and a socket left behind by a server that is gone and deleted (Info), a
- * part of the socket that could not be released (Warn) and every accepted peer (Trace). A refused peer is written at
- * its first, second, fourth, eighth occurrence and so on, with the number of occurrences, so a local process that
- * connects again and again cannot flood the log. The logger is called only once the lock of the server is released
- * and what a bind or a close does is done. As a [HealthIndicator], it is Up until it is closed.
+ * part of the socket that could not be released (Warn) and every accepted peer (Trace); since 2.3.0 also an accept that
+ * waits because every connection is taken (Warn) and every closed connection with the time it was open (Debug). A
+ * refused peer and a wait are written at their first, second, fourth, eighth occurrence and so on, with the number of
+ * occurrences, so a local process that connects again and again cannot flood the log. The logger is called only once
+ * the lock of the server is released and what a bind or a close does is done. As a [HealthIndicator], it is Up until it
+ * is closed.
  *
  * A server is safe to use from several coroutines.
  *
@@ -89,6 +94,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 public class IpcServer internal constructor(
     public val configuration: IpcServerConfiguration,
     private val transport: ListenTransport,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : HealthIndicator {
     private val mutableState = MutableStateFlow(IpcServerState.Created)
 
@@ -250,7 +256,7 @@ public class IpcServer internal constructor(
 
     private suspend fun handedOut(): IpcAcceptResult {
         val current = listener.load() ?: return IpcAcceptResult.NotListening
-        slots.acquire()
+        acquireSlot()
         var isHandedOver = false
         try {
             val admitted = gate.tryEnter()?.let { permit -> admittedWith(current, permit) }
@@ -260,6 +266,13 @@ public class IpcServer internal constructor(
         } finally {
             if (!isHandedOver) slots.release()
         }
+    }
+
+    private suspend fun acquireSlot() {
+        if (slots.tryAcquire()) return
+        val limit = configuration.maxConnections
+        if (openConnections >= limit) log.limitReached(limit)
+        slots.acquire()
     }
 
     private suspend fun listen(): IpcBindResult {
@@ -310,18 +323,21 @@ public class IpcServer internal constructor(
             telemetry.rejected(peer, span)
             return IpcAcceptResult.PeerRejected(peer)
         }
+        val opened = timeSource.markNow()
         val connection = IpcConnection(
             channel = channel,
             bufferSize = configuration.bufferSize,
-            onClose = { released(permit) },
+            onClose = { released(peer = peer, permit = permit, opened = opened) },
         )
         telemetry.opened(peer)
         return IpcAcceptResult.Accepted(connection)
     }
 
-    private fun released(permit: Permit) {
+    private fun released(peer: IpcPeer, permit: Permit, opened: TimeMark) {
+        val openFor = opened.elapsedNow()
         telemetry.closed()
         permit.close()
         slots.release()
+        log.disconnected(peer = peer, openFor = openFor)
     }
 }

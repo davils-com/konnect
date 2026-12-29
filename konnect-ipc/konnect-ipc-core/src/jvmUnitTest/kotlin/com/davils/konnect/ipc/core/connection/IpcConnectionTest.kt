@@ -19,7 +19,9 @@
 package com.davils.konnect.ipc.core.connection
 
 import com.davils.konnect.ipc.core.Limits
+import com.davils.konnect.ipc.core.fixture.EndingChannel
 import com.davils.konnect.ipc.core.fixture.alicePeer
+import com.davils.konnect.ipc.core.fixture.immediate
 import com.davils.konnect.ipc.core.transport.IpcChannelRead
 import com.davils.konnect.testing.ipc.ScriptedChannel
 import com.davils.konnect.testing.ipc.TestIpc
@@ -116,6 +118,26 @@ class IpcConnectionTest : FunSpec({
 
             connection.isOpen shouldBe false
             channel.closes shouldBe 1
+        }
+    }
+
+    context("closing itself") {
+        test("tells its owner only after a waiting reader can go on") {
+            val order = mutableListOf<String>()
+            val connection = IpcConnection(EndingChannel(), BUFFER) { order += "owner" }
+
+            coroutineScope {
+                val reading = launch { connection.read() }
+                yield()
+                val waiting = launch(immediate()) {
+                    connection.read()
+                    order += "reader"
+                }
+                reading.cancelAndJoin()
+                waiting.join()
+            }
+
+            order shouldBe listOf("reader", "owner")
         }
     }
 

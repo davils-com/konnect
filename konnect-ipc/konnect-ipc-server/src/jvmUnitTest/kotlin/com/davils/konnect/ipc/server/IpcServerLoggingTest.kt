@@ -47,6 +47,7 @@ import com.davils.konnect.testing.ipc.ScriptedChannel
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.kheck.LogLevel
 import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.record.LogValue
 import com.davils.kore.testing.HostileFragments
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -54,7 +55,11 @@ import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
@@ -62,12 +67,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+import kotlin.time.TimeSource
 
 private const val BOUND: String = "An IPC server listens on its address"
 private const val REFUSED: String = "An IPC server could not bind its address"
 private const val CLOSED: String = "An IPC server was closed"
 private const val PEER_REJECTED: String = "An IPC server refused a peer that may not connect"
 private const val ACCEPTED: String = "An IPC server accepted a peer"
+private const val DISCONNECTED: String = "A connection of an IPC server was closed"
+private const val WAITING: String = "An IPC server waits because every connection it may keep open is taken"
 private const val STALE: String = "An IPC server deleted a socket left behind by a server that is gone"
 private const val CLOSE_FAILED: String = "An IPC server could not release a part of its socket"
 private const val ADDRESS_KEY: String = "konnect.ipc.address"
@@ -78,6 +87,7 @@ private const val OCCURRENCES_KEY: String = "konnect.ipc.occurrences"
 private const val ADDRESS: String = "user:helper"
 private const val BROKEN: String = "broken"
 private const val REJECTIONS: Int = 9
+private const val WAITS: Int = 5
 private const val CUT: String = "[cut]"
 private const val NAME_LENGTH: Int = 100
 private const val NO_ROOM: String = "no room"
@@ -95,6 +105,7 @@ private fun server(
     transport: ScriptedTransport,
     logger: Logger,
     failures: FailureLogging = FailureLogging.Type,
+    timeSource: TimeSource = TimeSource.Monotonic,
     block: IpcServerBuilder.() -> Unit = {},
 ): IpcServer {
     val builder = IpcServerBuilder()
@@ -106,7 +117,7 @@ private fun server(
         }
     }
     builder.block()
-    return IpcServer(builder.build(), transport)
+    return IpcServer(builder.build(), transport, timeSource)
 }
 
 private fun accepting(vararg peers: IpcPeer): ScriptedTransport = acceptingAll(peers.toList())
@@ -358,6 +369,75 @@ class IpcServerLoggingTest : FunSpec({
             server(accepting(), logger).accept() shouldBe IpcAcceptResult.NotListening
 
             logger.records shouldBe emptyList()
+        }
+    }
+
+    context("a connection") {
+        test("is written once when it is closed, after its slot is free, with the time it was open") {
+            val time = TestTimeSource()
+            val open = CopyOnWriteArrayList<Int>()
+            val servers = CopyOnWriteArrayList<IpcServer>()
+            val logger = RecordingLogger { record ->
+                if (record.message == DISCONNECTED) open += servers.map(IpcServer::openConnections)
+            }
+            val server = server(accepting(alicePeer), logger, timeSource = time)
+            servers += server
+            server.bind()
+            val connection = server.accept().shouldBeInstanceOf<IpcAcceptResult.Accepted>().connection
+
+            time += 2.seconds
+            connection.close()
+            connection.close()
+
+            val record = logger.single(DISCONNECTED)
+            record.level shouldBe LogLevel.Debug
+            record.text(USER_KEY) shouldBe "alice"
+            record.fields["konnect.ipc.duration"] shouldBe LogValue.Elapsed(2.seconds)
+            open shouldBe listOf(0)
+        }
+
+        test("that has to wait for a free one is written at its first, second and fourth occurrence") {
+            val logger = RecordingLogger()
+            val server = server(acceptingAll(List(WAITS + 1) { alicePeer }), logger) { maxConnections = 1 }
+            server.bind()
+            val first = server.accept().shouldBeInstanceOf<IpcAcceptResult.Accepted>().connection
+
+            (1..WAITS).fold(first) { current, _ ->
+                coroutineScope {
+                    val waiting = async(start = CoroutineStart.UNDISPATCHED) { server.accept() }
+                    waiting.isCompleted shouldBe false
+                    current.close()
+                    waiting.await().shouldBeInstanceOf<IpcAcceptResult.Accepted>().connection
+                }
+            }
+
+            val records = logger.of(WAITING)
+            records.map { record -> record.number(OCCURRENCES_KEY) } shouldBe listOf(1L, 2L, FOURTH)
+            records.map(LoggedRecord::level).toSet() shouldBe setOf(LogLevel.Warn)
+            records.first().number("konnect.ipc.limit") shouldBe 1L
+        }
+
+        test("that waits behind another accept while none is open writes no wait") {
+            val logger = RecordingLogger()
+            val server = server(accepting(), logger) { maxConnections = 1 }
+            server.bind()
+
+            coroutineScope {
+                val accepts = List(2) { async(start = CoroutineStart.UNDISPATCHED) { server.accept() } }
+                accepts.forEach { accept -> accept.cancelAndJoin() }
+            }
+
+            logger.of(WAITING) shouldBe emptyList()
+        }
+
+        test("that finds a free one writes no wait") {
+            val logger = RecordingLogger()
+            val server = server(accepting(alicePeer), logger) { maxConnections = 1 }
+            server.bind()
+
+            server.accept()
+
+            logger.of(WAITING) shouldBe emptyList()
         }
     }
 

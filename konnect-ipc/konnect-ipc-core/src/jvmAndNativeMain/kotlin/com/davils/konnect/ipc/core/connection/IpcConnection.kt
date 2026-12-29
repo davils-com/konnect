@@ -166,9 +166,7 @@ public class IpcConnection @DavilsInternal constructor(
      * @since 1.0.0
      */
     public fun close() {
-        if (!open.compareAndSet(expectedValue = true, newValue = false)) return
-        channel.close()
-        onClose()
+        if (shut()) onClose()
     }
 
     /**
@@ -182,13 +180,19 @@ public class IpcConnection @DavilsInternal constructor(
     private suspend fun readUpTo(maxBytes: Int): IpcReadResult {
         val target = ByteArray(maxBytes)
         return when (val read = channel.read(target = target, offset = 0, length = maxBytes)) {
-            is IpcChannelRead.Read -> IpcReadResult.Received(
-                ByteString(data = target, startIndex = 0, endIndex = read.count),
-            )
+            is IpcChannelRead.Read -> {
+                IpcReadResult.Received(
+                    ByteString(data = target, startIndex = 0, endIndex = read.count),
+                )
+            }
 
-            is IpcChannelRead.Ended -> closed()
+            is IpcChannelRead.Ended -> {
+                IpcReadResult.Closed
+            }
 
-            is IpcChannelRead.Failed -> failed(read)
+            is IpcChannelRead.Failed -> {
+                IpcReadResult.Failed(read.error)
+            }
         }
     }
 
@@ -196,8 +200,8 @@ public class IpcConnection @DavilsInternal constructor(
         val target = ByteArray(byteCount)
         return when (val last = filled(target)) {
             is IpcChannelRead.Read -> IpcReadResult.Received(ByteString(target))
-            is IpcChannelRead.Ended -> closed()
-            is IpcChannelRead.Failed -> failed(last)
+            is IpcChannelRead.Ended -> IpcReadResult.Closed
+            is IpcChannelRead.Failed -> IpcReadResult.Failed(last.error)
         }
     }
 
@@ -211,34 +215,33 @@ public class IpcConnection @DavilsInternal constructor(
         return last
     }
 
-    private fun closed(): IpcReadResult {
-        close()
-        return IpcReadResult.Closed
-    }
-
-    private fun failed(read: IpcChannelRead.Failed): IpcReadResult {
-        close()
-        return IpcReadResult.Failed(read.error)
-    }
-
     private suspend fun guarded(lock: Mutex, block: suspend () -> IpcReadResult): IpcReadResult {
         if (!isOpen) return IpcReadResult.Closed
-        return lock.withLock { closingOnCancel(block) }
+        return exclusively(lock, { result -> result is IpcReadResult.Received }, block)
     }
 
     private suspend fun guardedWrite(block: suspend () -> IpcWriteResult): IpcWriteResult =
-        writing.withLock { closingOnCancel(block) }
+        exclusively(writing, { true }, block)
 
-    private suspend fun <T> closingOnCancel(block: suspend () -> T): T {
-        var isFinished = false
+    private suspend fun <T> exclusively(lock: Mutex, isUsable: (T) -> Boolean, block: suspend () -> T): T {
+        var isFirst = false
         try {
-            return block().also { isFinished = true }
+            return lock.withLock {
+                var isKept = false
+                try {
+                    block().also { result -> isKept = isUsable(result) }
+                } finally {
+                    if (!isKept) isFirst = shut()
+                }
+            }
         } finally {
-            closeUnless(isFinished)
+            if (isFirst) onClose()
         }
     }
 
-    private fun closeUnless(isFinished: Boolean) {
-        if (!isFinished) close()
+    private fun shut(): Boolean {
+        val isFirst = open.compareAndSet(expectedValue = true, newValue = false)
+        if (isFirst) channel.close()
+        return isFirst
     }
 }

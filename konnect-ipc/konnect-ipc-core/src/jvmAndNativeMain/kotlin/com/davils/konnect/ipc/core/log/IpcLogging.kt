@@ -34,7 +34,8 @@ import com.davils.kore.kheck.Logger
  *
  * A record of a disabled level costs one level check and allocates nothing on every path that runs per call or per
  * connection. A record of the transport that a server holds back while it binds or closes, a deleted stale socket or a
- * part of its socket it could not release, allocates one entry while its level is enabled.
+ * part of its socket it could not release, allocates one entry while its level is enabled. A server notes when it
+ * opened a connection, one small object per connection, whatever the level is.
  *
  * A logger that throws, a cancellation included, is contained and counted in the `loggingFailures` of the instance
  * and never changes what the instance does. As everywhere Kore's `isolated` contains foreign code, a

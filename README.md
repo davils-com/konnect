@@ -44,9 +44,40 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("com.davils:konnect-internet-protocol:2.2.1")
-    testImplementation("com.davils:konnect-testing:2.2.1")
+    implementation("com.davils:konnect-internet-protocol:2.3.0")
+    testImplementation("com.davils:konnect-testing:2.3.0")
 }
+```
+
+A Maven build imports the BOM, which manages the JVM artifact of every module:
+
+```xml
+<!-- pom.xml -->
+<repositories>
+    <repository>
+        <id>davils</id>
+        <url>https://repo.davils.com/releases</url>
+    </repository>
+</repositories>
+
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>com.davils</groupId>
+            <artifactId>konnect-bom</artifactId>
+            <version>2.3.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
+<dependencies>
+    <dependency>
+        <groupId>com.davils</groupId>
+        <artifactId>konnect-internet-protocol-jvm</artifactId>
+    </dependency>
+</dependencies>
 ```
 
 On Windows, `konnect-ipc-core` needs the native library of its platform on the runtime class path of the JVM; its POM
@@ -54,8 +85,8 @@ names none, so no build receives a binary it cannot use:
 
 ```kotlin
 dependencies {
-    implementation("com.davils:konnect-ipc-client:2.2.1")
-    runtimeOnly("com.davils:konnect-ipc-core-windows-x86_64:2.2.1")
+    implementation("com.davils:konnect-ipc-client:2.3.0")
+    runtimeOnly("com.davils:konnect-ipc-core-windows-x86_64:2.3.0")
 }
 ```
 
@@ -133,6 +164,8 @@ fourth and every further power-of-two occurrence since the server, client or eng
 | `server` | Info | The server listens, was closed, or deleted a socket left behind by a server that is gone |
 | `server` | Warn | The server could not bind its address, or could not release a part of its socket |
 | `server` | Warn | A peer that may not connect was refused, at its first, second, fourth and every power-of-two occurrence |
+| `server` | Warn | An accept waits because every connection of `maxConnections` is taken, bounded the same way |
+| `server` | Debug | A connection was closed, with its peer and the time it was open |
 | `server` | Trace | A peer was accepted |
 | `http` (server) | Info | The engine started or stopped, or rejected requests it could not serve, bounded the same way |
 | `http` (server) | Info | A connection was closed because its peer did not take a response in time, bounded the same way |
@@ -153,7 +186,8 @@ no logger runs while a server holds its lock.
 
 A record of a disabled level costs one level check and allocates nothing on every path that runs per call or per
 connection; only a record of the transport that a server holds back while it binds or closes, such as a deleted stale
-socket, allocates one entry, and only while its level is enabled.
+socket, allocates one entry, and only while its level is enabled. A server notes when it opened a connection, one small
+object per connection, whatever the level is.
 
 A logger must not send its records through an `IpcHttp` engine it logs for: the engine connects while it holds the slot
 of the connection, so a logger that blocks holds the slot, and one that waits for the same engine can wait forever once
